@@ -9,7 +9,7 @@ import {
   type LoginOptions,
 } from "../shared/contracts";
 import { createAuth, loginOptions, type Bindings } from "./auth";
-import { account, session, user } from "./db/schema";
+import { account, session, user, passkey } from "./db/schema";
 
 const app = new Hono<{
   Bindings: Bindings;
@@ -58,6 +58,15 @@ app.get("/api/providers", (c) => c.json(c.get("options")));
 // Only expose the Better Auth operations used by this application.
 const authPaths = new Set([
   "POST /api/auth/sign-in/social",
+  "POST /api/auth/two-factor/verify-totp",
+  "POST /api/auth/two-factor/verify-backup-code",
+  "POST /api/auth/two-factor/enable",
+  "POST /api/auth/two-factor/disable",
+  "GET /api/auth/passkey/generate-register-options",
+  "POST /api/auth/passkey/verify-registration",
+  "GET /api/auth/passkey/generate-authenticate-options",
+  "POST /api/auth/passkey/verify-authentication",
+  "POST /api/auth/passkey/delete-passkey",
   "GET /api/auth/callback/github",
   "GET /api/auth/callback/google",
   "GET /api/auth/get-session",
@@ -83,18 +92,50 @@ app.all("/api/auth/*", async (c) => {
     );
   if (!emailFlow && !credentials && !authPaths.has(path)) return c.notFound();
   if (
-    ["/api/auth/link-social", "/api/auth/unlink-account"].includes(c.req.path)
+    [
+      "/api/auth/get-session",
+      "/api/auth/revoke-other-sessions",
+      "/api/auth/link-social",
+      "/api/auth/unlink-account",
+      "/api/auth/passkey/generate-register-options",
+      "/api/auth/passkey/verify-registration",
+      "/api/auth/passkey/delete-passkey",
+      "/api/auth/two-factor/enable",
+      "/api/auth/two-factor/disable",
+    ].includes(c.req.path)
   ) {
     const identity = await createAuth(c.env, options).api.getSession({
       headers: c.req.raw.headers,
     });
-    if (!identity || !recent(identity.session.createdAt.getTime()))
+    if (
+      identity?.user.twoFactorEnabled &&
+      (c.req.path.endsWith("/enable") ||
+        !(await verified(c.env.DB, identity.session.id)))
+    )
+      return c.json({ error: "Verify your account first" }, 403);
+    const manageSession = [
+      "/api/auth/get-session",
+      "/api/auth/revoke-other-sessions",
+    ].includes(c.req.path);
+    if (
+      !manageSession &&
+      (!identity || !recent(identity.session.createdAt.getTime()))
+    )
       return c.json({ error: "Sign in again" }, 403);
   }
   return createAuth(c.env, options, (task) =>
     c.executionCtx.waitUntil(task),
   ).handler(c.req.raw);
 });
+
+async function verified(db: D1Database, id: string) {
+  const row = await drizzle(db)
+    .select({ verified: session.verifiedAt })
+    .from(session)
+    .where(eq(session.id, id))
+    .get();
+  return row?.verified;
+}
 
 function recent(created: number) {
   return Date.now() - created < 300_000;
@@ -103,6 +144,11 @@ app.use("/api/me/*", async (c, next) => {
   const auth = createAuth(c.env, c.get("options"));
   const identity = await auth.api.getSession({ headers: c.req.raw.headers });
   if (!identity) return c.json({ error: "Sign in required" }, 401);
+  if (
+    identity.user.twoFactorEnabled &&
+    !(await verified(c.env.DB, identity.session.id))
+  )
+    return c.json({ error: "Second factor required" }, 403);
   c.set("identity", {
     user: identity.user,
     sessionId: identity.session.id,
@@ -115,7 +161,11 @@ app.on("GET", ["/api/me", "/api/me/export"], async (c) => {
   const { user: me, sessionId } = c.get("identity");
   const db = drizzle(c.env.DB);
   const details = await db
-    .select({ username: user.username, avatar: user.avatar })
+    .select({
+      username: user.username,
+      avatar: user.avatar,
+      twoFactorEnabled: user.twoFactorEnabled,
+    })
     .from(user)
     .where(eq(user.id, me.id))
     .get();
@@ -138,6 +188,11 @@ app.on("GET", ["/api/me", "/api/me/export"], async (c) => {
     c.header("Content-Disposition", 'attachment; filename="account.json"');
   }
   return c.json({
+    twoFactorEnabled: details.twoFactorEnabled,
+    passkeys: await db
+      .select({ id: passkey.id, name: passkey.name })
+      .from(passkey)
+      .where(eq(passkey.userId, me.id)),
     username: details.username,
     avatar: avatars.find((a) => a === details.avatar) ?? "mountains",
     providers: providers.map((p) => p.provider),

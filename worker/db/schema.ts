@@ -20,6 +20,9 @@ export const user = sqliteTable("user", {
     .notNull()
     .default(false),
   image: text("image"),
+  twoFactorEnabled: integer("two_factor_enabled", { mode: "boolean" })
+    .notNull()
+    .default(false),
   username: text("username").unique(),
   avatar: text("avatar").notNull().default("mountains"),
   ...timestamps(),
@@ -38,6 +41,7 @@ export const session = sqliteTable(
     token: text("token").notNull().unique(),
     expiresAt: date("expires_at").notNull(),
     ipAddress: text("ip_address"),
+    verifiedAt: date("verified_at"),
     userAgent: text("user_agent"),
     ...timestamps(),
   },
@@ -84,3 +88,31 @@ export const rateLimit = sqliteTable("rate_limit", {
   count: integer("count").notNull(),
   lastRequest: integer("last_request").notNull(),
 });
+
+export const twoFactor = sqliteTable("two_factor", {
+  id: text("id").primaryKey(),
+  userId: owner().unique(),
+  secret: text("secret").notNull(),
+  backupCodes: text("backup_codes").notNull(),
+  verified: integer("verified", { mode: "boolean" }).default(true),
+  failedVerificationCount: integer("failed_verification_count").default(0),
+  lockedUntil: date("locked_until"),
+});
+
+export const passkey = sqliteTable(
+  "passkey",
+  {
+    id: text("id").primaryKey(),
+    userId: owner(),
+    name: text("name"),
+    publicKey: text("public_key").notNull(),
+    credentialID: text("credential_id").notNull().unique(),
+    counter: integer("counter").notNull(),
+    deviceType: text("device_type").notNull(),
+    backedUp: integer("backed_up", { mode: "boolean" }).notNull(),
+    transports: text("transports"),
+    createdAt: date("created_at"),
+    aaguid: text("aaguid"),
+  },
+  (t) => [index("passkey_user").on(t.userId)],
+);

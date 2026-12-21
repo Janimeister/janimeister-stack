@@ -38,7 +38,7 @@ test("account, profile persistence, session revocation and logout", async ({
     await second.goto("/login");
     await second.getByLabel("Email address").fill(email);
     await second.getByLabel("Password", { exact: true }).fill(password);
-    await second.getByRole("button", { name: "Sign in" }).click();
+    await second.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(
       second.getByRole("heading", { name: "Second Name" }),
     ).toBeVisible();

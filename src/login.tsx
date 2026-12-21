@@ -63,6 +63,14 @@ export function Login({ register }: { register: boolean }) {
         return;
       }
       if (result.error) throw new Error();
+      if (
+        result.data &&
+        "twoFactorRedirect" in result.data &&
+        result.data.twoFactorRedirect
+      ) {
+        location.replace("/challenge");
+        return;
+      }
       location.replace("/dashboard");
     } catch {
       setError(
@@ -113,6 +121,25 @@ export function Login({ register }: { register: boolean }) {
                   ? "Sign in to your workspace."
                   : "Choose a provider to sign in or create an account."}
             </p>
+            {!register && typeof PublicKeyCredential !== "undefined" && (
+              <button
+                className="secondary mt-5 w-full"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    const result = await auth.signIn.passkey();
+                    if (result.error) throw new Error();
+                    location.replace("/dashboard");
+                  } catch {
+                    setError("Passkey sign-in was cancelled or failed.");
+                    setBusy(false);
+                  }
+                }}
+              >
+                Sign in with a passkey
+              </button>
+            )}
             {(options.github || options.google) && (
               <div className="grid gap-3 mt-7">
                 {options.github && (

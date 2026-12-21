@@ -16,6 +16,7 @@ import {
 } from "@tanstack/react-router";
 import { Moon, Sun } from "lucide-react";
 import { accountQuery } from "./api";
+import { Challenge } from "./security";
 import { Recovery } from "./recovery";
 import { Login } from "./login";
 import { Dashboard } from "./dashboard";
@@ -59,7 +60,8 @@ function Shell() {
 function Screen({
   mode,
 }: {
-  mode: "login" | "register" | "dashboard" | "sessions" | "account";
+  mode:
+    "login" | "register" | "dashboard" | "sessions" | "account" | "security";
 }) {
   const me = useQuery(accountQuery);
   if (me.isPending)
@@ -78,7 +80,12 @@ function Screen({
         </button>
       </main>
     );
-  if (mode === "dashboard" || mode === "sessions" || mode === "account") {
+  if (
+    mode === "dashboard" ||
+    mode === "sessions" ||
+    mode === "account" ||
+    mode === "security"
+  ) {
     if (!me.data) return <Navigate to="/login" replace />;
     return <Dashboard key={me.data.id} account={me.data} page={mode} />;
   }
@@ -99,6 +106,16 @@ const root = createRootRoute({
   ),
 });
 const routeTree = root.addChildren([
+  createRoute({
+    getParentRoute: () => root,
+    path: "/settings/security",
+    component: () => <Screen mode="security" />,
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/challenge",
+    component: Challenge,
+  }),
   createRoute({
     getParentRoute: () => root,
     path: "/settings/account",
