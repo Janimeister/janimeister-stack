@@ -12,6 +12,11 @@ export function Login({ register }: { register: boolean }) {
       ? "Sign-in failed. Try again with the original provider."
       : "",
   );
+  const [notice, setNotice] = useState(
+    new URLSearchParams(location.search).has("verified")
+      ? "Email verified. You can now sign in."
+      : "",
+  );
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);
   const options = providers.data;
@@ -46,6 +51,17 @@ export function Login({ register }: { register: boolean }) {
       const result = register
         ? await auth.signUp.email({ ...credentials, name: input.data!.name })
         : await auth.signIn.email(credentials);
+      if (
+        result.error?.code === "EMAIL_NOT_VERIFIED" ||
+        (register && options?.email && !result.error)
+      ) {
+        setNotice(
+          "Check your inbox for a verification link before signing in.",
+        );
+        setError("");
+        setBusy(false);
+        return;
+      }
       if (result.error) throw new Error();
       location.replace("/dashboard");
     } catch {
@@ -67,7 +83,13 @@ export function Login({ register }: { register: boolean }) {
       <section className="login">
         {providers.isPending ? (
           <p role="status">Loading sign-in…</p>
-        ) : !options || !(options.github || options.google || options.local) ? (
+        ) : !options ||
+          !(
+            options.github ||
+            options.google ||
+            options.email ||
+            options.local
+          ) ? (
           <>
             <h1>Sign-in unavailable</h1>
             <p>Ask the site owner to configure a sign-in provider.</p>
@@ -80,14 +102,14 @@ export function Login({ register }: { register: boolean }) {
             <h1>
               {register
                 ? "Create account"
-                : options.local
+                : options.local || options.email
                   ? "Welcome back"
                   : "Sign in"}
             </h1>
             <p>
               {register
                 ? "Set up your personal workspace."
-                : options.local
+                : options.local || options.email
                   ? "Sign in to your workspace."
                   : "Choose a provider to sign in or create an account."}
             </p>
@@ -113,7 +135,7 @@ export function Login({ register }: { register: boolean }) {
                 )}
               </div>
             )}
-            {options.local && (
+            {(options.local || options.email) && (
               <>
                 <form onSubmit={submit} className="grid gap-5 mt-7">
                   {register && (
@@ -181,11 +203,23 @@ export function Login({ register }: { register: boolean }) {
                     {register ? "Sign in" : "Create account"}
                   </Link>
                 </p>
-                <small className="local">
-                  <Terminal size={15} />
-                  Local development only
-                </small>
+                {options.email && !register && (
+                  <p className="text-center text-sm mt-4">
+                    <Link to="/forgot-password">Forgot password?</Link>
+                  </p>
+                )}
+                {options.local && !options.email && (
+                  <small className="local">
+                    <Terminal size={15} />
+                    Local development only
+                  </small>
+                )}
               </>
+            )}
+            {notice && (
+              <p role="status" className="mt-4">
+                {notice}
+              </p>
             )}
             {error && <p role="alert">{error}</p>}
           </>

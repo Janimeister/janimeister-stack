@@ -15,8 +15,8 @@ npm run dev
 Open [localhost:5173](http://localhost:5173), choose **Create account** and use a test email and a password of at least 12 characters. No Cloudflare account or provider keys are needed locally. Try signing in again from an incognito window, then open **Sessions** in the first window and sign out the other session.
 
 - Setup generates a random secret in the ignored `.dev.vars` file and applies migrations to local D1. Repeating setup preserves that file. Keep the dev server on loopback.
-- Password sign-up and sign-in are enabled only by a development build on the exact origin `http://localhost:5173`. There is no email delivery or password recovery in development.
-- Production uses Google or GitHub. Register separate OAuth clients for local testing and add both values for each provider in `.dev.vars`. Use the callback paths below with the local origin.
+- Unverified password sign-up and sign-in are enabled only by a development build on the exact origin `http://localhost:5173`. There is no email delivery or password recovery in development.
+- Production supports Google, GitHub and verified email. Register separate OAuth clients for local testing and add both values for each provider in `.dev.vars`. Use the callback paths below with the local origin.
 - Never commit secrets, local databases or build output. The Worker build directory can contain a copy of local secrets.
 
 ## Create an application
@@ -31,7 +31,7 @@ Open [localhost:5173](http://localhost:5173), choose **Create account** and use 
 The template deliberately starts with a placeholder database ID and a manual release workflow. Merging a pull request does not publish an application.
 
 1. Choose a stable public HTTPS origin. Create a D1 database in Cloudflare and put its database ID in `wrangler.jsonc`. Keep local, staging and production data separate. Review the matching configuration change in your application repository.
-2. Register at least one [GitHub OAuth app](https://github.com/settings/developers) or [Google web client](https://console.cloud.google.com/auth/clients). Replace `https://app.example` with that origin in the table below. Use GitHub's email permission. Accounts with matching addresses from different providers are not linked automatically.
+2. For social login, register at least one [GitHub OAuth app](https://github.com/settings/developers) or [Google web client](https://console.cloud.google.com/auth/clients). Replace `https://app.example` with that origin in the table below. Use GitHub's email permission. Accounts with matching addresses from different providers are not linked automatically.
 3. Create a GitHub Actions environment named `production` and restrict deployments to the default branch. Set the environment variable `CLOUDFLARE_ACCOUNT_ID` and secret `CLOUDFLARE_API_TOKEN`. Scope the token to the target account with Worker script and D1 edit permissions. See [Cloudflare's GitHub Actions guide](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/).
 4. Store the JSON object below as the environment secret `WORKER_SECRETS`. Replace every placeholder, removing both keys for unused providers. Generate an independent random secret for each application, for example with `node -p "require('node:crypto').randomBytes(32).toString('hex')"`. Retain the secret across deployments because it also protects stored OAuth tokens.
 5. Run **Actions → Deploy → Run workflow** on the default branch. Tests run first. The deploy job checks configuration, applies remote migrations and uploads the Worker, assets and secrets together. Check `/api/health`, then sign in and out with each enabled provider on your configured origin.
@@ -54,6 +54,14 @@ The template deliberately starts with a placeholder database ID and a manual rel
 
 Use the exact origin without a trailing slash. Additional hostnames will not accept sign-in. When removing a provider, also remove its secrets from the Worker in Cloudflare. Omitting keys from a deployment may leave existing secrets in place.
 
+## Email registration and password recovery
+
+To enable production password accounts, include both `RESEND_API_KEY` and `EMAIL_FROM` in the same `WORKER_SECRETS` JSON. Use a sending-only Resend key and a sender on a verified domain. At least one complete provider (email, Google or GitHub) is required. Leave both mail keys out for local development and automated tests.
+
+Sign-in requires verification when mail is enabled. Signing in again with valid credentials resends the verification link for unverified accounts. Recovery links for verified password accounts expire after 15 minutes. A successful reset signs out existing sessions. Keep recovery URLs out of analytics, logs and email tracking. Test deliverability and Worker CPU usage on your chosen plan before launch.
+
+See [the foundation checklist](FOUNDATION.md) for what remains.
+
 ## Development checks
 
 | Command                                   | What it checks                                                                          |
@@ -65,7 +73,7 @@ Use the exact origin without a trailing slash. Additional hostnames will not acc
 | `npm run deploy:check`                    | Wrangler dry run after building                                                         |
 | `npm run test:e2e`                        | Local browser sign-in, session revocation, user isolation and accessibility             |
 
-Run setup before the browser tests, stop any running dev server and install Chromium once with `npx playwright install chromium --only-shell`. Playwright starts its own server. Test users remain in the local development database. The OAuth test uses dummy IDs and stops before contacting external providers.
+Run setup before the browser tests, stop any running dev server and install Chromium once with `npx playwright install chromium --only-shell`. Playwright starts its own server. Test users remain in the local development database. The mail test intercepts outgoing mail in Miniflare. The OAuth test uses dummy IDs and stops before contacting external providers.
 
 For schema changes, edit `worker/db/schema.ts`, run `npm run db:generate`, review the generated SQL, then run `npm run db:local`. Commit SQL and migration metadata together. Keep migrations compatible with the previous live Worker since migrations are applied first. Rolling back a Worker does not undo a database migration.
 
@@ -75,4 +83,4 @@ This project uses the Wrangler-compatible Cloudflare Vite plugin 1.x. Upgrading 
 
 The starter includes responsive light and dark themes, local registration, OAuth, private profiles and active session management. It has no privileged user by default. Before opening registration to the public, review your privacy and retention requirements, configure abuse controls, and test the live OAuth consent and callback flows.
 
-Planned extensions include verified email and password recovery, passkeys, two-factor authentication, account deletion and export, then an admin area with explicit roles, mandatory admin MFA and audit logs. Product content, localization and staging infrastructure belong to later iterations.
+Planned extensions include passkeys, two-factor authentication, account deletion and export, then an admin area with explicit roles, mandatory admin MFA and audit logs. Product content, localization and staging infrastructure belong to later iterations.

@@ -31,6 +31,7 @@ if (
 )
   throw new Error("Configure a random BETTER_AUTH_SECRET.");
 if (
+  !(secrets.EMAIL_FROM && secrets.RESEND_API_KEY) &&
   !["GITHUB", "GOOGLE"].some(
     (key) => secrets[key + "_CLIENT_ID"] && secrets[key + "_CLIENT_SECRET"],
   )

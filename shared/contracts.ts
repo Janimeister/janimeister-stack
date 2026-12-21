@@ -8,6 +8,7 @@ export type LoginOptions = {
   github: boolean;
   google: boolean;
   local: boolean;
+  email: boolean;
 };
 
 export type Account = {
