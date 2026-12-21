@@ -20,6 +20,7 @@ export const user = sqliteTable("user", {
     .notNull()
     .default(false),
   image: text("image"),
+  suspended: integer("suspended", { mode: "boolean" }).notNull().default(false),
   twoFactorEnabled: integer("two_factor_enabled", { mode: "boolean" })
     .notNull()
     .default(false),
@@ -116,3 +117,15 @@ export const passkey = sqliteTable(
   },
   (t) => [index("passkey_user").on(t.userId)],
 );
+
+export const audit = sqliteTable("admin_audit", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  actor: text("actor").notNull(),
+  action: text("action").notNull(),
+  target: text("target").notNull(),
+  createdAt: date("created_at").notNull(),
+});
+export const flag = sqliteTable("feature_flag", {
+  key: text("key").primaryKey(),
+  enabled: integer("enabled", { mode: "boolean" }).notNull(),
+});

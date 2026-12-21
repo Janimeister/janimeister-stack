@@ -61,7 +61,13 @@ function Screen({
   mode,
 }: {
   mode:
-    "login" | "register" | "dashboard" | "sessions" | "account" | "security";
+    | "login"
+    | "register"
+    | "dashboard"
+    | "sessions"
+    | "account"
+    | "security"
+    | "admin";
 }) {
   const me = useQuery(accountQuery);
   if (me.isPending)
@@ -84,9 +90,12 @@ function Screen({
     mode === "dashboard" ||
     mode === "sessions" ||
     mode === "account" ||
-    mode === "security"
+    mode === "security" ||
+    mode === "admin"
   ) {
     if (!me.data) return <Navigate to="/login" replace />;
+    if (mode === "admin" && !me.data.admin)
+      return <Navigate to="/dashboard" replace />;
     return <Dashboard key={me.data.id} account={me.data} page={mode} />;
   }
   return me.data ? (
@@ -106,6 +115,11 @@ const root = createRootRoute({
   ),
 });
 const routeTree = root.addChildren([
+  createRoute({
+    getParentRoute: () => root,
+    path: "/admin",
+    component: () => <Screen mode="admin" />,
+  }),
   createRoute({
     getParentRoute: () => root,
     path: "/settings/security",

@@ -1,3 +1,4 @@
+import { active, flags } from "./access";
 import { sendMail } from "./mail";
 import { and, eq } from "drizzle-orm";
 import { twoFactor } from "better-auth/plugins/two-factor";
@@ -11,6 +12,7 @@ import * as schema from "./db/schema";
 
 export type Bindings = {
   DB: D1Database;
+  ADMIN_USER_IDS?: string;
   EMAIL_FROM?: string;
   RESEND_API_KEY?: string;
   BETTER_AUTH_URL: string;
@@ -51,6 +53,22 @@ export function createAuth(
   return betterAuth({
     user: { deleteUser: { enabled: true } },
     session: { freshAge: 300 },
+    databaseHooks: {
+      user: {
+        create: {
+          before: async () => {
+            if (!(await flags(env.DB)).registration) return false;
+          },
+        },
+      },
+      session: {
+        create: {
+          before: async (data) => {
+            if (!(await active(env.DB, data.userId))) return false;
+          },
+        },
+      },
+    },
     appName: "Janimeister Stack",
     plugins: [
       twoFactor({ allowPasswordless: true }),

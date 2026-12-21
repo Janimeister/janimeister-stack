@@ -83,7 +83,7 @@ This project uses the Wrangler-compatible Cloudflare Vite plugin 1.x. Upgrading 
 
 The starter includes responsive light and dark themes, local registration, OAuth, private profiles and active session management. It has no privileged user by default. Before opening registration to the public, review your privacy and retention requirements, configure abuse controls, and test the live OAuth consent and callback flows.
 
-Planned extensions include an admin area with explicit roles, mandatory admin MFA and audit logs. Product content, localization and staging infrastructure belong to later iterations.
+Product content belongs to each generated application.
 
 ## Account controls
 
@@ -94,3 +94,11 @@ Choose a preset avatar or set a unique, case-insensitive username under **Profil
 Open **Security** within five minutes of sign-in. Scan the locally generated QR code with a TOTP app, save your recovery codes offline and confirm one code. Password sign-ins use Better Auth's challenge. OAuth and passkey sessions must also complete a second factor before protected data or session management is available if enrolled. Each recovery code works once. Keep your original login method and recovery codes available.
 
 Passkeys require a compatible authenticator and a stable HTTPS host (or localhost in development). The configured origin determines the relying party ID. Changing domains can require enrolling new passkeys. The browser test uses a virtual WebAuthn authenticator with user verification. It exercises enrollment, sign-in, a second-factor challenge and removal.
+
+## Administration
+
+There is no first-user promotion. To designate an administrator, first create a normal account, enroll MFA and save the recovery codes. Verify the account ID using the private account export and the database. Set `ADMIN_USER_IDS` to a comma-separated list of those exact IDs in your Worker secrets, then sign in again. For local testing, set it only in `.dev.vars` and restart Vite. Remove the binding from the Worker to revoke all roles, or replace its value to revoke selected IDs.
+
+The Worker checks role membership, active status, MFA enrollment and second-factor completion for the session on every admin request. Administrators cannot suspend another administrator or disable their own MFA while assigned. **Administration** shows counts, paginated accounts and the latest 50 audit records. Suspension signs out all devices. Reactivation allows a new sign-in. Disabling registration prevents new accounts through both email and OAuth. The preview switch changes a banner for signed-in users.
+
+Admin changes and audit records are committed together. Audit rows contain account IDs, action, target and time and survive account deletion. Decide on a retention period and add cleanup appropriate to your deployment.

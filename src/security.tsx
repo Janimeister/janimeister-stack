@@ -120,74 +120,78 @@ export function Security({ account }: { account: Account }) {
           ? "An authenticator code is required at sign-in."
           : "Add a second step to protect your account."}
       </p>
-      <form
-        className="grid gap-4"
-        key={String(account.twoFactorEnabled)}
-        onSubmit={(event) => {
-          event.preventDefault();
-          change.mutate(new FormData(event.currentTarget));
-        }}
-      >
-        {setup ? (
-          <>
-            <p>Scan with your authenticator app or enter the setup key.</p>
-            <QRCodeSVG
-              value={setup.totpURI}
-              marginSize={4}
-              size={192}
-              title="Authenticator setup"
-            />
-            <code className="break-all" data-testid="setup-key">
-              {new URL(setup.totpURI).searchParams.get("secret")}
-            </code>
-            <strong>
-              Save these single-use recovery codes somewhere safe.
-            </strong>
-            <ul
-              className="grid grid-cols-2 font-mono text-sm"
-              data-testid="codes"
-            >
-              {setup.backupCodes.map((code) => (
-                <li key={code}>{code}</li>
-              ))}
-            </ul>
-            <label>
-              Authenticator code
-              <input
-                required
-                name="code"
-                autoComplete="one-time-code"
-                inputMode="numeric"
+      {account.admin ? (
+        <p>Administrators must keep two-factor authentication enabled.</p>
+      ) : (
+        <form
+          className="grid gap-4"
+          key={String(account.twoFactorEnabled)}
+          onSubmit={(event) => {
+            event.preventDefault();
+            change.mutate(new FormData(event.currentTarget));
+          }}
+        >
+          {setup ? (
+            <>
+              <p>Scan with your authenticator app or enter the setup key.</p>
+              <QRCodeSVG
+                value={setup.totpURI}
+                marginSize={4}
+                size={192}
+                title="Authenticator setup"
               />
-            </label>
-          </>
-        ) : (
-          account.providers.includes("credential") && (
-            <label>
-              Current password
-              <input
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-              />
-            </label>
-          )
-        )}
-        <button className="primary" disabled={change.isPending}>
-          {setup
-            ? "Confirm enrollment"
-            : account.twoFactorEnabled
-              ? "Disable authenticator"
-              : "Set up authenticator"}
-        </button>
-        {change.isError && (
-          <p role="alert">
-            Check your details or sign in again before changing security
-            settings.
-          </p>
-        )}
-      </form>
+              <code className="break-all" data-testid="setup-key">
+                {new URL(setup.totpURI).searchParams.get("secret")}
+              </code>
+              <strong>
+                Save these single-use recovery codes somewhere safe.
+              </strong>
+              <ul
+                className="grid grid-cols-2 font-mono text-sm"
+                data-testid="codes"
+              >
+                {setup.backupCodes.map((code) => (
+                  <li key={code}>{code}</li>
+                ))}
+              </ul>
+              <label>
+                Authenticator code
+                <input
+                  required
+                  name="code"
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                />
+              </label>
+            </>
+          ) : (
+            account.providers.includes("credential") && (
+              <label>
+                Current password
+                <input
+                  name="password"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                />
+              </label>
+            )
+          )}
+          <button className="primary" disabled={change.isPending}>
+            {setup
+              ? "Confirm enrollment"
+              : account.twoFactorEnabled
+                ? "Disable authenticator"
+                : "Set up authenticator"}
+          </button>
+          {change.isError && (
+            <p role="alert">
+              Check your details or sign in again before changing security
+              settings.
+            </p>
+          )}
+        </form>
+      )}
       <h2>Passkeys</h2>
       {account.passkeys.map((key) => (
         <div key={key.id} className="flex items-center justify-between gap-2">
