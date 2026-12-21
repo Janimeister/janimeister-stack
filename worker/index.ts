@@ -1,3 +1,5 @@
+import { admin } from "./admin";
+import { active, administrator, flags } from "./access";
 import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import { and, desc, eq, gt } from "drizzle-orm";
@@ -11,7 +13,7 @@ import {
 import { createAuth, loginOptions, type Bindings } from "./auth";
 import { account, session, user, passkey } from "./db/schema";
 
-const app = new Hono<{
+export type AppEnv = {
   Bindings: Bindings;
   Variables: {
     options: LoginOptions;
@@ -22,9 +24,11 @@ const app = new Hono<{
       >;
       sessionId: string;
       signedInAt: number;
+      admin: boolean;
     };
   };
-}>();
+};
+const app = new Hono<AppEnv>();
 
 app.use("*", secureHeaders());
 app.use("*", async (c, next) => {
@@ -113,6 +117,12 @@ app.all("/api/auth/*", async (c) => {
         !(await verified(c.env.DB, identity.session.id)))
     )
       return c.json({ error: "Verify your account first" }, 403);
+    if (
+      identity &&
+      c.req.path.endsWith("/disable") &&
+      administrator(c.env.ADMIN_USER_IDS, identity.user.id)
+    )
+      return c.json({ error: "Administrators must use MFA" }, 403);
     const manageSession = [
       "/api/auth/get-session",
       "/api/auth/revoke-other-sessions",
@@ -140,16 +150,22 @@ async function verified(db: D1Database, id: string) {
 function recent(created: number) {
   return Date.now() - created < 300_000;
 }
-app.use("/api/me/*", async (c, next) => {
+import { createMiddleware } from "hono/factory";
+const requireIdentity = createMiddleware<AppEnv>(async (c, next) => {
   const auth = createAuth(c.env, c.get("options"));
   const identity = await auth.api.getSession({ headers: c.req.raw.headers });
-  if (!identity) return c.json({ error: "Sign in required" }, 401);
+  if (!identity || !(await active(c.env.DB, identity.user.id)))
+    return c.json({ error: "Sign in required" }, 401);
   if (
     identity.user.twoFactorEnabled &&
     !(await verified(c.env.DB, identity.session.id))
   )
     return c.json({ error: "Second factor required" }, 403);
   c.set("identity", {
+    admin: Boolean(
+      identity.user.twoFactorEnabled &&
+      administrator(c.env.ADMIN_USER_IDS, identity.user.id),
+    ),
     user: identity.user,
     sessionId: identity.session.id,
     signedInAt: identity.session.createdAt.getTime(),
@@ -157,6 +173,9 @@ app.use("/api/me/*", async (c, next) => {
   await next();
 });
 
+app.use("/api/me/*", requireIdentity);
+app.use("/api/admin/*", requireIdentity);
+app.route("/api/admin", admin);
 app.on("GET", ["/api/me", "/api/me/export"], async (c) => {
   const { user: me, sessionId } = c.get("identity");
   const db = drizzle(c.env.DB);
@@ -188,6 +207,8 @@ app.on("GET", ["/api/me", "/api/me/export"], async (c) => {
     c.header("Content-Disposition", 'attachment; filename="account.json"');
   }
   return c.json({
+    admin: c.get("identity").admin,
+    preview: (await flags(c.env.DB)).preview,
     twoFactorEnabled: details.twoFactorEnabled,
     passkeys: await db
       .select({ id: passkey.id, name: passkey.name })

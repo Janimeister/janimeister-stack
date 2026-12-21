@@ -28,6 +28,8 @@ export type Account = {
   username: string | null;
   avatar: Avatar;
   providers: string[];
+  admin: boolean;
+  preview: boolean;
   twoFactorEnabled: boolean;
   passkeys: { id: string; name: string | null }[];
   providerIds: Record<string, string>;
@@ -39,3 +41,34 @@ export type Account = {
     agent: string | null;
   }[];
 };
+
+export type AdminData = {
+  stats: { members: number; activeSessions: number; suspended: number };
+  flags: { registration: boolean; preview: boolean };
+  users: {
+    id: string;
+    name: string;
+    email: string;
+    suspended: boolean;
+    admin: boolean;
+  }[];
+  events: {
+    id: number;
+    actor: string;
+    action: string;
+    target: string;
+    createdAt: string;
+  }[];
+};
+export const adminChange = z.discriminatedUnion("type", [
+  z.strictObject({
+    type: z.literal("status"),
+    id: z.string().min(1).max(128),
+    suspended: z.boolean(),
+  }),
+  z.strictObject({
+    type: z.literal("flag"),
+    key: z.enum(["registration", "preview"]),
+    enabled: z.boolean(),
+  }),
+]);

@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Security } from "./security";
-import { Shield } from "lucide-react";
+import { Admin } from "./admin";
+import { Users, Shield } from "lucide-react";
 import { Privacy } from "./privacy";
 import {
   Mountain as MountainsIcon,
@@ -182,7 +183,7 @@ export function Dashboard({
   page,
 }: {
   account: Account;
-  page: "dashboard" | "sessions" | "account" | "security";
+  page: "dashboard" | "sessions" | "account" | "security" | "admin";
 }) {
   const Avatar = icons[account.avatar];
   const logout = useMutation({
@@ -193,6 +194,11 @@ export function Dashboard({
   });
   return (
     <main className="dashboard">
+      {account.preview && (
+        <p role="status" className="mb-4">
+          Preview · Features may change.
+        </p>
+      )}
       <div className="banner">
         <div className="flex gap-4 items-center">
           <Avatar aria-hidden="true" size={40} />
@@ -205,6 +211,11 @@ export function Dashboard({
       </div>
       <div className="workspace">
         <nav aria-label="Account">
+          {account.admin && (
+            <Link to="/admin">
+              <Users /> Administration
+            </Link>
+          )}
           <Link to="/dashboard">
             <UserRound /> Profile
           </Link>
@@ -222,7 +233,9 @@ export function Dashboard({
           </button>
           {logout.isError && <p role="alert">Sign out failed. Try again.</p>}
         </nav>
-        {page === "security" ? (
+        {page === "admin" ? (
+          <Admin />
+        ) : page === "security" ? (
           <Security account={account} />
         ) : page === "account" ? (
           <Privacy account={account} />

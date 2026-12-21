@@ -1,3 +1,5 @@
+import { hashPassword } from "better-auth/crypto";
+import { URI } from "otpauth";
 import { setTimeout } from "node:timers";
 import { Response, Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { readFileSync, readdirSync } from "node:fs";
@@ -36,6 +38,7 @@ async function setup(t, mailbox) {
         return new Response("{}");
       },
       bindings: {
+        ADMIN_USER_IDS: "test-admin",
         ...(mailbox
           ? { EMAIL_FROM: "account@example.test", RESEND_API_KEY: "fake-token" }
           : {}),
@@ -153,5 +156,109 @@ test("email verification, one-use recovery and session revocation", async (t) =>
     (await post("sign-in/email", { email, password: reset.newPassword }))
       .status,
     200,
+  );
+});
+
+test("admin operations require an assigned ID and MFA, enforce suspension and log changes", async (t) => {
+  const mf = await setup(t, []);
+  const db = await mf.getD1Database("DB");
+  const password = randomBytes(16).toString("hex");
+  const hashed = await hashPassword(password);
+  const request = (path, cookie = "", data) =>
+    mf.dispatchFetch(origin + "/api/" + path, {
+      method: data ? "POST" : "GET",
+      headers: {
+        origin,
+        cookie,
+        "content-type": "application/json",
+        "cf-connecting-ip": "192.0.2.7",
+      },
+      body: JSON.stringify(data),
+    });
+  const sessionCookie = (response) =>
+    response.headers
+      .getSetCookie()
+      .find(
+        (s) => s.includes("session_token=") && !s.includes("session_token=;"),
+      )
+      ?.split(";")[0];
+  const signIn = (id) =>
+    request("auth/sign-in/email", "", {
+      email: id + "@example.test",
+      password,
+    });
+  async function seed(id) {
+    await db
+      .prepare(
+        "INSERT INTO user(id,email,email_verified,name,created_at,updated_at) VALUES (?,?,1,?,?,?)",
+      )
+      .bind(id, id + "@example.test", id, Date.now(), Date.now())
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO account(id,user_id,account_id,provider_id,password,created_at,updated_at) VALUES (?,?,?,'credential',?,?,?)",
+      )
+      .bind(id, id, id, hashed, Date.now(), Date.now())
+      .run();
+    const res = await signIn(id);
+    assert.equal(res.status, 200);
+    return sessionCookie(res);
+  }
+  const ordinary = await seed("ordinary");
+  const first = await seed("test-admin");
+  assert.equal((await request("admin")).status, 401);
+  assert.equal((await request("admin", ordinary)).status, 403);
+  assert.equal((await request("admin", first)).status, 403);
+  const enrollment = await request("auth/two-factor/enable", first, {
+    password,
+  });
+  assert.equal(enrollment.status, 200);
+  const code = URI.parse((await enrollment.json()).totpURI).generate();
+  const verify = await request("auth/two-factor/verify-totp", first, { code });
+  assert.equal(verify.status, 200);
+  const admin = sessionCookie(verify);
+  assert.equal(
+    (await request("auth/two-factor/disable", admin, { password })).status,
+    403,
+  );
+  const change = (data) => request("admin", admin, data);
+  assert.equal(
+    (await change({ type: "status", id: "test-admin", suspended: true }))
+      .status,
+    403,
+  );
+  assert.equal(
+    (await change({ type: "status", id: "ordinary", suspended: true })).status,
+    200,
+  );
+  assert.equal((await request("me", ordinary)).status, 401);
+  const denied = await signIn("ordinary");
+  assert.notEqual(denied.status, 429);
+  assert.equal(sessionCookie(denied), undefined);
+  // Reset the isolated test clock window before the fourth sign-in from this address.
+  await db.prepare("DELETE FROM rate_limit").run();
+  assert.equal(
+    (await change({ type: "status", id: "ordinary", suspended: false })).status,
+    200,
+  );
+  assert.equal((await signIn("ordinary")).status, 200);
+  assert.equal(
+    (await change({ type: "flag", key: "registration", enabled: false }))
+      .status,
+    200,
+  );
+  await request("auth/sign-up/email", "", {
+    email: "closed@example.test",
+    password,
+    name: "Test",
+  });
+  const result = await request("admin", admin);
+  assert.equal(result.status, 200);
+  const data = await result.json();
+  assert.equal(data.stats.members, 2);
+  assert.equal(data.flags.registration, false);
+  assert.deepEqual(
+    data.events.map((e) => e.action),
+    ["disabled", "reactivated", "suspended"],
   );
 });
