@@ -12,7 +12,7 @@ export default [
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ["scripts/*.mjs"],
-    languageOptions: { globals: { console: "readonly" } },
+    files: ["scripts/*.mjs", "tests/*.mjs"],
+    languageOptions: { globals: { console: "readonly", URL: "readonly" } },
   },
 ];
