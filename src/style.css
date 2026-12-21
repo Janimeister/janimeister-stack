@@ -304,3 +304,10 @@ nav .active {
     padding-top: 90px;
   }
 }
+button[aria-pressed="true"] {
+  color: var(--on);
+  background: var(--accent);
+}
+.danger {
+  color: var(--error);
+}

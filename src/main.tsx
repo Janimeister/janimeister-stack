@@ -59,7 +59,7 @@ function Shell() {
 function Screen({
   mode,
 }: {
-  mode: "login" | "register" | "dashboard" | "sessions";
+  mode: "login" | "register" | "dashboard" | "sessions" | "account";
 }) {
   const me = useQuery(accountQuery);
   if (me.isPending)
@@ -78,15 +78,9 @@ function Screen({
         </button>
       </main>
     );
-  if (mode === "dashboard" || mode === "sessions") {
+  if (mode === "dashboard" || mode === "sessions" || mode === "account") {
     if (!me.data) return <Navigate to="/login" replace />;
-    return (
-      <Dashboard
-        key={me.data.id}
-        account={me.data}
-        sessions={mode === "sessions"}
-      />
-    );
+    return <Dashboard key={me.data.id} account={me.data} page={mode} />;
   }
   return me.data ? (
     <Navigate to="/dashboard" replace />
@@ -105,6 +99,11 @@ const root = createRootRoute({
   ),
 });
 const routeTree = root.addChildren([
+  createRoute({
+    getParentRoute: () => root,
+    path: "/settings/account",
+    component: () => <Screen mode="account" />,
+  }),
   createRoute({
     getParentRoute: () => root,
     path: "/forgot-password",

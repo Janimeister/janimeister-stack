@@ -2,9 +2,14 @@ import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import { and, desc, eq, gt } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { profile, type Account, type LoginOptions } from "../shared/contracts";
+import {
+  avatars,
+  profile,
+  type Account,
+  type LoginOptions,
+} from "../shared/contracts";
 import { createAuth, loginOptions, type Bindings } from "./auth";
-import { session, user } from "./db/schema";
+import { account, session, user } from "./db/schema";
 
 const app = new Hono<{
   Bindings: Bindings;
@@ -16,6 +21,7 @@ const app = new Hono<{
         "name" | "id" | "email" | "createdAt"
       >;
       sessionId: string;
+      signedInAt: number;
     };
   };
 }>();
@@ -56,9 +62,11 @@ const authPaths = new Set([
   "GET /api/auth/callback/google",
   "GET /api/auth/get-session",
   "POST /api/auth/sign-out",
+  "POST /api/auth/link-social",
+  "POST /api/auth/unlink-account",
   "POST /api/auth/revoke-other-sessions",
 ]);
-app.all("/api/auth/*", (c) => {
+app.all("/api/auth/*", async (c) => {
   const options = c.get("options");
   const path = c.req.method + " " + c.req.path;
   const emailFlow =
@@ -74,21 +82,48 @@ app.all("/api/auth/*", (c) => {
       path,
     );
   if (!emailFlow && !credentials && !authPaths.has(path)) return c.notFound();
+  if (
+    ["/api/auth/link-social", "/api/auth/unlink-account"].includes(c.req.path)
+  ) {
+    const identity = await createAuth(c.env, options).api.getSession({
+      headers: c.req.raw.headers,
+    });
+    if (!identity || !recent(identity.session.createdAt.getTime()))
+      return c.json({ error: "Sign in again" }, 403);
+  }
   return createAuth(c.env, options, (task) =>
     c.executionCtx.waitUntil(task),
   ).handler(c.req.raw);
 });
 
-app.use("/api/me", async (c, next) => {
+function recent(created: number) {
+  return Date.now() - created < 300_000;
+}
+app.use("/api/me/*", async (c, next) => {
   const auth = createAuth(c.env, c.get("options"));
   const identity = await auth.api.getSession({ headers: c.req.raw.headers });
   if (!identity) return c.json({ error: "Sign in required" }, 401);
-  c.set("identity", { user: identity.user, sessionId: identity.session.id });
+  c.set("identity", {
+    user: identity.user,
+    sessionId: identity.session.id,
+    signedInAt: identity.session.createdAt.getTime(),
+  });
   await next();
 });
 
-app.get("/api/me", async (c) => {
+app.on("GET", ["/api/me", "/api/me/export"], async (c) => {
   const { user: me, sessionId } = c.get("identity");
+  const db = drizzle(c.env.DB);
+  const details = await db
+    .select({ username: user.username, avatar: user.avatar })
+    .from(user)
+    .where(eq(user.id, me.id))
+    .get();
+  if (!details) return c.json({ error: "Sign in required" }, 401);
+  const providers = await db
+    .select({ id: account.id, provider: account.providerId })
+    .from(account)
+    .where(eq(account.userId, me.id));
   const sessions = await drizzle(c.env.DB)
     .select({
       id: session.id,
@@ -99,7 +134,14 @@ app.get("/api/me", async (c) => {
     .from(session)
     .where(and(eq(session.userId, me.id), gt(session.expiresAt, new Date())))
     .orderBy(desc(session.createdAt));
+  if (c.req.path === "/api/me/export") {
+    c.header("Content-Disposition", 'attachment; filename="account.json"');
+  }
   return c.json({
+    username: details.username,
+    avatar: avatars.find((a) => a === details.avatar) ?? "mountains",
+    providers: providers.map((p) => p.provider),
+    providerIds: Object.fromEntries(providers.map((p) => [p.provider, p.id])),
     id: me.id,
     name: me.name,
     email: me.email,
@@ -118,11 +160,34 @@ app.patch("/api/me", async (c) => {
   if (!input.success)
     return c.json({ error: "Enter a name between 1 and 64 characters." }, 400);
   const { user: me } = c.get("identity");
-  await drizzle(c.env.DB)
-    .update(user)
-    .set({ name: input.data.name, updatedAt: new Date() })
-    .where(eq(user.id, me.id));
+  try {
+    await drizzle(c.env.DB)
+      .update(user)
+      .set({ ...input.data, updatedAt: new Date() })
+      .where(eq(user.id, me.id));
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      String(error.cause).includes("UNIQUE constraint failed: user.username")
+    )
+      return c.json({ error: "Username already in use" }, 409);
+    throw error;
+  }
   return c.json(input.data);
+});
+
+app.delete("/api/me", async (c) => {
+  const identity = c.get("identity");
+  if (!recent(identity.signedInAt))
+    return c.json({ error: "Sign in again" }, 403);
+  const input = await c.req.json<{ confirm?: string }>().catch(() => null);
+  if (input?.confirm !== identity.user.email)
+    return c.json({ error: "Confirm your email" }, 400);
+  return createAuth(c.env, c.get("options")).api.deleteUser({
+    body: {},
+    headers: c.req.raw.headers,
+    asResponse: true,
+  });
 });
 
 app.notFound((c) => c.json({ error: "Not found" }, 404));
