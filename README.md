@@ -102,3 +102,7 @@ There is no first-user promotion. To designate an administrator, first create a 
 The Worker checks role membership, active status, MFA enrollment and second-factor completion for the session on every admin request. Administrators cannot suspend another administrator or disable their own MFA while assigned. **Administration** shows counts, paginated accounts and the latest 50 audit records. Suspension signs out all devices. Reactivation allows a new sign-in. Disabling registration prevents new accounts through both email and OAuth. The preview switch changes a banner for signed-in users.
 
 Admin changes and audit records are committed together. Audit rows contain account IDs, action, target and time and survive account deletion. Decide on a retention period and add cleanup appropriate to your deployment.
+
+## Language and appearance
+
+The header switches between English and Finnish and offers system, light and dark themes. Preferences stay in this browser. Switching language reloads the page, so save edits first. Edit the UI dictionary in `src/i18n.ts`. Customize both languages of the draft privacy and terms pages in `src/information.tsx` before launch. The mail templates are separate in `worker/mail.ts`.

@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { useState, type SubmitEventHandler } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -9,12 +10,12 @@ export function Login({ register }: { register: boolean }) {
   const providers = useQuery(providersQuery);
   const [error, setError] = useState(
     new URLSearchParams(location.search).has("error")
-      ? "Sign-in failed. Try again with the original provider."
+      ? t("Sign-in failed. Try again with the original provider.")
       : "",
   );
   const [notice, setNotice] = useState(
     new URLSearchParams(location.search).has("verified")
-      ? "Email verified. You can now sign in."
+      ? t("Email verified. You can now sign in.")
       : "",
   );
   const [busy, setBusy] = useState(false);
@@ -30,7 +31,7 @@ export function Login({ register }: { register: boolean }) {
       });
       if (result.error) throw new Error();
     } catch {
-      setError("Could not start sign-in. Please try again.");
+      setError(t("Could not start sign-in. Please try again."));
       setBusy(false);
     }
   }
@@ -43,7 +44,7 @@ export function Login({ register }: { register: boolean }) {
     };
     const input = profile.safeParse({ name: form.get("name") });
     if (register && !input.success) {
-      setError("Please enter a display name.");
+      setError(t("Please enter a display name."));
       return;
     }
     setBusy(true);
@@ -56,7 +57,7 @@ export function Login({ register }: { register: boolean }) {
         (register && options?.email && !result.error)
       ) {
         setNotice(
-          "Check your inbox for a verification link before signing in.",
+          t("Check your inbox for a verification link before signing in."),
         );
         setError("");
         setBusy(false);
@@ -75,8 +76,8 @@ export function Login({ register }: { register: boolean }) {
     } catch {
       setError(
         register
-          ? "Could not create this account. Try another email."
-          : "Check your email and password and try again.",
+          ? t("Could not create this account. Try another email.")
+          : t("Check your email and password and try again."),
       );
       setBusy(false);
     }
@@ -85,12 +86,13 @@ export function Login({ register }: { register: boolean }) {
     <main className="entrance">
       <div className="landscape" aria-hidden="true">
         <div className="caption">
-          <MapPin size={16} /> Kilpisjärvi, Finland
+          <MapPin size={16} />
+          {t("Kilpisjärvi, Finland")}
         </div>
       </div>
       <section className="login">
         {providers.isPending ? (
-          <p role="status">Loading sign-in…</p>
+          <p role="status">{t("Loading sign-in…")}</p>
         ) : !options ||
           !(
             options.github ||
@@ -99,27 +101,27 @@ export function Login({ register }: { register: boolean }) {
             options.local
           ) ? (
           <>
-            <h1>Sign-in unavailable</h1>
-            <p>Ask the site owner to configure a sign-in provider.</p>
+            <h1>{t("Sign-in unavailable")}</h1>
+            <p>{t("Ask the site owner to configure a sign-in provider.")}</p>
             <button className="primary" onClick={() => providers.refetch()}>
-              Retry
+              {t("Retry")}
             </button>
           </>
         ) : (
           <>
             <h1>
               {register
-                ? "Create account"
+                ? t("Create account")
                 : options.local || options.email
-                  ? "Welcome back"
-                  : "Sign in"}
+                  ? t("Welcome back")
+                  : t("Sign in")}
             </h1>
             <p>
               {register
-                ? "Set up your personal workspace."
+                ? t("Set up your personal workspace.")
                 : options.local || options.email
-                  ? "Sign in to your workspace."
-                  : "Choose a provider to sign in or create an account."}
+                  ? t("Sign in to your workspace.")
+                  : t("Choose a provider to sign in or create an account.")}
             </p>
             {!register && typeof PublicKeyCredential !== "undefined" && (
               <button
@@ -132,12 +134,12 @@ export function Login({ register }: { register: boolean }) {
                     if (result.error) throw new Error();
                     location.replace("/dashboard");
                   } catch {
-                    setError("Passkey sign-in was cancelled or failed.");
+                    setError(t("Passkey sign-in was cancelled or failed."));
                     setBusy(false);
                   }
                 }}
               >
-                Sign in with a passkey
+                {t("Sign in with a passkey")}
               </button>
             )}
             {(options.github || options.google) && (
@@ -148,7 +150,7 @@ export function Login({ register }: { register: boolean }) {
                     disabled={busy}
                     onClick={() => social("github")}
                   >
-                    Continue with GitHub
+                    {t("Continue with GitHub")}
                   </button>
                 )}
                 {options.google && (
@@ -157,7 +159,7 @@ export function Login({ register }: { register: boolean }) {
                     disabled={busy}
                     onClick={() => social("google")}
                   >
-                    Continue with Google
+                    {t("Continue with Google")}
                   </button>
                 )}
               </div>
@@ -167,18 +169,18 @@ export function Login({ register }: { register: boolean }) {
                 <form onSubmit={submit} className="grid gap-5 mt-7">
                   {register && (
                     <label>
-                      Display name
+                      {t("Display name")}
                       <input
                         name="name"
                         required
                         maxLength={64}
                         autoComplete="name"
-                        placeholder="Your name"
+                        placeholder={t("Your name")}
                       />
                     </label>
                   )}
                   <label>
-                    Email address
+                    {t("Email address")}
                     <input
                       name="email"
                       type="email"
@@ -189,7 +191,7 @@ export function Login({ register }: { register: boolean }) {
                   </label>
                   <div className="relative">
                     <label>
-                      Password
+                      {t("Password")}
                       <input
                         name="password"
                         type={show ? "text" : "password"}
@@ -201,15 +203,17 @@ export function Login({ register }: { register: boolean }) {
                         }
                         placeholder={
                           register
-                            ? "At least 12 characters"
-                            : "Enter your password"
+                            ? t("At least 12 characters")
+                            : t("Enter your password")
                         }
                       />
                     </label>
                     <button
                       type="button"
                       className="eye"
-                      aria-label={show ? "Hide password" : "Show password"}
+                      aria-label={
+                        show ? t("Hide password") : t("Show password")
+                      }
                       onClick={() => setShow(!show)}
                     >
                       {show ? <EyeOff /> : <Eye />}
@@ -217,28 +221,28 @@ export function Login({ register }: { register: boolean }) {
                   </div>
                   <button disabled={busy} className="primary mt-1">
                     {busy
-                      ? "Please wait…"
+                      ? t("Please wait…")
                       : register
-                        ? "Create account"
-                        : "Sign in"}{" "}
+                        ? t("Create account")
+                        : t("Sign in")}{" "}
                     <ArrowRight />
                   </button>
                 </form>
                 <p className="text-center text-sm mt-6">
-                  {register ? "Already have an account?" : "New here?"}{" "}
+                  {register ? t("Already have an account?") : t("New here?")}{" "}
                   <Link to={register ? "/login" : "/register"}>
-                    {register ? "Sign in" : "Create account"}
+                    {register ? t("Sign in") : t("Create account")}
                   </Link>
                 </p>
                 {options.email && !register && (
                   <p className="text-center text-sm mt-4">
-                    <Link to="/forgot-password">Forgot password?</Link>
+                    <Link to="/forgot-password">{t("Forgot password?")}</Link>
                   </p>
                 )}
                 {options.local && !options.email && (
                   <small className="local">
                     <Terminal size={15} />
-                    Local development only
+                    {t("Local development only")}
                   </small>
                 )}
               </>

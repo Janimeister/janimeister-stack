@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { useState, type SubmitEventHandler } from "react";
 import { Link } from "@tanstack/react-router";
 import { auth } from "./api";
@@ -28,19 +29,19 @@ export function Recovery({ reset }: { reset: boolean }) {
     <main className="entrance">
       <div className="landscape" aria-hidden="true" />
       <section className="login">
-        <h1>{reset ? "Choose a password" : "Reset password"}</h1>
+        <h1>{reset ? t("Choose a password") : t("Reset password")}</h1>
         {done ? (
           <p role="status">
             {reset
-              ? "Password changed. Sign in again."
-              : "If you have a verified password account, check your inbox."}
+              ? t("Password changed. Sign in again.")
+              : t("If you have a verified password account, check your inbox.")}
           </p>
         ) : (
           <form onSubmit={submit} className="grid gap-5 mt-7">
             <label>
               {reset
-                ? "New password (at least 12 characters)"
-                : "Email address"}
+                ? t("New password (at least 12 characters)")
+                : t("Email address")}
               <input
                 required
                 name="value"
@@ -51,19 +52,19 @@ export function Recovery({ reset }: { reset: boolean }) {
               />
             </label>
             <button disabled={busy} className="primary">
-              {reset ? "Save password" : "Send reset link"}
+              {reset ? t("Save password") : t("Send reset link")}
             </button>
           </form>
         )}
         {failed && (
           <p role="alert">
             {reset
-              ? "Invalid or expired link. Request a new one."
-              : "Request failed. Please try again later."}
+              ? t("Invalid or expired link. Request a new one.")
+              : t("Request failed. Please try again later.")}
           </p>
         )}
         <p className="mt-6">
-          <Link to="/login">Back to sign in</Link>
+          <Link to="/login">{t("Back to sign in")}</Link>
         </p>
       </section>
     </main>
