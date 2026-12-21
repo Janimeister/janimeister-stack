@@ -28,6 +28,8 @@ export type Account = {
   username: string | null;
   avatar: Avatar;
   providers: string[];
+  twoFactorEnabled: boolean;
+  passkeys: { id: string; name: string | null }[];
   providerIds: Record<string, string>;
   joined: string;
   sessions: {

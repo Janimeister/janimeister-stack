@@ -1,5 +1,8 @@
 import { sendMail } from "./mail";
 import { and, eq } from "drizzle-orm";
+import { twoFactor } from "better-auth/plugins/two-factor";
+import { createAuthMiddleware } from "better-auth/api";
+import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { drizzle } from "drizzle-orm/d1";
@@ -48,6 +51,44 @@ export function createAuth(
   return betterAuth({
     user: { deleteUser: { enabled: true } },
     session: { freshAge: 300 },
+    appName: "Janimeister Stack",
+    plugins: [
+      twoFactor({ allowPasswordless: true }),
+      passkey({
+        rpName: "Janimeister Stack",
+        rpID: new URL(env.BETTER_AUTH_URL).hostname,
+        origin: env.BETTER_AUTH_URL,
+        authenticatorSelection: {
+          residentKey: "required",
+          userVerification: "required",
+        },
+      }),
+    ],
+    hooks: {
+      after: createAuthMiddleware(async (ctx) => {
+        // Better Auth may rotate the session on enrollment or create one after a challenge.
+        if (
+          ![
+            "/two-factor/verify-totp",
+            "/two-factor/verify-backup-code",
+          ].includes(ctx.path)
+        )
+          return;
+        const result = ctx.context.returned;
+        if (
+          !result ||
+          typeof result !== "object" ||
+          !("token" in result) ||
+          typeof result.token !== "string"
+        )
+          return;
+        const token = ctx.context.newSession?.session.token ?? result.token;
+        await drizzle(env.DB)
+          .update(schema.session)
+          .set({ verifiedAt: new Date() })
+          .where(eq(schema.session.token, token));
+      }),
+    },
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(drizzle(env.DB), { provider: "sqlite", schema }),

@@ -83,8 +83,14 @@ This project uses the Wrangler-compatible Cloudflare Vite plugin 1.x. Upgrading 
 
 The starter includes responsive light and dark themes, local registration, OAuth, private profiles and active session management. It has no privileged user by default. Before opening registration to the public, review your privacy and retention requirements, configure abuse controls, and test the live OAuth consent and callback flows.
 
-Planned extensions include passkeys, two-factor authentication, then an admin area with explicit roles, mandatory admin MFA and audit logs. Product content, localization and staging infrastructure belong to later iterations.
+Planned extensions include an admin area with explicit roles, mandatory admin MFA and audit logs. Product content, localization and staging infrastructure belong to later iterations.
 
 ## Account controls
 
 Choose a preset avatar or set a unique, case-insensitive username under **Profile**. Under **Account**, you can link another configured provider using the same verified email address, download a JSON copy of your profile, sign-in methods and active sessions, or delete your account. The export excludes tokens, password hashes and authentication secrets. Linking, unlinking and deletion require a session less than five minutes old. Deletion also requires typing the full email address and removes linked identities and sessions. Extend these operations when adding product data.
+
+## Authenticators and passkeys
+
+Open **Security** within five minutes of sign-in. Scan the locally generated QR code with a TOTP app, save your recovery codes offline and confirm one code. Password sign-ins use Better Auth's challenge. OAuth and passkey sessions must also complete a second factor before protected data or session management is available if enrolled. Each recovery code works once. Keep your original login method and recovery codes available.
+
+Passkeys require a compatible authenticator and a stable HTTPS host (or localhost in development). The configured origin determines the relying party ID. Changing domains can require enrolling new passkeys. The browser test uses a virtual WebAuthn authenticator with user verification. It exercises enrollment, sign-in, a second-factor challenge and removal.

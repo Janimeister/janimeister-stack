@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Security } from "./security";
+import { Shield } from "lucide-react";
 import { Privacy } from "./privacy";
 import {
   Mountain as MountainsIcon,
@@ -180,7 +182,7 @@ export function Dashboard({
   page,
 }: {
   account: Account;
-  page: "dashboard" | "sessions" | "account";
+  page: "dashboard" | "sessions" | "account" | "security";
 }) {
   const Avatar = icons[account.avatar];
   const logout = useMutation({
@@ -209,6 +211,9 @@ export function Dashboard({
           <Link to="/settings/sessions">
             <MonitorSmartphone /> Sessions
           </Link>
+          <Link to="/settings/security">
+            <Shield /> Security
+          </Link>
           <Link to="/settings/account">
             <Settings /> Account
           </Link>
@@ -217,7 +222,9 @@ export function Dashboard({
           </button>
           {logout.isError && <p role="alert">Sign out failed. Try again.</p>}
         </nav>
-        {page === "account" ? (
+        {page === "security" ? (
+          <Security account={account} />
+        ) : page === "account" ? (
           <Privacy account={account} />
         ) : page === "sessions" ? (
           <Sessions account={account} />
