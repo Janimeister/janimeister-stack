@@ -4,7 +4,7 @@ This tracks reusable template work. Check `main` and any open foundation PR befo
 
 - [x] Worker, React, D1, OAuth, editable display name, device sessions, responsive themes, CI and manual deploy
 - [x] Verified email registration and password recovery with opt-in mail delivery
-- [ ] Username, avatar, connected accounts, personal export and account deletion
+- [x] Username, avatar, connected accounts, personal export and account deletion
 - [ ] Authenticator app enrollment, recovery codes and second-factor sign-in
 - [ ] Passkey registration, authentication and removal
 - [ ] Admin dashboard with server-side roles, mandatory MFA, statistics, suspension, reactivation, audit history and feature flags

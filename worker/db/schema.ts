@@ -20,6 +20,8 @@ export const user = sqliteTable("user", {
     .notNull()
     .default(false),
   image: text("image"),
+  username: text("username").unique(),
+  avatar: text("avatar").notNull().default("mountains"),
   ...timestamps(),
 });
 

@@ -130,3 +130,54 @@ test("sign-in fits mobile and desktop and passes axe in both themes", async ({
     await page.getByRole("button", { name: /Use .* theme/ }).click();
   }
 });
+
+test("profile controls, safe export and deliberate deletion", async ({
+  page,
+}) => {
+  const email = randomUUID() + "@example.test";
+  const signup = await page.request.post("/api/auth/sign-up/email", {
+    headers: { origin },
+    data: { email, password, name: "Sample" },
+  });
+  expect(signup.ok()).toBe(true);
+  await page.goto("/dashboard");
+  await page.getByLabel("Username").fill("USER_" + randomUUID().slice(0, 8));
+  await page.getByRole("button", { name: "moon", exact: true }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Profile saved")).toBeVisible();
+  await page.getByRole("link", { name: "Account", exact: true }).click();
+  const exported = await page.request.get("/api/me/export");
+  expect(exported.headers()["content-disposition"]).toContain("attachment");
+  expect(await exported.json()).toMatchObject({
+    email,
+    avatar: "moon",
+    username: expect.stringMatching(/^user_/),
+    providers: ["credential"],
+  });
+  expect(await exported.text()).not.toMatch(/password|token|secret/i);
+  expect(
+    (
+      await page.request.delete("/api/me", {
+        headers: { origin },
+        data: { confirm: "other@example.test" },
+      })
+    ).status(),
+  ).toBe(400);
+  await page.getByText("Delete account", { exact: true }).click();
+  const button = page.getByRole("button", {
+    name: "Permanently delete my account",
+  });
+  await expect(button).toBeDisabled();
+  await page.getByLabel("Type your email").fill(email);
+  await button.click();
+  await expect(page).toHaveURL(/\/login$/);
+  expect((await page.request.get("/api/me/export")).status()).toBe(401);
+  expect(
+    (
+      await page.request.post("/api/auth/sign-in/email", {
+        headers: { origin },
+        data: { email, password },
+      })
+    ).status(),
+  ).toBe(401);
+});

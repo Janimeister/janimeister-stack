@@ -46,6 +46,8 @@ export function createAuth(
   waitUntil?: (task: Promise<unknown>) => void,
 ) {
   return betterAuth({
+    user: { deleteUser: { enabled: true } },
+    session: { freshAge: 300 },
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(drizzle(env.DB), { provider: "sqlite", schema }),

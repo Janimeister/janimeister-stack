@@ -83,4 +83,8 @@ This project uses the Wrangler-compatible Cloudflare Vite plugin 1.x. Upgrading 
 
 The starter includes responsive light and dark themes, local registration, OAuth, private profiles and active session management. It has no privileged user by default. Before opening registration to the public, review your privacy and retention requirements, configure abuse controls, and test the live OAuth consent and callback flows.
 
-Planned extensions include passkeys, two-factor authentication, account deletion and export, then an admin area with explicit roles, mandatory admin MFA and audit logs. Product content, localization and staging infrastructure belong to later iterations.
+Planned extensions include passkeys, two-factor authentication, then an admin area with explicit roles, mandatory admin MFA and audit logs. Product content, localization and staging infrastructure belong to later iterations.
+
+## Account controls
+
+Choose a preset avatar or set a unique, case-insensitive username under **Profile**. Under **Account**, you can link another configured provider using the same verified email address, download a JSON copy of your profile, sign-in methods and active sessions, or delete your account. The export excludes tokens, password hashes and authentication secrets. Linking, unlinking and deletion require a session less than five minutes old. Deletion also requires typing the full email address and removes linked identities and sessions. Extend these operations when adding product data.
