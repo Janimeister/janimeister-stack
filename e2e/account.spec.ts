@@ -1,0 +1,132 @@
+import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { randomUUID } from "node:crypto";
+
+const origin = "http://localhost:5173";
+const password = randomUUID();
+
+test("account, profile persistence, session revocation and logout", async ({
+  page,
+  browser,
+}) => {
+  const email = randomUUID() + "@example.test";
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByRole("link", { name: "Create account" }).click();
+  await page.getByLabel("Display name").fill("First User");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("heading", { name: "First User" })).toBeVisible();
+  const me = await page.request.get("/api/me");
+  expect(me.headers()["cache-control"]).toContain("no-store");
+  expect(await me.json()).toMatchObject({
+    sessions: [{ current: true }],
+    email,
+  });
+  expect(await me.text()).not.toContain('"token"');
+  await page.getByLabel("Display name").fill("Second Name");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Profile saved")).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Second Name" }),
+  ).toBeVisible();
+  const other = await browser.newContext({ baseURL: origin });
+  try {
+    const second = await other.newPage();
+    await second.goto("/login");
+    await second.getByLabel("Email address").fill(email);
+    await second.getByLabel("Password", { exact: true }).fill(password);
+    await second.getByRole("button", { name: "Sign in" }).click();
+    await expect(
+      second.getByRole("heading", { name: "Second Name" }),
+    ).toBeVisible();
+    await page.goto("/settings/sessions");
+    await page.getByRole("button", { name: "Sign out other sessions" }).click();
+    await expect(page.getByText("Other sessions signed out.")).toBeVisible();
+    expect((await other.request.get("/api/me")).status()).toBe(401);
+    expect((await page.request.get("/api/me")).status()).toBe(200);
+  } finally {
+    await other.close();
+  }
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  expect((await page.request.get("/api/me")).status()).toBe(401);
+});
+
+test("enforces authentication, origin checks, input shape and account isolation", async ({
+  request,
+  playwright,
+}) => {
+  expect((await request.get("/api/me")).status()).toBe(401);
+  expect((await request.get("/api/unknown")).status()).toBe(404);
+  const headers = { origin };
+  const b = await playwright.request.newContext({ baseURL: origin });
+  try {
+    for (const [client, name] of [
+      [request, "A"],
+      [b, "B"],
+    ] as const) {
+      const response = await client.post("/api/auth/sign-up/email", {
+        headers,
+        data: { name, email: randomUUID() + "@example.test", password },
+      });
+      expect(response.status()).toBe(200);
+    }
+    const before = await (await b.get("/api/me")).json();
+    expect(before.sessions).toHaveLength(1);
+    expect(
+      (
+        await request.patch("/api/me", {
+          headers: { origin: "https://other.invalid" },
+          data: { name: "C" },
+        })
+      ).status(),
+    ).toBe(403);
+    expect(
+      (
+        await request.patch("/api/me", {
+          headers,
+          data: { name: "C", id: before.id },
+        })
+      ).status(),
+    ).toBe(400);
+    expect(
+      (
+        await request.patch("/api/me", { headers, data: { name: "C" } })
+      ).status(),
+    ).toBe(200);
+    expect(await (await b.get("/api/me")).json()).toEqual(before);
+  } finally {
+    await b.dispose();
+  }
+});
+
+test("sign-in fits mobile and desktop and passes axe in both themes", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Welcome back" }),
+  ).toBeVisible();
+  for (const [width, height] of [
+    [1360, 840],
+    [360, 800],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({
+      path: "test-results/" + width + ".png",
+      fullPage: true,
+    });
+    expect(
+      await page.evaluate(() => document.body.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(
+      results.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+    ).toEqual([]);
+    await page.getByRole("button", { name: /Use .* theme/ }).click();
+  }
+});
