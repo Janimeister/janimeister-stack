@@ -16,6 +16,7 @@ import {
 } from "@tanstack/react-router";
 import { Moon, Sun } from "lucide-react";
 import { accountQuery } from "./api";
+import { Recovery } from "./recovery";
 import { Login } from "./login";
 import { Dashboard } from "./dashboard";
 import "@fontsource-variable/manrope";
@@ -104,6 +105,16 @@ const root = createRootRoute({
   ),
 });
 const routeTree = root.addChildren([
+  createRoute({
+    getParentRoute: () => root,
+    path: "/forgot-password",
+    component: () => <Recovery reset={false} />,
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/reset-password",
+    component: () => <Recovery reset />,
+  }),
   createRoute({
     getParentRoute: () => root,
     path: "/",

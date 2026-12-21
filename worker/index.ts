@@ -61,13 +61,22 @@ const authPaths = new Set([
 app.all("/api/auth/*", (c) => {
   const options = c.get("options");
   const path = c.req.method + " " + c.req.path;
-  const local =
-    options.local &&
+  const emailFlow =
+    options.email &&
+    [
+      "POST /api/auth/request-password-reset",
+      "POST /api/auth/reset-password",
+      "GET /api/auth/verify-email",
+    ].includes(path);
+  const credentials =
+    (options.local || options.email) &&
     ["POST /api/auth/sign-up/email", "POST /api/auth/sign-in/email"].includes(
       path,
     );
-  if (!local && !authPaths.has(path)) return c.notFound();
-  return createAuth(c.env, options).handler(c.req.raw);
+  if (!emailFlow && !credentials && !authPaths.has(path)) return c.notFound();
+  return createAuth(c.env, options, (task) =>
+    c.executionCtx.waitUntil(task),
+  ).handler(c.req.raw);
 });
 
 app.use("/api/me", async (c, next) => {

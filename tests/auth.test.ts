@@ -17,9 +17,9 @@ describe("provider configuration", () => {
         origin,
         false,
       ),
-    ).toEqual({ github: false, google: true, local: false });
+    ).toEqual({ github: false, google: true, local: false, email: false });
   });
-  it("restricts email sign-in to the local development server", () => {
+  it("restricts unverified sign-in to the local development server", () => {
     const loopback = "http://localhost:5173";
     const local = { ...env, BETTER_AUTH_URL: loopback };
     expect(loginOptions(local, loopback, true).local).toBe(true);

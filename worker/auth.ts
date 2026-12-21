@@ -1,3 +1,5 @@
+import { sendMail } from "./mail";
+import { and, eq } from "drizzle-orm";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { drizzle } from "drizzle-orm/d1";
@@ -6,6 +8,8 @@ import * as schema from "./db/schema";
 
 export type Bindings = {
   DB: D1Database;
+  EMAIL_FROM?: string;
+  RESEND_API_KEY?: string;
   BETTER_AUTH_URL: string;
   BETTER_AUTH_SECRET: string;
   GITHUB_CLIENT_ID?: string;
@@ -30,17 +34,51 @@ export function loginOptions(
   }
   return {
     local,
+    email: Boolean(env.EMAIL_FROM && env.RESEND_API_KEY),
     github: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),
     google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
   };
 }
 
-export function createAuth(env: Bindings, options: LoginOptions) {
+export function createAuth(
+  env: Bindings,
+  options: LoginOptions,
+  waitUntil?: (task: Promise<unknown>) => void,
+) {
   return betterAuth({
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(drizzle(env.DB), { provider: "sqlite", schema }),
-    emailAndPassword: { enabled: options.local, minPasswordLength: 12 },
+    emailAndPassword: {
+      enabled: options.local || options.email,
+      minPasswordLength: 12,
+      maxPasswordLength: 128,
+      requireEmailVerification: options.email,
+      revokeSessionsOnPasswordReset: true,
+      resetPasswordTokenExpiresIn: 900,
+      async sendResetPassword({ user, token }) {
+        if (!user.emailVerified || !options.email) return;
+        const credential = await drizzle(env.DB)
+          .select({ id: schema.account.id })
+          .from(schema.account)
+          .where(
+            and(
+              eq(schema.account.userId, user.id),
+              eq(schema.account.providerId, "credential"),
+            ),
+          )
+          .get();
+        if (credential) await sendMail(env, user.email, token, "reset");
+      },
+    },
+    emailVerification: options.email
+      ? {
+          sendOnSignUp: true,
+          sendOnSignIn: true,
+          sendVerificationEmail: ({ user, token }) =>
+            sendMail(env, user.email, token, "verify"),
+        }
+      : undefined,
     socialProviders: {
       ...(options.github && {
         github: {
@@ -59,8 +97,14 @@ export function createAuth(env: Bindings, options: LoginOptions) {
       encryptOAuthTokens: true,
       accountLinking: { disableImplicitLinking: true },
     },
-    advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
-    rateLimit: { enabled: !options.local, storage: "database" },
+    advanced: {
+      backgroundTasks: waitUntil ? { handler: waitUntil } : undefined,
+      ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
+    },
+    rateLimit: {
+      enabled: !options.local || options.email,
+      storage: "database",
+    },
     onAPIError: { errorURL: env.BETTER_AUTH_URL + "/login" },
   });
 }
