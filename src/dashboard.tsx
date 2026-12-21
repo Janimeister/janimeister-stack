@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { Toast } from "./feedback";
+import { t, locale } from "./i18n";
+
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Security } from "./security";
-import { Admin } from "./admin";
+import { lazy, Suspense, useState } from "react";
+
 import { Users, Shield } from "lucide-react";
 import { Privacy } from "./privacy";
 import {
@@ -19,6 +22,9 @@ import {
 import { avatars, profile, type Account } from "../shared/contracts";
 import { auth, accountQuery } from "./api";
 
+const Admin = lazy(() =>
+  import("./admin").then((module) => ({ default: module.Admin })),
+);
 const icons = { mountains: MountainsIcon, forest: Trees, moon: Moon, sun: Sun };
 function Profile({ account }: { account: Account }) {
   const client = useQueryClient();
@@ -52,9 +58,9 @@ function Profile({ account }: { account: Account }) {
       }}
       className="grid gap-5"
     >
-      <h2>Profile</h2>
+      <h2>{t("Profile")}</h2>
       <fieldset disabled={save.isPending}>
-        <legend className="font-bold text-sm mb-2">Avatar</legend>
+        <legend className="font-bold text-sm mb-2">{t("Avatar")}</legend>
         <div className="flex flex-wrap gap-3">
           {avatars.map((key) => {
             const Icon = icons[key];
@@ -62,7 +68,7 @@ function Profile({ account }: { account: Account }) {
               <button
                 className="icon secondary"
                 type="button"
-                aria-label={key}
+                aria-label={t(key)}
                 aria-pressed={key === avatar}
                 key={key}
                 onClick={() => {
@@ -77,7 +83,7 @@ function Profile({ account }: { account: Account }) {
         </div>
       </fieldset>
       <label>
-        Username
+        {t("Username")}
         <input
           name="username"
           value={username}
@@ -92,11 +98,11 @@ function Profile({ account }: { account: Account }) {
           aria-describedby="handle-help"
         />
         <span className="block mt-2 text-xs" id="handle-help">
-          Optional. Use 3–30 letters, numbers or underscores.
+          {t("Optional. Use 3–30 letters, numbers or underscores.")}
         </span>
       </label>
       <label>
-        Display name
+        {t("Display name")}
         <input
           name="name"
           autoComplete="name"
@@ -111,7 +117,7 @@ function Profile({ account }: { account: Account }) {
         />
       </label>
       <label>
-        Email address
+        {t("Email address")}
         <input readOnly value={account.email} />
       </label>
       <div className="flex items-center flex-wrap gap-3">
@@ -125,14 +131,14 @@ function Profile({ account }: { account: Account }) {
             save.isPending
           }
         >
-          Save changes
+          {t("Save changes")}
         </button>
-        {save.isSuccess && <span role="status">Profile saved</span>}
+        {save.isSuccess && <Toast>{t("Profile saved")}</Toast>}
         {save.isError && (
           <span role="alert">
             {save.error.message === "taken"
-              ? "That username is taken."
-              : "Could not save your profile."}
+              ? t("That username is taken.")
+              : t("Could not save your profile.")}
           </span>
         )}
       </div>
@@ -150,18 +156,23 @@ function Sessions({ account }: { account: Account }) {
   });
   return (
     <section>
-      <h2>Active sessions</h2>
+      <h2>{t("Active sessions")}</h2>
       {account.sessions.map((session, index) => (
         <div className="session" key={session.created + index}>
           <Laptop aria-hidden="true" />
           <div>
-            <strong>{session.current ? "This device" : "Other session"}</strong>
+            <strong>
+              {session.current ? t("This device") : t("Other session")}
+            </strong>
             <p>
               {session.agent?.match(/(Edg|Firefox|Chrome|Safari)\/\d+/)?.[0] ??
-                "Unknown browser"}{" "}
-              · Signed in {new Date(session.created).toLocaleString()}
+                t("Unknown browser")}{" "}
+              {t("· Signed in")}{" "}
+              {new Date(session.created).toLocaleString(locale)}
             </p>
-            <p>Expires {new Date(session.expires).toLocaleString()}</p>
+            <p>
+              {t("Expires")} {new Date(session.expires).toLocaleString(locale)}
+            </p>
           </div>
         </div>
       ))}
@@ -170,10 +181,12 @@ function Sessions({ account }: { account: Account }) {
         disabled={account.sessions.length < 2 || revoke.isPending}
         onClick={() => revoke.mutate()}
       >
-        Sign out other sessions
+        {t("Sign out other sessions")}
       </button>
-      {revoke.isError && <p role="alert">Could not sign out other sessions.</p>}
-      {revoke.isSuccess && <p role="status">Other sessions signed out.</p>}
+      {revoke.isError && (
+        <p role="alert">{t("Could not sign out other sessions.")}</p>
+      )}
+      {revoke.isSuccess && <Toast>{t("Other sessions signed out.")}</Toast>}
     </section>
   );
 }
@@ -196,7 +209,7 @@ export function Dashboard({
     <main className="dashboard">
       {account.preview && (
         <p role="status" className="mb-4">
-          Preview · Features may change.
+          {t("Preview · Features may change.")}
         </p>
       )}
       <div className="banner">
@@ -206,35 +219,48 @@ export function Dashboard({
         </div>
         {account.username && <div>@{account.username}</div>}
         <span>
-          Member since {new Date(account.joined).toLocaleDateString()}
+          {t("Member since")}{" "}
+          {new Date(account.joined).toLocaleDateString(locale)}
         </span>
       </div>
       <div className="workspace">
-        <nav aria-label="Account">
+        <nav aria-label={t("Account")}>
           {account.admin && (
             <Link to="/admin">
-              <Users /> Administration
+              <Users />
+              {t("Administration")}
             </Link>
           )}
           <Link to="/dashboard">
-            <UserRound /> Profile
+            <UserRound />
+            {t("Profile")}
           </Link>
           <Link to="/settings/sessions">
-            <MonitorSmartphone /> Sessions
+            <MonitorSmartphone />
+            {t("Sessions")}
           </Link>
           <Link to="/settings/security">
-            <Shield /> Security
+            <Shield />
+            {t("Security")}
           </Link>
           <Link to="/settings/account">
-            <Settings /> Account
+            <Settings />
+            {t("Account")}
           </Link>
           <button onClick={() => logout.mutate()} disabled={logout.isPending}>
-            <LogOut /> Sign out
+            <LogOut />
+            {t("Sign out")}
           </button>
-          {logout.isError && <p role="alert">Sign out failed. Try again.</p>}
+          {logout.isError && (
+            <p role="alert">{t("Sign out failed. Try again.")}</p>
+          )}
         </nav>
         {page === "admin" ? (
-          <Admin />
+          <Suspense
+            fallback={<p role="status">{t("Loading administration…")}</p>}
+          >
+            <Admin />
+          </Suspense>
         ) : page === "security" ? (
           <Security account={account} />
         ) : page === "account" ? (

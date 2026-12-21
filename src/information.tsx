@@ -1,0 +1,46 @@
+import { Link } from "@tanstack/react-router";
+import { locale, t } from "./i18n";
+
+// Replace these starter notices with the application's reviewed policies before launch.
+const copy = {
+  en: {
+    notice:
+      "Template draft. The site owner must complete this page before launch.",
+    privacy: [
+      "This application stores a profile, sign-in methods and sessions to manage your account. Administrators can see account details and suspend access. Administrator actions are logged.",
+      "Open Account to download your data or delete your profile. Administrative records can remain after deletion.",
+      "Site owner checklist — add contact details, data uses, legal bases, service providers, transfer arrangements, retention periods and instructions for privacy requests.",
+    ],
+    terms: [
+      "Keep your sign-in details and recovery codes private. Use only accounts you control. Do not disrupt the service or attempt to access another person's data.",
+      "You can close your account from Account. Administrators can suspend access.",
+      "Site owner checklist — describe the service, operator, eligibility, fees, support, cancellation, content rules and dispute process.",
+    ],
+  },
+  fi: {
+    notice:
+      "Mallipohja. Ylläpitäjän tulee täydentää tämä sivu ennen julkaisua.",
+    privacy: [
+      "Sovellus tallentaa profiilin, kirjautumistavat ja istunnot tilisi hallintaa varten. Ylläpitäjät näkevät tilitiedot ja voivat jäädyttää tilin. Hallintatoimet kirjataan lokiin.",
+      "Voit ladata tietosi tai poistaa profiilisi Tili-sivulla. Hallintalokin tietoja voi säilyä poistamisen jälkeen.",
+      "Ylläpitäjän muistilista — lisää yhteystiedot, käsittelytarkoitukset ja -perusteet, palveluntarjoajat, tietojen siirrot, säilytysajat ja ohjeet tietosuojapyyntöihin.",
+    ],
+    terms: [
+      "Pidä kirjautumistietosi ja palautuskoodisi salassa. Käytä vain omia tilejäsi. Älä häiritse palvelua tai yritä päästä muiden käyttäjien tietoihin.",
+      "Voit sulkea tilisi Tili-sivulta. Ylläpitäjä voi jäädyttää tilin.",
+      "Ylläpitäjän muistilista — kuvaa palvelu, ylläpitäjä, käytön edellytykset, maksut, tuki, irtisanominen, sisältösäännöt ja riitojen ratkaisu.",
+    ],
+  },
+};
+export function Information({ page }: { page: "privacy" | "terms" }) {
+  return (
+    <main className="dashboard grid gap-5 max-w-2xl">
+      <h1>{page === "terms" ? t("Terms") : t("Privacy")}</h1>
+      <strong>{copy[locale].notice}</strong>
+      {copy[locale][page].map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+      <Link to="/">{t("Return home")}</Link>
+    </main>
+  );
+}

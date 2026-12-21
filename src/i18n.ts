@@ -1,0 +1,193 @@
+const fi = {
+  "Administration unavailable. Check your access and sign in again.":
+    "Hallinta ei ole käytettävissä. Tarkista käyttöoikeutesi ja kirjaudu uudelleen.",
+  "Loading administration…": "Ladataan hallintaa…",
+  Administration: "Hallinta",
+  "Active sessions": "Aktiiviset istunnot",
+  "Feature flags": "Toimintojen hallinta",
+  "New registrations": "Uudet rekisteröitymiset",
+  "Preview banner": "Esikatseluilmoitus",
+  On: "Käytössä",
+  Off: "Pois käytöstä",
+  "Update failed. Please refresh.": "Päivitys epäonnistui. Päivitä sivu.",
+  "Update saved": "Muutos tallennettu",
+  Members: "Käyttäjät",
+  Suspended: "Jäädytetyt tilit",
+  Administrator: "Ylläpitäjä",
+  Reactivate: "Aktivoi uudelleen",
+  Suspend: "Jäädytä tili",
+  "Reactivate ": "Aktivoidaanko uudelleen tili ",
+  "Suspend ": "Jäädytetäänkö tili ",
+  Previous: "Edellinen",
+  Next: "Seuraava",
+  "Recent admin activity": "Viimeisimmät hallintatoimet",
+  "No changes yet.": "Ei vielä muutoksia.",
+  Profile: "Profiili",
+  Avatar: "Profiilikuva",
+  Username: "Käyttäjätunnus",
+  "Optional. Use 3–30 letters, numbers or underscores.":
+    "Valinnainen. Käytä 3–30 kirjainta (a–z), numeroa tai alaviivaa.",
+  "Display name": "Näyttönimi",
+  "Email address": "Sähköpostiosoite",
+  "Save changes": "Tallenna muutokset",
+  "Profile saved": "Profiili tallennettu",
+  "That username is taken.": "Käyttäjätunnus on jo käytössä.",
+  "Could not save your profile.": "Profiilin tallennus epäonnistui.",
+  "This device": "Tämä laite",
+  "Other session": "Muu istunto",
+  "Unknown browser": "Tuntematon selain",
+  "· Signed in": "· Kirjauduttu",
+  Expires: "Vanhenee",
+  "Sign out other sessions": "Kirjaudu ulos muista istunnoista",
+  "Could not sign out other sessions.":
+    "Muiden istuntojen sulkeminen epäonnistui.",
+  "Other sessions signed out.": "Muut istunnot suljettu.",
+  "Preview · Features may change.": "Esikatselu · Toiminnot voivat muuttua.",
+  "Member since": "Liittynyt",
+  Account: "Tili",
+  Sessions: "Istunnot",
+  Security: "Tietoturva",
+  "Sign out": "Kirjaudu ulos",
+  "Sign out failed. Try again.":
+    "Uloskirjautuminen epäonnistui. Yritä uudelleen.",
+  "Sign-in failed. Try again with the original provider.":
+    "Kirjautuminen epäonnistui. Kokeile alkuperäistä kirjautumistapaa.",
+  "Email verified. You can now sign in.":
+    "Sähköpostiosoite vahvistettu. Voit nyt kirjautua sisään.",
+  "Could not start sign-in. Please try again.":
+    "Kirjautumisen aloitus epäonnistui. Yritä uudelleen.",
+  "Please enter a display name.": "Kirjoita näyttönimi.",
+  "Check your inbox for a verification link before signing in.":
+    "Vahvista sähköpostiosoitteesi saamasi linkin kautta ennen kirjautumista.",
+  "Could not create this account. Try another email.":
+    "Tilin luominen epäonnistui. Kokeile toista sähköpostiosoitetta.",
+  "Check your email and password and try again.":
+    "Tarkista sähköpostiosoite ja salasana ja yritä uudelleen.",
+  "Kilpisjärvi, Finland": "Kilpisjärvi, Suomi",
+  "Loading sign-in…": "Ladataan kirjautumista…",
+  "Sign-in unavailable": "Kirjautuminen ei ole käytettävissä",
+  "Ask the site owner to configure a sign-in provider.":
+    "Pyydä ylläpitäjää määrittämään kirjautumistapa.",
+  Retry: "Yritä uudelleen",
+  "Create account": "Luo tili",
+  "Welcome back": "Tervetuloa takaisin",
+  "Sign in": "Kirjaudu sisään",
+  "Set up your personal workspace.": "Luo oma työtilasi.",
+  "Sign in to your workspace.": "Kirjaudu työtilaasi.",
+  "Choose a provider to sign in or create an account.":
+    "Kirjaudu tai luo tili valitsemalla kirjautumistapa.",
+  "Passkey sign-in was cancelled or failed.":
+    "Kirjautuminen pääsyavaimella peruttiin tai epäonnistui.",
+  "Sign in with a passkey": "Kirjaudu pääsyavaimella",
+  "Continue with GitHub": "Jatka GitHub-tilillä",
+  "Continue with Google": "Jatka Google-tilillä",
+  "Your name": "Nimesi",
+  Password: "Salasana",
+  "At least 12 characters": "Vähintään 12 merkkiä",
+  "Enter your password": "Syötä salasana",
+  "Hide password": "Piilota salasana",
+  "Show password": "Näytä salasana",
+  "Please wait…": "Odota hetki…",
+  "Already have an account?": "Onko sinulla jo tili?",
+  "New here?": "Eikö sinulla ole vielä tiliä?",
+  "Forgot password?": "Unohditko salasanasi?",
+  "Local development only": "Vain paikalliseen kehitykseen",
+  "Use light theme": "Käytä vaaleaa teemaa",
+  "Use dark theme": "Käytä tummaa teemaa",
+  "Use system theme": "Käytä järjestelmän teemaa",
+  "Loading account…": "Ladataan tiliä…",
+  "Account unavailable": "Tili ei ole käytettävissä",
+  "Check your connection or server configuration.":
+    "Tarkista yhteytesi tai palvelimen asetukset.",
+  "Page not found": "Sivua ei löytynyt",
+  "Return home": "Palaa etusivulle",
+  "Connected accounts": "Yhdistetyt tilit",
+  "Sign-in methods:": "Kirjautumistavat:",
+  Email: "Sähköposti",
+  Disconnect: "Katkaise yhteys",
+  Connect: "Yhdistä",
+  "Sign in again and check that both accounts use the same verified email address.":
+    "Kirjaudu uudelleen ja tarkista, että tileillä on sama vahvistettu sähköpostiosoite.",
+  "Your data": "Omat tiedot",
+  "Download my account data (JSON)": "Lataa tilin tiedot (JSON)",
+  "Delete account": "Poista tili",
+  "Deletion permanently removes your profile, linked sign-ins and sessions. Sign in again if more than five minutes have passed.":
+    "Poistaminen hävittää profiilin, tilien yhteydet ja istunnot pysyvästi. Kirjaudu uudelleen, jos kirjautumisesta on yli viisi minuuttia.",
+  "Type your email to confirm": "Vahvista kirjoittamalla sähköpostiosoitteesi",
+  "Permanently delete my account": "Poista tilini pysyvästi",
+  "Could not delete this account. Sign in again and retry.":
+    "Tilin poisto epäonnistui. Kirjaudu uudelleen ja yritä uudestaan.",
+  "Choose a password": "Valitse salasana",
+  "Reset password": "Vaihda salasana",
+  "Password changed. Sign in again.": "Salasana vaihdettu. Kirjaudu uudelleen.",
+  "If you have a verified password account, check your inbox.":
+    "Jos sinulla on vahvistettu salasanatili, tarkista sähköpostisi.",
+  "New password (at least 12 characters)":
+    "Uusi salasana (vähintään 12 merkkiä)",
+  "Save password": "Tallenna salasana",
+  "Send reset link": "Lähetä palautuslinkki",
+  "Invalid or expired link. Request a new one.":
+    "Linkki on virheellinen tai vanhentunut. Pyydä uusi linkki.",
+  "Request failed. Please try again later.":
+    "Pyyntö epäonnistui. Yritä myöhemmin uudelleen.",
+  "Back to sign in": "Takaisin kirjautumiseen",
+  "Verify sign-in": "Vahvista kirjautuminen",
+  "Recovery code": "Palautuskoodi",
+  "Authenticator code": "Vahvistuskoodi",
+  Verify: "Vahvista",
+  "Invalid or expired code. Try again or restart sign-in.":
+    "Koodi on virheellinen tai vanhentunut. Yritä uudelleen tai aloita kirjautuminen alusta.",
+  "Use authenticator": "Käytä tunnistussovellusta",
+  "Use recovery code": "Käytä palautuskoodia",
+  Cancel: "Peruuta",
+  "Passkey ": "Pääsyavain ",
+  "Two-factor authentication": "Kaksivaiheinen tunnistautuminen",
+  "An authenticator code is required at sign-in.":
+    "Kirjautumiseen tarvitaan vahvistuskoodi.",
+  "Add a second step to protect your account.":
+    "Suojaa tilisi toisella tunnistautumisvaiheella.",
+  "Administrators must keep two-factor authentication enabled.":
+    "Ylläpitäjien on käytettävä kaksivaiheista tunnistautumista.",
+  "Scan with your authenticator app or enter the setup key.":
+    "Skannaa koodi tunnistussovelluksella tai syötä asennusavain.",
+  "Authenticator setup": "Tunnistussovelluksen käyttöönotto",
+  "Save these single-use recovery codes somewhere safe.":
+    "Tallenna kertakäyttöiset palautuskoodit turvalliseen paikkaan.",
+  "Current password": "Nykyinen salasana",
+  "Confirm enrollment": "Vahvista käyttöönotto",
+  "Disable authenticator": "Poista tunnistussovellus käytöstä",
+  "Set up authenticator": "Ota tunnistussovellus käyttöön",
+  "Check your details or sign in again before changing security settings.":
+    "Tarkista tietosi tai kirjaudu uudelleen ennen tietoturva-asetusten muuttamista.",
+  Passkeys: "Pääsyavaimet",
+  Passkey: "Pääsyavain",
+  "Remove passkey": "Poista pääsyavain",
+  "Add passkey": "Lisää pääsyavain",
+  "Could not update passkeys. Check device support or sign in again.":
+    "Pääsyavainten päivitys ei onnistunut. Tarkista laitteen tuki tai kirjaudu uudelleen.",
+  "For security, sign in again before making changes if five minutes have passed.":
+    "Kirjaudu turvallisuussyistä uudelleen ennen muutoksia, jos kirjautumisesta on yli viisi minuuttia.",
+  Dismiss: "Sulje",
+  Privacy: "Tietosuoja",
+  Terms: "Käyttöehdot",
+  Theme: "Teema",
+  Language: "Kieli",
+  System: "Järjestelmä",
+  Light: "Vaalea",
+  Dark: "Tumma",
+  mountains: "vuoret",
+  forest: "metsä",
+  moon: "kuu",
+  sun: "aurinko",
+  suspended: "jäädytetty",
+  reactivated: "aktivoitu",
+  enabled: "käytössä",
+  disabled: "pois käytöstä",
+  registration: "rekisteröityminen",
+  preview: "esikatselu",
+} as const;
+export const locale = localStorage.getItem("language") === "fi" ? "fi" : "en";
+document.documentElement.lang = locale;
+export function t(key: keyof typeof fi): string {
+  return locale === "fi" ? fi[key] : key;
+}

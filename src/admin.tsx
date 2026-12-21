@@ -1,9 +1,24 @@
+import { Toast } from "./feedback";
+import { t, locale } from "./i18n";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { z } from "zod";
 import type { AdminData, adminChange } from "../shared/contracts";
 import { accountQuery } from "./api";
 
+function auditText(value: string) {
+  const key = (
+    [
+      "enabled",
+      "disabled",
+      "suspended",
+      "reactivated",
+      "registration",
+      "preview",
+    ] as const
+  ).find((k) => k === value);
+  return key ? t(key) : value;
+}
 export function Admin() {
   const [page, setPage] = useState(0);
   const client = useQueryClient();
@@ -35,20 +50,20 @@ export function Admin() {
   if (info.isError)
     return (
       <section role="alert">
-        Administration unavailable. Check your access and sign in again.
+        {t("Administration unavailable. Check your access and sign in again.")}
       </section>
     );
   if (!info.data)
-    return <section role="status">Loading administration…</section>;
+    return <section role="status">{t("Loading administration…")}</section>;
   const { stats, users, events, flags } = info.data;
   return (
     <section className="grid gap-6 min-w-0">
-      <h2>Administration</h2>
+      <h2>{t("Administration")}</h2>
       <dl className="flex flex-wrap gap-6">
         {Object.entries({
-          Members: stats.members,
-          Suspended: stats.suspended,
-          "Active sessions": stats.activeSessions,
+          [t("Members")]: stats.members,
+          [t("Suspended")]: stats.suspended,
+          [t("Active sessions")]: stats.activeSessions,
         }).map(([label, n]) => (
           <div key={label}>
             <dt>{label}</dt>
@@ -57,7 +72,7 @@ export function Admin() {
         ))}
       </dl>
       <fieldset disabled={change.isPending} className="grid gap-2 min-w-0">
-        <legend className="font-bold mb-3">Feature flags</legend>
+        <legend className="font-bold mb-3">{t("Feature flags")}</legend>
         {(["registration", "preview"] as const).map((key) => (
           <button
             key={key}
@@ -67,16 +82,18 @@ export function Admin() {
               change.mutate({ type: "flag", key, enabled: !flags[key] })
             }
           >
-            {key === "registration" ? "New registrations" : "Preview banner"} ·{" "}
-            {flags[key] ? "On" : "Off"}
+            {key === "registration"
+              ? t("New registrations")
+              : t("Preview banner")}{" "}
+            · {flags[key] ? t("On") : t("Off")}
           </button>
         ))}
       </fieldset>
       {change.isError && (
-        <span role="alert">Update failed. Please refresh.</span>
+        <span role="alert">{t("Update failed. Please refresh.")}</span>
       )}
-      {change.isSuccess && <span role="status">Update saved</span>}
-      <h3 className="font-bold">Members</h3>
+      {change.isSuccess && <Toast>{t("Update saved")}</Toast>}
+      <h3 className="font-bold">{t("Members")}</h3>
       <ul>
         {users.map((u) => (
           <li key={u.id} className="admin-row">
@@ -85,7 +102,7 @@ export function Admin() {
               <p>{u.email}</p>
             </div>
             {u.admin ? (
-              <span>Administrator</span>
+              <span>{t("Administrator")}</span>
             ) : (
               <button
                 className="secondary"
@@ -93,7 +110,7 @@ export function Admin() {
                 onClick={() => {
                   if (
                     window.confirm(
-                      (u.suspended ? "Reactivate " : "Suspend ") +
+                      (u.suspended ? t("Reactivate ") : t("Suspend ")) +
                         u.email +
                         "?",
                     )
@@ -105,7 +122,7 @@ export function Admin() {
                     });
                 }}
               >
-                {u.suspended ? "Reactivate" : "Suspend"}
+                {u.suspended ? t("Reactivate") : t("Suspend")}
               </button>
             )}
           </li>
@@ -117,35 +134,35 @@ export function Admin() {
           disabled={!page}
           onClick={() => setPage(page - 1)}
         >
-          Previous
+          {t("Previous")}
         </button>
         <button
           className="secondary"
           disabled={stats.members <= (page + 1) * 20}
           onClick={() => setPage(page + 1)}
         >
-          Next
+          {t("Next")}
         </button>
       </div>
       <details>
         <summary className="font-bold cursor-pointer">
-          Recent admin activity
+          {t("Recent admin activity")}
         </summary>
         <ol>
           {events.map((e) => (
             <li key={e.id} className="admin-row text-sm">
               <div>
                 <strong>
-                  {e.action} · {e.target}
+                  {auditText(e.action)} · {auditText(e.target)}
                 </strong>
                 <p>
-                  {new Date(e.createdAt).toLocaleString()} · {e.actor}
+                  {new Date(e.createdAt).toLocaleString(locale)} · {e.actor}
                 </p>
               </div>
             </li>
           ))}
         </ol>
-        {!events.length && <p>No changes yet.</p>}
+        {!events.length && <p>{t("No changes yet.")}</p>}
       </details>
     </section>
   );

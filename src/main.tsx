@@ -1,4 +1,5 @@
-import { StrictMode, useEffect, useState } from "react";
+import { t, locale } from "./i18n";
+import { StrictMode, lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   QueryClient,
@@ -14,29 +15,38 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
-import { Moon, Sun } from "lucide-react";
+import { Moon, Sun, Monitor } from "lucide-react";
+import { Information } from "./information";
 import { accountQuery } from "./api";
-import { Challenge } from "./security";
+
 import { Recovery } from "./recovery";
 import { Login } from "./login";
-import { Dashboard } from "./dashboard";
+
 import "@fontsource-variable/manrope";
 import "@fontsource-variable/jetbrains-mono";
 import "./style.css";
 
+const Dashboard = lazy(() =>
+  import("./dashboard").then((m) => ({ default: m.Dashboard })),
+);
+const Challenge = lazy(() =>
+  import("./security").then((m) => ({ default: m.Challenge })),
+);
+
 function Shell() {
-  const [dark, setDark] = useState(() =>
-    localStorage.getItem("theme")
-      ? localStorage.getItem("theme") === "dark"
-      : matchMedia("(prefers-color-scheme: dark)").matches,
+  const [theme, setTheme] = useState(
+    () => localStorage.getItem("theme") ?? "system",
   );
   useEffect(() => {
-    document.documentElement.dataset.theme = dark ? "dark" : "light";
-  }, [dark]);
-  function toggle() {
-    localStorage.setItem("theme", dark ? "light" : "dark");
-    setDark(!dark);
-  }
+    const preference = matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      document.documentElement.dataset.theme =
+        theme === "system" ? (preference.matches ? "dark" : "light") : theme;
+    };
+    apply();
+    preference.addEventListener("change", apply);
+    return () => preference.removeEventListener("change", apply);
+  }, [theme]);
   return (
     <>
       <header>
@@ -44,15 +54,54 @@ function Shell() {
           <img alt="" src="/mark.svg" width="32" height="32" /> Janimeister
           Stack
         </Link>
-        <button
-          className="icon"
-          aria-label={dark ? "Use light theme" : "Use dark theme"}
-          onClick={toggle}
-        >
-          {dark ? <Sun /> : <Moon />}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            className="icon"
+            lang={locale === "fi" ? "en" : "fi"}
+            aria-label={locale === "fi" ? "EN · English" : "FI · Suomi"}
+            onClick={() => {
+              localStorage.setItem("language", locale === "fi" ? "en" : "fi");
+              location.reload();
+            }}
+          >
+            {locale === "fi" ? "EN" : "FI"}
+          </button>
+          <div className="icon theme-picker">
+            {theme === "light" ? (
+              <Sun />
+            ) : theme === "dark" ? (
+              <Moon />
+            ) : (
+              <Monitor />
+            )}
+            <select
+              aria-label={t("Theme")}
+              value={theme}
+              onChange={(event) => {
+                localStorage.setItem("theme", event.target.value);
+                setTheme(event.target.value);
+              }}
+            >
+              <option value="system">{t("System")}</option>
+              <option value="light">{t("Light")}</option>
+              <option value="dark">{t("Dark")}</option>
+            </select>
+          </div>
+        </div>
       </header>
-      <Outlet />
+      <Suspense
+        fallback={
+          <main className="notice" role="status">
+            {t("Loading account…")}
+          </main>
+        }
+      >
+        <Outlet />
+      </Suspense>
+      <footer>
+        <Link to="/privacy">{t("Privacy")}</Link>
+        <Link to="/terms">{t("Terms")}</Link>
+      </footer>
     </>
   );
 }
@@ -73,16 +122,16 @@ function Screen({
   if (me.isPending)
     return (
       <main className="notice" role="status">
-        Loading account…
+        {t("Loading account…")}
       </main>
     );
   if (me.isError)
     return (
       <main className="notice">
-        <h1>Account unavailable</h1>
-        <p>Check your connection or server configuration.</p>
+        <h1>{t("Account unavailable")}</h1>
+        <p>{t("Check your connection or server configuration.")}</p>
         <button className="primary" onClick={() => me.refetch()}>
-          Retry
+          {t("Retry")}
         </button>
       </main>
     );
@@ -109,12 +158,22 @@ const root = createRootRoute({
   component: Shell,
   notFoundComponent: () => (
     <main className="notice">
-      <h1>Page not found</h1>
-      <Link to="/">Return home</Link>
+      <h1>{t("Page not found")}</h1>
+      <Link to="/">{t("Return home")}</Link>
     </main>
   ),
 });
 const routeTree = root.addChildren([
+  createRoute({
+    getParentRoute: () => root,
+    path: "/terms",
+    component: () => <Information page="terms" />,
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/privacy",
+    component: () => <Information page="privacy" />,
+  }),
   createRoute({
     getParentRoute: () => root,
     path: "/admin",

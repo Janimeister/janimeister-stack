@@ -1,3 +1,4 @@
+import { t, locale } from "./i18n";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
@@ -19,7 +20,7 @@ export function Challenge() {
     <main className="entrance">
       <div className="landscape" aria-hidden="true" />
       <section className="login">
-        <h1>Verify sign-in</h1>
+        <h1>{t("Verify sign-in")}</h1>
         <form
           className="grid gap-4"
           onSubmit={(event) => {
@@ -30,7 +31,7 @@ export function Challenge() {
           }}
         >
           <label>
-            {backup ? "Recovery code" : "Authenticator code"}
+            {backup ? t("Recovery code") : t("Authenticator code")}
             <input
               key={String(backup)}
               required
@@ -40,11 +41,11 @@ export function Challenge() {
             />
           </label>
           <button disabled={verify.isPending} className="primary">
-            Verify
+            {t("Verify")}
           </button>
           {verify.isError && (
             <p role="alert">
-              Invalid or expired code. Try again or restart sign-in.
+              {t("Invalid or expired code. Try again or restart sign-in.")}
             </p>
           )}
           <button
@@ -55,7 +56,7 @@ export function Challenge() {
               setBackup(!backup);
             }}
           >
-            {backup ? "Use authenticator" : "Use recovery code"}
+            {backup ? t("Use authenticator") : t("Use recovery code")}
           </button>
           <button
             type="button"
@@ -64,7 +65,7 @@ export function Challenge() {
               location.replace("/login");
             }}
           >
-            Cancel
+            {t("Cancel")}
           </button>
         </form>
       </section>
@@ -83,7 +84,7 @@ export function Security({ account }: { account: Account }) {
       const result = id
         ? await auth.passkey.deletePasskey({ id })
         : await auth.passkey.addPasskey({
-            name: "Passkey " + new Date().toLocaleDateString(),
+            name: t("Passkey ") + new Date().toLocaleDateString(locale),
           });
       if (result.error) throw new Error();
     },
@@ -114,14 +115,16 @@ export function Security({ account }: { account: Account }) {
   });
   return (
     <section className="grid gap-5">
-      <h2>Two-factor authentication</h2>
+      <h2>{t("Two-factor authentication")}</h2>
       <p>
         {account.twoFactorEnabled
-          ? "An authenticator code is required at sign-in."
-          : "Add a second step to protect your account."}
+          ? t("An authenticator code is required at sign-in.")
+          : t("Add a second step to protect your account.")}
       </p>
       {account.admin ? (
-        <p>Administrators must keep two-factor authentication enabled.</p>
+        <p>
+          {t("Administrators must keep two-factor authentication enabled.")}
+        </p>
       ) : (
         <form
           className="grid gap-4"
@@ -133,18 +136,20 @@ export function Security({ account }: { account: Account }) {
         >
           {setup ? (
             <>
-              <p>Scan with your authenticator app or enter the setup key.</p>
+              <p>
+                {t("Scan with your authenticator app or enter the setup key.")}
+              </p>
               <QRCodeSVG
                 value={setup.totpURI}
                 marginSize={4}
                 size={192}
-                title="Authenticator setup"
+                title={t("Authenticator setup")}
               />
               <code className="break-all" data-testid="setup-key">
                 {new URL(setup.totpURI).searchParams.get("secret")}
               </code>
               <strong>
-                Save these single-use recovery codes somewhere safe.
+                {t("Save these single-use recovery codes somewhere safe.")}
               </strong>
               <ul
                 className="grid grid-cols-2 font-mono text-sm"
@@ -155,7 +160,7 @@ export function Security({ account }: { account: Account }) {
                 ))}
               </ul>
               <label>
-                Authenticator code
+                {t("Authenticator code")}
                 <input
                   required
                   name="code"
@@ -167,7 +172,7 @@ export function Security({ account }: { account: Account }) {
           ) : (
             account.providers.includes("credential") && (
               <label>
-                Current password
+                {t("Current password")}
                 <input
                   name="password"
                   type="password"
@@ -179,29 +184,30 @@ export function Security({ account }: { account: Account }) {
           )}
           <button className="primary" disabled={change.isPending}>
             {setup
-              ? "Confirm enrollment"
+              ? t("Confirm enrollment")
               : account.twoFactorEnabled
-                ? "Disable authenticator"
-                : "Set up authenticator"}
+                ? t("Disable authenticator")
+                : t("Set up authenticator")}
           </button>
           {change.isError && (
             <p role="alert">
-              Check your details or sign in again before changing security
-              settings.
+              {t(
+                "Check your details or sign in again before changing security settings.",
+              )}
             </p>
           )}
         </form>
       )}
-      <h2>Passkeys</h2>
+      <h2>{t("Passkeys")}</h2>
       {account.passkeys.map((key) => (
         <div key={key.id} className="flex items-center justify-between gap-2">
-          <span className="break-all">{key.name ?? "Passkey"}</span>
+          <span className="break-all">{key.name ?? t("Passkey")}</span>
           <button
             className="secondary"
             disabled={keys.isPending}
             onClick={() => keys.mutate(key.id)}
           >
-            Remove passkey
+            {t("Remove passkey")}
           </button>
         </div>
       ))}
@@ -210,16 +216,19 @@ export function Security({ account }: { account: Account }) {
         onClick={() => keys.mutate(undefined)}
         disabled={keys.isPending}
       >
-        Add passkey
+        {t("Add passkey")}
       </button>
       {keys.isError && (
         <p role="alert">
-          Could not update passkeys. Check device support or sign in again.
+          {t(
+            "Could not update passkeys. Check device support or sign in again.",
+          )}
         </p>
       )}
       <p className="text-sm">
-        For security, sign in again before making changes if five minutes have
-        passed.
+        {t(
+          "For security, sign in again before making changes if five minutes have passed.",
+        )}
       </p>
     </section>
   );

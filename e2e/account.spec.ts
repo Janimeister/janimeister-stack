@@ -127,7 +127,7 @@ test("sign-in fits mobile and desktop and passes axe in both themes", async ({
     expect(
       results.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
     ).toEqual([]);
-    await page.getByRole("button", { name: /Use .* theme/ }).click();
+    await page.getByLabel("Theme").selectOption("dark");
   }
 });
 
@@ -180,4 +180,28 @@ test("profile controls, safe export and deliberate deletion", async ({
       })
     ).status(),
   ).toBe(401);
+});
+
+test("Finnish, system appearance and policy pages", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Suomi" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Tervetuloa takaisin" }),
+  ).toBeVisible();
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByLabel("Teema").selectOption("light");
+  await page.getByRole("link", { name: "Tietosuoja" }).click();
+  await expect(page.getByRole("heading", { name: "Tietosuoja" })).toBeVisible();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "fi");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.getByRole("link", { name: "Käyttöehdot" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Käyttöehdot" }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() => document.body.scrollWidth),
+  ).toBeLessThanOrEqual(360);
 });
