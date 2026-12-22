@@ -1,56 +1,66 @@
-import { unstable_readConfig as readConfig } from "wrangler";
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import process from "node:process";
+import { isDeepStrictEqual } from "node:util";
+import configure, { localId, targets } from "../cloudflare.config.ts";
 
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
-const config = read(
-  resolve(".wrangler/deploy", read(".wrangler/deploy/config.json").configPath),
-);
 const [, , target, file] = process.argv;
 if (!["production", "staging"].includes(target))
   throw new Error("Unknown release target.");
-const production = readConfig({ config: "wrangler.jsonc" });
-const staging = readConfig({ config: "wrangler.jsonc", env: "staging" });
-const database = (worker) =>
-  worker.d1_databases.find((d) => d.binding === "DB");
-const selected = target === "production" ? production : staging;
+const { production, staging } = targets;
+const selected = targets[target];
+const source = configure({ mode: target }).worker;
+const output = ".cloudflare/output/v1";
+const { buildContext } = read(output + "/config.json");
+const config = read(output + "/workers/default/worker.config.json");
 const placeholder = "00000000-0000-0000-0000-000000000000";
-const id = database(config)?.database_id;
+const id = config.env?.DB?.id;
 if (
+  buildContext?.mode !== target ||
+  buildContext.isPreview !== false ||
   !id ||
   config.name !== selected.name ||
-  id !== database(selected)?.database_id ||
-  database(config).database_name !== database(selected).database_name
+  config.env.DB.type !== "d1" ||
+  id !== selected.id ||
+  id.toLowerCase() === localId ||
+  config.env.DB.name !== selected.database
 )
   throw new Error("Worker build does not match the selected release target.");
 if (
   production.name === staging.name ||
-  database(production)?.database_name === database(staging)?.database_name ||
+  production.database === staging.database ||
   (id !== placeholder &&
-    database(production)?.database_id?.toLowerCase() ===
-      database(staging)?.database_id?.toLowerCase())
+    production.id.toLowerCase() === staging.id.toLowerCase())
 )
   throw new Error(
     "Configure distinct Workers and D1 databases for staging and production.",
   );
-for (const worker of [selected, config]) {
+for (const worker of [source, config]) {
   const logging = worker.observability;
   if (
     !logging?.enabled ||
     !logging.logs?.enabled ||
-    logging.logs.invocation_logs !== false
+    logging.logs.invocationLogs !== false
   )
     throw new Error("Enable Worker logs with invocation logs disabled.");
 }
-if (!config.triggers?.crons?.length)
+if (!source.triggers?.some((t) => t.type === "scheduled" && t.schedule))
   throw new Error("Schedule the daily cleanup for the selected Worker.");
+for (const key of [
+  "compatibilityDate",
+  "compatibilityFlags",
+  "assets",
+  "triggers",
+])
+  if (!isDeepStrictEqual(source[key], config[key]))
+    throw new Error("Worker build differs from configuration for " + key);
 if (file === "--check-build") process.exit(0);
 if (
-  id === placeholder ||
-  !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)
+  !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(
+    id,
+  )
 )
-  throw new Error("Set the selected D1 database ID in wrangler.jsonc.");
+  throw new Error("Set the selected D1 database ID in cloudflare.config.ts.");
 let secrets;
 try {
   secrets = read(file);
@@ -108,3 +118,4 @@ if (
   )
 )
   throw new Error("Configure at least one sign-in provider.");
+process.stdout.write(id);
