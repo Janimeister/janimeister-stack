@@ -48,7 +48,7 @@ test("every notice is translated and has no link", async () => {
     },
   };
   const notices = Object.keys(advice) as Notice[];
-  const texts = new Set<string>();
+  const headings = new Set<string>();
   for (const notice of notices)
     for (const language of ["en", "fi"] as const) {
       await sendNotice(env, user, notice, language);
@@ -61,9 +61,9 @@ test("every notice is translated and has no link", async () => {
       expect(subject).toBe(`${heading} · ${appName}`);
       expect(body).toContain(advice[notice][language]);
       expect(text).not.toMatch(/https?:/);
-      texts.add(text);
+      headings.add(heading);
     }
-  expect(texts.size).toBe(notices.length * 2);
+  expect(headings.size).toBe(notices.length * 2);
 });
 
 test("a failed delivery logs only a fixed event", async () => {
