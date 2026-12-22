@@ -88,6 +88,7 @@ const fi = {
   "Ask the site owner to configure a sign-in provider.":
     "Pyydä ylläpitäjää määrittämään kirjautumistapa.",
   Retry: "Yritä uudelleen",
+  "Registration is closed.": "Rekisteröityminen on suljettu.",
   "Create account": "Luo tili",
   "Welcome back": "Tervetuloa takaisin",
   "Sign in": "Kirjaudu sisään",

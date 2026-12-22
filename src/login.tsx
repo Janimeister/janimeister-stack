@@ -67,6 +67,11 @@ export function Login({ register }: { register: boolean }) {
             challenge.request,
           )
         : await auth.signIn.email(credentials, challenge.request);
+      if (result.error?.code === "REGISTRATION_CLOSED") {
+        setError(t("Registration is closed."));
+        setBusy(false);
+        return;
+      }
       if (result.error?.code === "CHALLENGE_FAILED") {
         setError(t("Verification failed. Please try again."));
         setBusy(false);

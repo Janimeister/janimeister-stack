@@ -323,11 +323,19 @@ test("admin operations require an assigned ID and MFA, enforce suspension and lo
       .status,
     200,
   );
-  await request("auth/sign-up/email", "", {
-    email: "closed@example.test",
-    password,
-    name: "Test",
-  });
+  for (const email of ["closed@example.test", "ordinary@example.test"]) {
+    const response = await request("auth/sign-up/email", "", {
+      email,
+      password,
+      name: "Test",
+    });
+    assert.equal(response.status, 403);
+    assert.deepEqual(await response.json(), {
+      error: "Registration is closed",
+      code: "REGISTRATION_CLOSED",
+    });
+    assert.deepEqual(response.headers.getSetCookie(), []);
+  }
   const result = await request("admin", admin);
   assert.equal(result.status, 200);
   const data = await result.json();
