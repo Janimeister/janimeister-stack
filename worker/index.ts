@@ -1,3 +1,4 @@
+import { verifyChallenge } from "./turnstile";
 import { admin } from "./admin";
 import { active, administrator, flags } from "./access";
 import { Hono } from "hono";
@@ -95,6 +96,27 @@ app.all("/api/auth/*", async (c) => {
       path,
     );
   if (!emailFlow && !credentials && !authPaths.has(path)) return c.notFound();
+  if (
+    options.turnstile &&
+    (credentials || path === "POST /api/auth/request-password-reset")
+  ) {
+    const action = credentials
+      ? path.endsWith("sign-up/email")
+        ? "signup"
+        : "signin"
+      : "recovery";
+    if (
+      !(await verifyChallenge(
+        c.env,
+        c.req.header("x-captcha-response"),
+        action,
+      ))
+    )
+      return c.json(
+        { error: "Challenge failed", code: "CHALLENGE_FAILED" },
+        403,
+      );
+  }
   if (
     [
       "/api/auth/get-session",

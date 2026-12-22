@@ -1,3 +1,4 @@
+import { URLSearchParams } from "node:url";
 import { hashPassword } from "better-auth/crypto";
 import { URI } from "otpauth";
 import { setTimeout } from "node:timers";
@@ -15,7 +16,7 @@ const configFile = resolve(".wrangler/deploy", configPath);
 const config = JSON.parse(readFileSync(configFile, "utf8"));
 const origin = "https://starter.example";
 
-async function setup(t, mailbox) {
+async function setup(t, mailbox, turnstile = false) {
   const mf = new Miniflare(
     convertV4MiniflareOptions({
       modules: [
@@ -32,12 +33,37 @@ async function setup(t, mailbox) {
       compatibilityFlags: config.compatibility_flags,
       d1Databases: ["DB"],
       outboundService: async (request) => {
+        if (
+          turnstile &&
+          request.url ===
+            "https://challenges.cloudflare.com/turnstile/v0/siteverify"
+        ) {
+          const body = new URLSearchParams(await request.text());
+          assert.equal(body.get("secret"), "private-key");
+          const token = body.get("response");
+          return new Response(
+            JSON.stringify({
+              success: token !== "invalid",
+              hostname:
+                token === "foreign"
+                  ? "other.example"
+                  : new URL(origin).hostname,
+              action: token === "wrong-action" ? "signin" : "signup",
+            }),
+          );
+        }
         assert.equal(request.url, "https://api.resend.com/emails");
         assert.ok(mailbox);
         mailbox.push(new URL((await request.json()).text.split("\n")[2]));
         return new Response("{}");
       },
       bindings: {
+        ...(turnstile
+          ? {
+              TURNSTILE_SITE_KEY: "public-key",
+              TURNSTILE_SECRET_KEY: "private-key",
+            }
+          : {}),
         ADMIN_USER_IDS: "test-admin",
         ...(mailbox
           ? { EMAIL_FROM: "account@example.test", RESEND_API_KEY: "fake-token" }
@@ -261,4 +287,42 @@ test("admin operations require an assigned ID and MFA, enforce suspension and lo
     data.events.map((e) => e.action),
     ["disabled", "reactivated", "suspended"],
   );
+});
+
+test("Turnstile enforces action and hostname before creating an account", async (t) => {
+  const mail = [];
+  const mf = await setup(t, mail, true);
+  const options = await (
+    await mf.dispatchFetch(origin + "/api/providers")
+  ).json();
+  assert.equal(options.turnstile, "public-key");
+  assert.ok(!JSON.stringify(options).includes("private-key"));
+  const body = JSON.stringify({
+    name: "New",
+    email: "challenge@example.test",
+    password: randomBytes(16).toString("hex"),
+  });
+  const send = async (path, token) =>
+    mf.dispatchFetch(origin + "/api/auth/" + path, {
+      method: "POST",
+      headers: {
+        origin,
+        "content-type": "application/json",
+        "cf-connecting-ip": "192.0.2.7",
+        ...(token ? { "x-captcha-response": token } : {}),
+      },
+      body,
+    });
+  for (const path of [
+    "sign-in/email",
+    "sign-up/email",
+    "request-password-reset",
+  ]) {
+    assert.equal((await send(path)).status, 403);
+  }
+  for (const token of ["invalid", "foreign", "wrong-action"]) {
+    assert.equal((await send("sign-up/email", token)).status, 403);
+  }
+  assert.equal(mail.length, 0);
+  assert.equal((await send("sign-up/email", "valid")).status, 200);
 });

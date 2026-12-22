@@ -1,3 +1,4 @@
+import { unstable_readConfig as readConfig } from "wrangler";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import process from "node:process";
@@ -6,16 +7,68 @@ const read = (path) => JSON.parse(readFileSync(path, "utf8"));
 const config = read(
   resolve(".wrangler/deploy", read(".wrangler/deploy/config.json").configPath),
 );
-const id = config.d1_databases.find((d) => d.binding === "DB")?.database_id;
-if (!id || id === "00000000-0000-0000-0000-000000000000")
-  throw new Error("Set a production D1 database ID in wrangler.jsonc.");
+const [, , target, file] = process.argv;
+if (!["production", "staging"].includes(target))
+  throw new Error("Unknown release target.");
+const production = readConfig({ config: "wrangler.jsonc" });
+const staging = readConfig({ config: "wrangler.jsonc", env: "staging" });
+const database = (worker) =>
+  worker.d1_databases.find((d) => d.binding === "DB");
+const selected = target === "production" ? production : staging;
+const placeholder = "00000000-0000-0000-0000-000000000000";
+const id = database(config)?.database_id;
+if (
+  !id ||
+  config.name !== selected.name ||
+  id !== database(selected)?.database_id ||
+  database(config).database_name !== database(selected).database_name
+)
+  throw new Error("Worker build does not match the selected release target.");
+if (
+  production.name === staging.name ||
+  database(production)?.database_name === database(staging)?.database_name ||
+  (id !== placeholder &&
+    database(production)?.database_id?.toLowerCase() ===
+      database(staging)?.database_id?.toLowerCase())
+)
+  throw new Error(
+    "Configure distinct Workers and D1 databases for staging and production.",
+  );
+if (file === "--check-build") process.exit(0);
+if (
+  id === placeholder ||
+  !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)
+)
+  throw new Error("Set the selected D1 database ID in wrangler.jsonc.");
 let secrets;
 try {
-  secrets = read(process.argv[2]);
+  secrets = read(file);
 } catch {
   throw new Error("WORKER_SECRETS must be valid JSON.");
 }
-const url = secrets?.BETTER_AUTH_URL;
+if (
+  !secrets ||
+  Array.isArray(secrets) ||
+  typeof secrets !== "object" ||
+  Object.values(secrets).some(
+    (value) => typeof value !== "string" || !value.trim(),
+  )
+)
+  throw new Error(
+    "Use non-empty strings in WORKER_SECRETS and omit unused keys.",
+  );
+for (const [left, right] of [
+  ["TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY"],
+  ["EMAIL_FROM", "RESEND_API_KEY"],
+  ["GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"],
+  ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"],
+]) {
+  if (Boolean(secrets[left]) !== Boolean(secrets[right]))
+    throw new Error(
+      "Provide both " + left + " and " + right + " or omit both.",
+    );
+}
+const url = secrets.BETTER_AUTH_URL;
 if (
   typeof url !== "string" ||
   !URL.canParse(url) ||

@@ -1,26 +1,37 @@
 import { t } from "./i18n";
 import { useState, type SubmitEventHandler } from "react";
 import { Link } from "@tanstack/react-router";
-import { auth } from "./api";
+import { useQuery } from "@tanstack/react-query";
+import { useChallenge } from "./turnstile";
+import { auth, providersQuery } from "./api";
 
 export function Recovery({ reset }: { reset: boolean }) {
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const providers = useQuery({ ...providersQuery, enabled: !reset });
+  const challenge = useChallenge(
+    reset || done ? undefined : providers.data?.turnstile,
+    "recovery",
+  );
+  const pending =
+    !reset && (providers.isPending || providers.isError || challenge.pending);
   const token = new URLSearchParams(location.search).get("token");
   const submit: SubmitEventHandler<HTMLFormElement> = async (event) => {
     event.preventDefault();
+    if (pending) return;
     const value = String(new FormData(event.currentTarget).get("value"));
     setBusy(true);
     setFailed(false);
     try {
       const result = reset
         ? await auth.resetPassword({ token: token ?? "", newPassword: value })
-        : await auth.requestPasswordReset({ email: value });
+        : await auth.requestPasswordReset({ email: value }, challenge.request);
       if (result.error) throw new Error();
       setDone(true);
     } catch {
       setFailed(true);
+      if (!reset) challenge.reset();
     } finally {
       setBusy(false);
     }
@@ -51,7 +62,16 @@ export function Recovery({ reset }: { reset: boolean }) {
                 maxLength={reset ? 128 : 254}
               />
             </label>
-            <button disabled={busy} className="primary">
+            {challenge.widget}
+            {!reset && providers.isError && (
+              <p role="alert">
+                {t("Request failed. Please try again later.")}{" "}
+                <button type="button" onClick={() => providers.refetch()}>
+                  {t("Retry")}
+                </button>
+              </p>
+            )}
+            <button disabled={busy || pending} className="primary">
               {reset ? t("Save password") : t("Send reset link")}
             </button>
           </form>

@@ -12,6 +12,8 @@ import * as schema from "./db/schema";
 
 export type Bindings = {
   DB: D1Database;
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_SECRET_KEY?: string;
   ADMIN_USER_IDS?: string;
   EMAIL_FROM?: string;
   RESEND_API_KEY?: string;
@@ -30,6 +32,7 @@ export function loginOptions(
 ): LoginOptions {
   const local = dev && origin === "http://localhost:5173";
   if (
+    Boolean(env.TURNSTILE_SITE_KEY) !== Boolean(env.TURNSTILE_SECRET_KEY) ||
     !env.BETTER_AUTH_SECRET ||
     env.BETTER_AUTH_SECRET.length < 32 ||
     origin !== env.BETTER_AUTH_URL ||
@@ -39,6 +42,7 @@ export function loginOptions(
   }
   return {
     local,
+    ...(env.TURNSTILE_SITE_KEY && { turnstile: env.TURNSTILE_SITE_KEY }),
     email: Boolean(env.EMAIL_FROM && env.RESEND_API_KEY),
     github: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),
     google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),

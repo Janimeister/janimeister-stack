@@ -19,6 +19,7 @@ export type LoginOptions = {
   google: boolean;
   local: boolean;
   email: boolean;
+  turnstile?: string;
 };
 
 export type Account = {
