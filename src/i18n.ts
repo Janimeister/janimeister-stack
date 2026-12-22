@@ -42,6 +42,9 @@ const fi = {
   "Could not sign out other sessions.":
     "Muiden istuntojen sulkeminen epäonnistui.",
   "Other sessions signed out.": "Muut istunnot suljettu.",
+  "Sign out session": "Sulje istunto",
+  "Session signed out.": "Istunto suljettu.",
+  "Could not sign out the session.": "Istunnon sulkeminen epäonnistui.",
   "Preview · Features may change.": "Esikatselu · Toiminnot voivat muuttua.",
   "Member since": "Liittynyt",
   Account: "Tili",

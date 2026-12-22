@@ -36,6 +36,7 @@ export type Account = {
   providerIds: Record<string, string>;
   joined: string;
   sessions: {
+    id: string;
     current: boolean;
     created: string;
     expires: string;

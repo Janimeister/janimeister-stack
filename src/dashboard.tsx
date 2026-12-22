@@ -146,6 +146,13 @@ function Profile({ account }: { account: Account }) {
   );
 }
 
+function browserName(agent: string | null) {
+  return (
+    agent?.match(/(Edg|Firefox|Chrome|Safari)\/\d+/)?.[0] ??
+    t("Unknown browser")
+  );
+}
+
 function Sessions({ account }: { account: Account }) {
   const client = useQueryClient();
   const revoke = useMutation({
@@ -154,32 +161,57 @@ function Sessions({ account }: { account: Account }) {
     },
     onSettled: () => client.invalidateQueries(accountQuery),
   });
+  const revokeOne = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await fetch("/api/me/sessions/" + id, {
+        method: "DELETE",
+      });
+      // A missing session has already ended.
+      if (!response.ok && response.status !== 404) throw new Error();
+    },
+    onSettled: () => client.invalidateQueries(accountQuery),
+  });
+  const pending = revoke.isPending || revokeOne.isPending;
   return (
     <section>
       <h2>{t("Active sessions")}</h2>
-      {account.sessions.map((session, index) => (
-        <div className="session" key={session.created + index}>
+      {account.sessions.map((session) => (
+        <div className="session" key={session.id}>
           <Laptop aria-hidden="true" />
           <div>
             <strong>
               {session.current ? t("This device") : t("Other session")}
             </strong>
             <p>
-              {session.agent?.match(/(Edg|Firefox|Chrome|Safari)\/\d+/)?.[0] ??
-                t("Unknown browser")}{" "}
-              {t("· Signed in")}{" "}
+              {browserName(session.agent)} {t("· Signed in")}{" "}
               {new Date(session.created).toLocaleString(locale)}
             </p>
             <p>
               {t("Expires")} {new Date(session.expires).toLocaleString(locale)}
             </p>
+            {!session.current && (
+              <button
+                className="secondary mt-3"
+                aria-label={`${t("Sign out session")}: ${browserName(session.agent)}, ${new Date(session.created).toLocaleString(locale)}`}
+                disabled={pending}
+                onClick={() => {
+                  revoke.reset();
+                  revokeOne.mutate(session.id);
+                }}
+              >
+                {t("Sign out session")}
+              </button>
+            )}
           </div>
         </div>
       ))}
       <button
         className="secondary"
-        disabled={account.sessions.length < 2 || revoke.isPending}
-        onClick={() => revoke.mutate()}
+        disabled={account.sessions.length < 2 || pending}
+        onClick={() => {
+          revokeOne.reset();
+          revoke.mutate();
+        }}
       >
         {t("Sign out other sessions")}
       </button>
@@ -187,6 +219,12 @@ function Sessions({ account }: { account: Account }) {
         <p role="alert">{t("Could not sign out other sessions.")}</p>
       )}
       {revoke.isSuccess && <Toast>{t("Other sessions signed out.")}</Toast>}
+      {revokeOne.isError && (
+        <p role="alert">{t("Could not sign out the session.")}</p>
+      )}
+      {revokeOne.isSuccess && (
+        <Toast key={revokeOne.variables}>{t("Session signed out.")}</Toast>
+      )}
     </section>
   );
 }
