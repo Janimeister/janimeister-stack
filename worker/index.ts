@@ -289,5 +289,10 @@ app.delete("/api/me", async (c) => {
 });
 
 app.notFound((c) => c.json({ error: "Not found" }, 404));
-app.onError((_error, c) => c.json({ error: "Request failed" }, 500));
+app.onError((_error, c) => {
+  const requestId = crypto.randomUUID();
+  console.error({ event: "worker.request_failed", requestId });
+  c.header("X-Request-Id", requestId);
+  return c.json({ error: "Request failed" }, 500);
+});
 export default app;

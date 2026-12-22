@@ -55,6 +55,15 @@ export function createAuth(
   waitUntil?: (task: Promise<unknown>) => void,
 ) {
   return betterAuth({
+    logger: {
+      level: "error",
+      log(level) {
+        // Messages and extra arguments can contain callback URLs or credentials.
+        if (level !== "error") return;
+        const requestId = crypto.randomUUID();
+        console.error({ event: "auth.error", requestId });
+      },
+    },
     user: { deleteUser: { enabled: true } },
     session: { freshAge: 300 },
     databaseHooks: {
@@ -170,6 +179,6 @@ export function createAuth(
       enabled: !options.local || options.email,
       storage: "database",
     },
-    onAPIError: { errorURL: env.BETTER_AUTH_URL + "/login" },
+    onAPIError: { throw: true, errorURL: env.BETTER_AUTH_URL + "/login" },
   });
 }
