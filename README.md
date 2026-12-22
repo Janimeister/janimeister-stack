@@ -55,6 +55,10 @@ The template deliberately starts with a placeholder database ID and a manual rel
 
 Use the exact origin without a trailing slash. Additional hostnames will not accept sign-in. When removing a provider, also remove its secrets from the Worker in Cloudflare. Omitting keys from a deployment may leave existing secrets in place.
 
+## HTTPS
+
+Pages and API responses tell browsers to use only HTTPS on the application's hostname for 180 days (`Strict-Transport-Security`). Browsers remember this even after the header is removed, so keep HTTPS working on that hostname. Other subdomains are not affected. To cover them too, add `includeSubDomains` in both `public/_headers` and `worker/index.ts`, but only when every subdomain supports HTTPS.
+
 ## Email registration and password recovery
 
 To enable production password accounts, include both `RESEND_API_KEY` and `EMAIL_FROM` in the same `WORKER_SECRETS` JSON. Use a sending-only Resend key and a sender on a verified domain. At least one complete provider (email, Google or GitHub) is required. Leave both mail keys out for local development and automated tests.

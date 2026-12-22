@@ -32,7 +32,8 @@ export type AppEnv = {
 };
 const app = new Hono<AppEnv>();
 
-app.use("*", secureHeaders());
+// Keep this policy the same as in public/_headers.
+app.use("*", secureHeaders({ strictTransportSecurity: "max-age=15552000" }));
 app.use("*", async (c, next) => {
   c.header("Cache-Control", "private, no-store");
   await next();
