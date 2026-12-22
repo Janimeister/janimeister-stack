@@ -264,6 +264,11 @@ test("admin operations require an assigned ID and MFA, enforce suspension and lo
   assert.equal((await request("admin")).status, 401);
   assert.equal((await request("admin", ordinary)).status, 403);
   assert.equal((await request("admin", first)).status, 403);
+  const find = (cookie, search, page = 0) =>
+    request("admin/members", cookie, { search, page });
+  assert.equal((await find("", "")).status, 401);
+  assert.equal((await find(ordinary, "")).status, 403);
+  assert.equal((await find(first, "")).status, 403);
   const enrollment = await request("auth/two-factor/enable", first, {
     password,
   });
@@ -315,6 +320,50 @@ test("admin operations require an assigned ID and MFA, enforce suspension and lo
   assert.deepEqual(
     data.events.map((e) => e.action),
     ["disabled", "reactivated", "suspended"],
+  );
+  assert.deepEqual(
+    data.events.map((e) => [e.actorName, e.target, e.targetName]),
+    [
+      ["test-admin (test-admin@example.test)", "registration", null],
+      ...Array(2).fill([
+        "test-admin (test-admin@example.test)",
+        "ordinary",
+        "ordinary (ordinary@example.test)",
+      ]),
+    ],
+  );
+
+  await db
+    .prepare(
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 21) INSERT INTO user(id,email,email_verified,name,username,created_at,updated_at) SELECT 'm' || i, 'm' || i || '@example.test', 1, 'Match', 'match_' || i, i, i FROM n",
+    )
+    .run();
+  const members = async (search, page) => {
+    const response = await find(admin, search, page);
+    assert.equal(response.status, 200);
+    const { total, users } = await response.json();
+    return [total, users.length, users[0]?.id];
+  };
+  assert.deepEqual(await members("", 1), [23, 3, "m3"]);
+  assert.deepEqual(await members("mAtCh", 0), [21, 20, "m21"]);
+  assert.deepEqual(await members("match", 1), [21, 1, "m1"]);
+  assert.deepEqual(await members(" match_21 ", 0), [1, 1, "m21"]);
+  assert.deepEqual(await members("M7@EXAMPLE", 0), [1, 1, "m7"]);
+  assert.deepEqual(await members("%", 0), [0, 0, undefined]);
+  for (const [search, page] of [
+    ["x".repeat(255), 0],
+    ["", -1],
+    ["", 0.5],
+    [null, 0],
+  ])
+    assert.equal((await find(admin, search, page)).status, 400);
+
+  // Records stay as they were when the account is deleted.
+  await db.prepare("DELETE FROM user WHERE id = 'ordinary'").run();
+  const { events } = await (await request("admin", admin)).json();
+  assert.deepEqual(
+    [events[1].target, events[1].targetName],
+    ["ordinary", null],
   );
 });
 

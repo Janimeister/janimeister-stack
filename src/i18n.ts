@@ -21,6 +21,11 @@ const fi = {
   Previous: "Edellinen",
   Next: "Seuraava",
   "Recent admin activity": "Viimeisimmät hallintatoimet",
+  "Search by name, email or username":
+    "Hae nimellä, sähköpostilla tai käyttäjätunnuksella",
+  Search: "Hae",
+  "Members found:": "Käyttäjiä löytyi:",
+  "No members found.": "Käyttäjiä ei löytynyt.",
   "No changes yet.": "Ei vielä muutoksia.",
   Profile: "Profiili",
   Avatar: "Profiilikuva",

@@ -1,9 +1,14 @@
 import { Toast } from "./feedback";
 import { t, locale } from "./i18n";
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { z } from "zod";
-import type { AdminData, adminChange } from "../shared/contracts";
+import type { AdminData, AdminMembers, adminChange } from "../shared/contracts";
 import { accountQuery } from "./api";
 
 function auditText(value: string) {
@@ -20,17 +25,32 @@ function auditText(value: string) {
   return key ? t(key) : value;
 }
 export function Admin() {
-  const [page, setPage] = useState(0);
+  const [query, setQuery] = useState({ search: "", page: 0 });
   const client = useQueryClient();
   const info = useQuery({
-    queryKey: ["admin", page],
+    queryKey: ["admin", "overview"],
     queryFn: async (): Promise<AdminData> => {
-      const response = await fetch("/api/admin?page=" + page);
+      const response = await fetch("/api/admin");
       if (!response.ok) throw new Error();
       return response.json();
     },
     retry: false,
     gcTime: 0,
+  });
+  const members = useQuery({
+    queryKey: ["admin", "members", query],
+    queryFn: async (): Promise<AdminMembers> => {
+      const response = await fetch("/api/admin/members", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(query),
+      });
+      if (!response.ok) throw new Error();
+      return response.json();
+    },
+    retry: false,
+    gcTime: 0,
+    placeholderData: keepPreviousData,
   });
   const change = useMutation({
     mutationFn: async (data: z.infer<typeof adminChange>) => {
@@ -47,15 +67,16 @@ export function Admin() {
         client.invalidateQueries(accountQuery),
       ]),
   });
-  if (info.isError)
+  if (info.isError || members.isError)
     return (
       <section role="alert">
         {t("Administration unavailable. Check your access and sign in again.")}
       </section>
     );
-  if (!info.data)
+  if (!info.data || !members.data)
     return <section role="status">{t("Loading administration…")}</section>;
-  const { stats, users, events, flags } = info.data;
+  const { stats, events, flags } = info.data;
+  const { users, total } = members.data;
   return (
     <section className="grid gap-6 min-w-0">
       <h2>{t("Administration")}</h2>
@@ -94,7 +115,29 @@ export function Admin() {
       )}
       {change.isSuccess && <Toast>{t("Update saved")}</Toast>}
       <h3 className="font-bold">{t("Members")}</h3>
-      <ul>
+      <form
+        role="search"
+        className="grid gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const search = String(
+            new FormData(event.currentTarget).get("search"),
+          ).trim();
+          setQuery({ search, page: 0 });
+        }}
+      >
+        <label>
+          {t("Search by name, email or username")}
+          <input name="search" type="search" maxLength={254} />
+        </label>
+        <button className="secondary">{t("Search")}</button>
+      </form>
+      <p role="status">
+        {!total
+          ? t("No members found.")
+          : query.search && `${t("Members found:")} ${total}`}
+      </p>
+      <ul aria-busy={members.isPlaceholderData}>
         {users.map((u) => (
           <li key={u.id} className="admin-row">
             <div>
@@ -131,15 +174,15 @@ export function Admin() {
       <div className="flex flex-wrap gap-2">
         <button
           className="secondary"
-          disabled={!page}
-          onClick={() => setPage(page - 1)}
+          disabled={!query.page || members.isPlaceholderData}
+          onClick={() => setQuery({ ...query, page: query.page - 1 })}
         >
           {t("Previous")}
         </button>
         <button
           className="secondary"
-          disabled={stats.members <= (page + 1) * 20}
-          onClick={() => setPage(page + 1)}
+          disabled={total <= (query.page + 1) * 20 || members.isPlaceholderData}
+          onClick={() => setQuery({ ...query, page: query.page + 1 })}
         >
           {t("Next")}
         </button>
@@ -153,10 +196,11 @@ export function Admin() {
             <li key={e.id} className="admin-row text-sm">
               <div>
                 <strong>
-                  {auditText(e.action)} · {auditText(e.target)}
+                  {auditText(e.action)} · {e.targetName ?? auditText(e.target)}
                 </strong>
                 <p>
-                  {new Date(e.createdAt).toLocaleString(locale)} · {e.actor}
+                  {new Date(e.createdAt).toLocaleString(locale)} ·{" "}
+                  {e.actorName ?? e.actor}
                 </p>
               </div>
             </li>
