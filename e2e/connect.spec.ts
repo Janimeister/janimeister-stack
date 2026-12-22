@@ -17,10 +17,11 @@ test("a failed connection is explained on the account page", async ({
       password: randomUUID(),
     },
   });
-  await page.route("**/api/providers", async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({ json: { ...(await response.json()), github: true } });
-  });
+  await page.route("**/api/providers", (route) =>
+    route.fulfill({
+      json: { local: true, email: false, github: true, google: false },
+    }),
+  );
   const started: { callbackURL: string; errorCallbackURL: string }[] = [];
   await page.route("**/api/auth/link-social", (route) => {
     started.push(route.request().postDataJSON());
