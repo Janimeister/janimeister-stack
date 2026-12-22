@@ -140,6 +140,8 @@ There is no first-user promotion. To designate an administrator, first create a 
 
 The Worker checks role membership, active status, MFA enrollment and second-factor completion for the session on every admin request. Administrators cannot suspend another administrator or disable their own MFA while assigned. **Administration** shows counts, accounts you can search by name, email or username, and the latest 50 audit records. Suspension signs out all devices. Reactivation allows a new sign-in. Disabling registration prevents new accounts through both email and OAuth. The preview switch changes a banner for signed-in users.
 
+A member who has lost both their authenticator and their recovery codes cannot sign in. If you have a way to check who is asking outside the site, add `ADMIN_MFA_RESET` with the value `"true"` to `WORKER_SECRETS`. **Administration** then has a **Turn off two-factor** button for active members, but not for administrators. It needs a second factor from the last five minutes, signs the member out everywhere, cancels a pending email change and sends them a security message. Any other value stops the deployment. To turn the feature off again, also delete the setting from the Worker in Cloudflare. See [the decision record](docs/decisions/0005-reset-two-factor.md).
+
 Admin changes and audit records are committed together. Audit rows contain account IDs, action, target and time and survive account deletion. See [Data cleanup](#data-cleanup) to limit how long they are kept.
 
 ## Data cleanup

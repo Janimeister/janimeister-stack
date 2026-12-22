@@ -22,6 +22,7 @@ export type Bindings = {
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
   ADMIN_USER_IDS?: string;
+  ADMIN_MFA_RESET?: string;
   AUDIT_RETENTION_DAYS?: string;
   EMAIL_FROM?: string;
   RESEND_API_KEY?: string;

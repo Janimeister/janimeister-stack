@@ -44,6 +44,9 @@ beforeEach(async () => {
     db.prepare(
       "INSERT INTO user(id,email,email_verified,name,created_at,updated_at) VALUES ('m','old@example.test',1,'M',0,0)",
     ),
+    db.prepare(
+      "INSERT INTO session(id,user_id,token,expires_at,created_at,updated_at) VALUES ('s','m','t',9999999999999,0,0)",
+    ),
   ]);
 });
 

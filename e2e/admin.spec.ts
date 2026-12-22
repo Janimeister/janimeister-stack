@@ -17,12 +17,20 @@ test("administrators can search members and read activity", async ({
     },
   });
   const requests: unknown[] = [];
+  const changes: unknown[] = [];
+  let reset = false;
+  let fresh = false;
   await page.route("**/api/me", async (route) => {
     const response = await route.fetch();
     await route.fulfill({ json: { ...(await response.json()), admin: true } });
   });
-  await page.route("**/api/admin", (route) =>
-    route.fulfill({
+  await page.route("**/api/admin", (route) => {
+    if (route.request().method() === "POST") {
+      changes.push(route.request().postDataJSON());
+      reset = fresh;
+      return route.fulfill({ status: fresh ? 200 : 403, json: {} });
+    }
+    return route.fulfill({
       json: {
         stats: { members: 45, activeSessions: 1, suspended: 0 },
         flags: { registration: true, preview: false },
@@ -38,8 +46,8 @@ test("administrators can search members and read activity", async ({
           },
         ],
       } satisfies AdminData,
-    }),
-  );
+    });
+  });
   await page.route("**/api/admin/members", (route) => {
     const input = route.request().postDataJSON();
     requests.push(input);
@@ -56,6 +64,7 @@ test("administrators can search members and read activity", async ({
                 email: "tiina@example.test",
                 suspended: false,
                 admin: false,
+                mfaReset: !reset,
               },
             ],
       } satisfies AdminMembers,
@@ -77,14 +86,32 @@ test("administrators can search members and read activity", async ({
   expect(
     (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
   ).toEqual([]);
-  await search.fill("nobody");
-  await search.press("Enter");
-  await expect(page.getByText("No members found.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Next" })).toBeDisabled();
   expect(requests).toEqual([
     { search: "", page: 0 },
     { search: "", page: 1 },
     { search: "tiina", page: 0 },
-    { search: "nobody", page: 0 },
   ]);
+  requests.length = 0;
+  const off = page.getByRole("button", {
+    name: "Turn off two-factor: tiina@example.test",
+  });
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await off.click();
+  expect(changes).toEqual([]);
+  page.on("dialog", (dialog) => {
+    expect(dialog.message()).toContain("First check who is asking");
+    return dialog.accept();
+  });
+  await off.click();
+  await expect(page.getByRole("alert")).toContainText("within five minutes");
+  fresh = true;
+  await off.click();
+  await expect(off).toHaveCount(0);
+  expect(changes).toEqual(Array(2).fill({ type: "mfa-reset", id: "u1" }));
+  expect(requests).toEqual([{ search: "tiina", page: 0 }]);
+  await search.fill("nobody");
+  await search.press("Enter");
+  await expect(page.getByText("No members found.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Next" })).toBeDisabled();
+  expect(requests.at(-1)).toEqual({ search: "nobody", page: 0 });
 });

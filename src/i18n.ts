@@ -9,6 +9,15 @@ const fi = {
   "Preview banner": "Esikatseluilmoitus",
   On: "Käytössä",
   Off: "Pois käytöstä",
+  "two-factor authentication turned off":
+    "kaksivaiheinen tunnistautuminen poistettu käytöstä",
+  "Turn off two-factor": "Poista kaksivaiheisuus",
+  "Turn off two-factor authentication for ":
+    "Poista kaksivaiheinen tunnistautuminen käytöstä tililtä ",
+  "First check who is asking, outside this site. An email alone is not enough. The member is signed out everywhere.":
+    "Varmista ensin pyytäjän henkilöllisyys muuta kautta kuin tällä sivustolla. Pelkkä sähköposti ei riitä. Käyttäjä kirjataan ulos kaikkialta.",
+  "Sign out, sign in again with your second factor and retry within five minutes.":
+    "Kirjaudu ulos ja uudelleen sisään kaksivaiheisesti. Yritä sitten uudelleen viiden minuutin kuluessa.",
   "Update failed. Please refresh.": "Päivitys epäonnistui. Päivitä sivu.",
   "Update saved": "Muutos tallennettu",
   Members: "Käyttäjät",
