@@ -46,6 +46,19 @@ export type Account = {
 export type AdminData = {
   stats: { members: number; activeSessions: number; suspended: number };
   flags: { registration: boolean; preview: boolean };
+  events: {
+    id: number;
+    actor: string;
+    action: string;
+    target: string;
+    createdAt: string;
+    // Null when the account no longer exists or the target is a setting.
+    actorName: string | null;
+    targetName: string | null;
+  }[];
+};
+export type AdminMembers = {
+  total: number;
   users: {
     id: string;
     name: string;
@@ -53,14 +66,11 @@ export type AdminData = {
     suspended: boolean;
     admin: boolean;
   }[];
-  events: {
-    id: number;
-    actor: string;
-    action: string;
-    target: string;
-    createdAt: string;
-  }[];
 };
+export const memberSearch = z.strictObject({
+  search: z.string().trim().max(254),
+  page: z.int().min(0).max(1e6),
+});
 export const adminChange = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("status"),
