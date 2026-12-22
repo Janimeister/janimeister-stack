@@ -9,15 +9,21 @@ import { profile } from "../shared/contracts";
 
 export function Login({ register }: { register: boolean }) {
   const providers = useQuery(providersQuery);
+  // A verification link always leads here with "verified", and adds "error" if it failed.
+  const query = new URLSearchParams(location.search);
+  const failed = query.has("error");
+  const verification = query.has("verified");
   const [error, setError] = useState(
-    new URLSearchParams(location.search).has("error")
-      ? t("Sign-in failed. Try again with the original provider.")
-      : "",
+    !failed
+      ? ""
+      : verification
+        ? t(
+            "This verification link is invalid or has expired. Sign in with your password to get a new one.",
+          )
+        : t("Sign-in failed. Try again with the original provider."),
   );
   const [notice, setNotice] = useState(
-    new URLSearchParams(location.search).has("verified")
-      ? t("Email verified. You can now sign in.")
-      : "",
+    verification && !failed ? t("Email verified. You can now sign in.") : "",
   );
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);

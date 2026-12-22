@@ -60,6 +60,8 @@ const fi = {
     "Uloskirjautuminen epäonnistui. Yritä uudelleen.",
   "Sign-in failed. Try again with the original provider.":
     "Kirjautuminen epäonnistui. Kokeile alkuperäistä kirjautumistapaa.",
+  "This verification link is invalid or has expired. Sign in with your password to get a new one.":
+    "Vahvistuslinkki on virheellinen tai vanhentunut. Saat uuden, kun kirjaudut sisään salasanallasi.",
   "Email verified. You can now sign in.":
     "Sähköpostiosoite vahvistettu. Voit nyt kirjautua sisään.",
   "Could not start sign-in. Please try again.":
