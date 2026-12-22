@@ -43,6 +43,8 @@ for (const worker of [selected, config]) {
   )
     throw new Error("Enable Worker logs with invocation logs disabled.");
 }
+if (!config.triggers?.crons?.length)
+  throw new Error("Schedule the daily cleanup for the selected Worker.");
 if (file === "--check-build") process.exit(0);
 if (
   id === placeholder ||
@@ -77,6 +79,13 @@ for (const [left, right] of [
       "Provide both " + left + " and " + right + " or omit both.",
     );
 }
+if (
+  secrets.AUDIT_RETENTION_DAYS !== undefined &&
+  !/^[1-9]\d{0,4}$/.test(secrets.AUDIT_RETENTION_DAYS)
+)
+  throw new Error(
+    "Set AUDIT_RETENTION_DAYS to a positive whole number of days or omit it.",
+  );
 const url = secrets.BETTER_AUTH_URL;
 if (
   typeof url !== "string" ||
