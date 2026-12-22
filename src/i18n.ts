@@ -108,6 +108,10 @@ const fi = {
   "Check your connection or server configuration.":
     "Tarkista yhteytesi tai palvelimen asetukset.",
   "Page not found": "Sivua ei löytynyt",
+  "This page could not be shown": "Sivua ei voitu näyttää",
+  "The application may have been updated. Reload to try again.":
+    "Sovellus on ehkä päivitetty. Yritä uudelleen lataamalla sivu.",
+  "Reload page": "Lataa sivu uudelleen",
   "Return home": "Palaa etusivulle",
   "Connected accounts": "Yhdistetyt tilit",
   "Sign-in methods:": "Kirjautumistavat:",

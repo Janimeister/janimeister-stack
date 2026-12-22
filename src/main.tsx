@@ -230,7 +230,22 @@ const routeTree = root.addChildren([
     component: () => <Screen mode="sessions" />,
   }),
 ]);
-const router = createRouter({ routeTree });
+// Also shown when a page was open during a deployment and its files are gone.
+// Reloading is left to the user, so a lasting error cannot cause a reload loop.
+function PageError() {
+  return (
+    <main className="notice">
+      <h1>{t("This page could not be shown")}</h1>
+      <p role="alert">
+        {t("The application may have been updated. Reload to try again.")}
+      </p>
+      <button className="primary" onClick={() => location.reload()}>
+        {t("Reload page")}
+      </button>
+    </main>
+  );
+}
+const router = createRouter({ routeTree, defaultErrorComponent: PageError });
 declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router;
