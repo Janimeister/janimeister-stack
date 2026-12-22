@@ -32,8 +32,10 @@ test("email forms send fresh challenge tokens and recover after errors", async (
     }),
   );
   const tokens: string[] = [];
+  const languages: string[] = [];
   await page.route("**/api/auth/**", (route) => {
     tokens.push(route.request().headers()["x-captcha-response"]);
+    languages.push(route.request().headers()["x-language"]);
     return route.fulfill({
       status: 403,
       json: { code: "CHALLENGE_FAILED", message: "Try again" },
@@ -60,6 +62,14 @@ test("email forms send fresh challenge tokens and recover after errors", async (
       await expect(page.getByRole("alert")).toBeVisible();
       await expect(submit).toBeDisabled();
       expect(tokens.at(-1)).toBe(action + "-" + attempt);
+      expect(languages.at(-1)).toBe("en");
     }
   }
+  await page.evaluate(() => localStorage.setItem("language", "fi"));
+  await page.goto("/forgot-password");
+  await page.locator("input[type=email]").fill("test@example.test");
+  await page.getByRole("button", { name: "Verify recovery" }).click();
+  await page.getByRole("button", { name: "Lähetä palautuslinkki" }).click();
+  await expect.poll(() => languages.at(-1)).toBe("fi");
+  expect(tokens.at(-1)).toBe("recovery-1");
 });

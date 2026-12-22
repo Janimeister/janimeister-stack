@@ -54,7 +54,9 @@ async function setup(t, mailbox, turnstile = false) {
         }
         assert.equal(request.url, "https://api.resend.com/emails");
         assert.ok(mailbox);
-        mailbox.push(new URL((await request.json()).text.split("\n")[2]));
+        const { subject, text } = await request.json();
+        const link = new URL(text.split("\n")[2]);
+        mailbox.push(Object.assign(link, { subject }));
         return new Response("{}");
       },
       bindings: {
@@ -133,22 +135,24 @@ test("email verification, one-use recovery and session revocation", async (t) =>
   const mf = await setup(t, mail);
   const email = "example@example.test",
     password = randomBytes(16).toString("hex");
-  const post = async (path, data) =>
+  const post = async (path, data, language) =>
     mf.dispatchFetch(origin + "/api/auth/" + path, {
       method: "POST",
       headers: {
         origin,
         "content-type": "application/json",
         "cf-connecting-ip": "192.0.2.3",
+        ...(language && { "x-language": language }),
       },
       body: JSON.stringify(data),
     });
-  const receive = async (pathname) => {
+  const receive = async (pathname, subject) => {
     for (let i = 0; i < 100 && !mail.length; i++)
       await new Promise((r) => setTimeout(r, 20));
     const link = mail.shift();
     assert.equal(link?.origin, origin);
     assert.equal(link.pathname, pathname);
+    assert.equal(link.subject, subject);
     return link;
   };
   const created = await post("sign-up/email", {
@@ -158,9 +162,15 @@ test("email verification, one-use recovery and session revocation", async (t) =>
   });
   assert.equal(created.status, 200);
   assert.equal(created.headers.get("set-cookie"), null);
-  const verify = await receive("/api/auth/verify-email");
-  assert.equal((await post("sign-in/email", { email, password })).status, 403);
-  await receive("/api/auth/verify-email");
+  const verify = await receive(
+    "/api/auth/verify-email",
+    "Verify your email address",
+  );
+  assert.equal(
+    (await post("sign-in/email", { email, password }, "fi")).status,
+    403,
+  );
+  await receive("/api/auth/verify-email", "Vahvista sähköpostiosoitteesi");
   const verified = await mf.dispatchFetch(verify.href, { redirect: "manual" });
   assert.equal(verified.status, 302);
   const session = await post("sign-in/email", { email, password });
@@ -169,8 +179,11 @@ test("email verification, one-use recovery and session revocation", async (t) =>
   const me = () =>
     mf.dispatchFetch(origin + "/api/me", { headers: { cookie } });
   assert.equal((await me()).status, 200);
-  assert.equal((await post("request-password-reset", { email })).status, 200);
-  const link = await receive("/reset-password");
+  assert.equal(
+    (await post("request-password-reset", { email }, "fi")).status,
+    200,
+  );
+  const link = await receive("/reset-password", "Vaihda salasanasi");
   const reset = {
     token: link.searchParams.get("token"),
     newPassword: password + "1",

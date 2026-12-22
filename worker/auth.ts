@@ -1,5 +1,5 @@
 import { active, flags } from "./access";
-import { sendMail } from "./mail";
+import { mailLanguage, sendMail } from "./mail";
 import { and, eq } from "drizzle-orm";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { createAuthMiddleware } from "better-auth/api";
@@ -131,7 +131,9 @@ export function createAuth(
       requireEmailVerification: options.email,
       revokeSessionsOnPasswordReset: true,
       resetPasswordTokenExpiresIn: 900,
-      async sendResetPassword({ user, token }) {
+      async sendResetPassword({ user, token }, request) {
+        // Read before awaiting, while the request is still active.
+        const language = mailLanguage(request);
         if (!user.emailVerified || !options.email) return;
         const credential = await drizzle(env.DB)
           .select({ id: schema.account.id })
@@ -143,15 +145,16 @@ export function createAuth(
             ),
           )
           .get();
-        if (credential) await sendMail(env, user.email, token, "reset");
+        if (credential)
+          await sendMail(env, user.email, token, "reset", language);
       },
     },
     emailVerification: options.email
       ? {
           sendOnSignUp: true,
           sendOnSignIn: true,
-          sendVerificationEmail: ({ user, token }) =>
-            sendMail(env, user.email, token, "verify"),
+          sendVerificationEmail: ({ user, token }, request) =>
+            sendMail(env, user.email, token, "verify", mailLanguage(request)),
         }
       : undefined,
     socialProviders: {
