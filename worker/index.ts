@@ -260,12 +260,28 @@ app.on("GET", ["/api/me", "/api/me/export"], async (c) => {
     email: me.email,
     joined: me.createdAt.toISOString(),
     sessions: sessions.map((s) => ({
+      id: s.id,
       current: s.id === sessionId,
       created: s.createdAt.toISOString(),
       expires: s.expiresAt.toISOString(),
       agent: s.agent,
     })),
   } satisfies Account);
+});
+
+app.delete("/api/me/sessions/:id", async (c) => {
+  const { user: me, sessionId } = c.get("identity");
+  const id = c.req.param("id");
+  // Signing out also has to clear the cookie, so the current session uses sign-out.
+  if (id === sessionId)
+    return c.json({ error: "Use sign out for this session" }, 400);
+  const removed = await drizzle(c.env.DB)
+    .delete(session)
+    .where(and(eq(session.id, id), eq(session.userId, me.id)))
+    .returning({ id: session.id });
+  // The answer is the same whether or not the session belongs to someone else.
+  if (!removed.length) return c.json({ error: "Not found" }, 404);
+  return c.body(null, 204);
 });
 
 app.patch("/api/me", async (c) => {

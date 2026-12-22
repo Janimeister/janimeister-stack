@@ -8,6 +8,7 @@ const password = randomUUID();
 test("account, profile persistence, session revocation and logout", async ({
   page,
   browser,
+  playwright,
 }) => {
   const email = randomUUID() + "@example.test";
   await page.goto("/dashboard");
@@ -42,7 +43,25 @@ test("account, profile persistence, session revocation and logout", async ({
     await expect(
       second.getByRole("heading", { name: "Second Name" }),
     ).toBeVisible();
+    const third = await playwright.request.newContext({ baseURL: origin });
+    const signedIn = await third.post("/api/auth/sign-in/email", {
+      headers: { origin },
+      data: { email, password },
+    });
+    expect(signedIn.status()).toBe(200);
     await page.goto("/settings/sessions");
+    // Newest first, so this is the API client above.
+    const single = page.getByRole("button", { name: /^Sign out session/ });
+    await expect(single).toHaveCount(2);
+    expect(
+      (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
+    ).toEqual([]);
+    await single.first().click();
+    await expect(page.getByText("Session signed out.")).toBeVisible();
+    await expect(single).toHaveCount(1);
+    expect((await third.get("/api/me")).status()).toBe(401);
+    expect((await other.request.get("/api/me")).status()).toBe(200);
+    await third.dispose();
     await page.getByRole("button", { name: "Sign out other sessions" }).click();
     await expect(page.getByText("Other sessions signed out.")).toBeVisible();
     expect((await other.request.get("/api/me")).status()).toBe(401);

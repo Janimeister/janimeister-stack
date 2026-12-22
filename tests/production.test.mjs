@@ -399,16 +399,18 @@ test("the scheduled handler removes only expired rows", async (t) => {
   assert.equal((await ids("admin_audit")).length, 1);
 });
 
-test("password changes need the current password and keep the second factor", async (t) => {
-  const mf = await setup(t, []);
-  const db = await mf.getD1Database("DB");
-  const email = "member@example.test";
-  let password = randomBytes(16).toString("hex");
+function client(mf) {
   let address = 0;
   // Use a new address each time unless the test is about rate limiting.
-  const request = (path, cookie, data, ip = "198.51.100." + ++address) =>
+  return (
+    path,
+    cookie,
+    data,
+    ip = "198.51.100." + ++address,
+    method = data ? "POST" : "GET",
+  ) =>
     mf.dispatchFetch(origin + "/api/" + path, {
-      method: data ? "POST" : "GET",
+      method,
       headers: {
         origin,
         cookie: cookie ?? "",
@@ -417,11 +419,36 @@ test("password changes need the current password and keep the second factor", as
       },
       body: JSON.stringify(data),
     });
-  const sessionCookie = (response) =>
-    response.headers
-      .getSetCookie()
-      .find((s) => /session_token=[^;]/.test(s))
-      ?.split(";")[0];
+}
+
+function sessionCookie(response) {
+  return response.headers
+    .getSetCookie()
+    .find((s) => /session_token=[^;]/.test(s))
+    ?.split(";")[0];
+}
+
+async function addMember(db, id, email, password) {
+  await db
+    .prepare(
+      "INSERT INTO user(id,email,email_verified,name,created_at,updated_at) VALUES (?1,?2,1,'M',?3,?3)",
+    )
+    .bind(id, email, Date.now())
+    .run();
+  await db
+    .prepare(
+      "INSERT INTO account(id,user_id,account_id,provider_id,password,created_at,updated_at) VALUES (?1,?1,?1,'credential',?2,?3,?3)",
+    )
+    .bind(id, await hashPassword(password), Date.now())
+    .run();
+}
+
+test("password changes need the current password and keep the second factor", async (t) => {
+  const mf = await setup(t, []);
+  const db = await mf.getD1Database("DB");
+  const email = "member@example.test";
+  let password = randomBytes(16).toString("hex");
+  const request = client(mf);
   const signIn = (secret) =>
     request("auth/sign-in/email", "", { email, password: secret });
   const change = (cookie, data, ip) =>
@@ -432,18 +459,7 @@ test("password changes need the current password and keep the second factor", as
       ip,
     );
   const me = async (cookie) => (await request("me", cookie)).status;
-  await db
-    .prepare(
-      "INSERT INTO user(id,email,email_verified,name,created_at,updated_at) VALUES ('m',?1,1,'M',?2,?2)",
-    )
-    .bind(email, Date.now())
-    .run();
-  await db
-    .prepare(
-      "INSERT INTO account(id,user_id,account_id,provider_id,password,created_at,updated_at) VALUES ('m','m','m','credential',?1,?2,?2)",
-    )
-    .bind(await hashPassword(password), Date.now())
-    .run();
+  await addMember(db, "m", email, password);
 
   const first = sessionCookie(await signIn(password));
   const second = sessionCookie(await signIn(password));
@@ -500,4 +516,57 @@ test("password changes need the current password and keep the second factor", as
     .prepare("UPDATE account SET provider_id = 'github', password = NULL")
     .run();
   assert.equal((await change(kept)).status, 400);
+});
+
+test("a user can sign out one of their own sessions only", async (t) => {
+  const mf = await setup(t, []);
+  const db = await mf.getD1Database("DB");
+  const request = client(mf);
+  const password = randomBytes(16).toString("hex");
+  await addMember(db, "a", "a@example.test", password);
+  await addMember(db, "b", "b@example.test", password);
+  const signIn = async (email) =>
+    sessionCookie(await request("auth/sign-in/email", "", { email, password }));
+  const remove = async (cookie, id) =>
+    (await request("me/sessions/" + id, cookie, undefined, undefined, "DELETE"))
+      .status;
+  const status = async (cookie) => (await request("me", cookie)).status;
+  const current = await signIn("a@example.test");
+  const lost = await signIn("a@example.test");
+  const kept = await signIn("a@example.test");
+  const foreign = await signIn("b@example.test");
+  const id = async (cookie) => {
+    const { sessions } = await (await request("me", cookie)).json();
+    return sessions.find((s) => s.current).id;
+  };
+  const [currentId, lostId, keptId, foreignId] = await Promise.all(
+    [current, lost, kept, foreign].map(id),
+  );
+
+  const { results } = await db.prepare("SELECT token FROM session").all();
+  assert.equal(results.length, 4);
+  for (const path of ["me", "me/export"]) {
+    const text = await (await request(path, current)).text();
+    for (const { token } of results) assert.ok(!text.includes(token));
+    assert.ok(!text.includes(foreignId));
+  }
+
+  assert.equal(await remove(undefined, lostId), 401);
+  assert.equal(await remove(current, foreignId), 404);
+  assert.equal(await remove(current, "missing"), 404);
+  assert.equal(await remove(current, currentId), 400);
+  assert.equal(await status(foreign), 200);
+  assert.equal(await remove(current, lostId), 204);
+  assert.equal(await status(lost), 401);
+  assert.equal(await status(kept), 200);
+  assert.equal(await status(current), 200);
+  assert.equal(await remove(current, lostId), 404);
+
+  // An enrolled user must complete the second factor first.
+  await db
+    .prepare("UPDATE user SET two_factor_enabled = 1 WHERE id = 'a'")
+    .run();
+  assert.equal(await remove(current, keptId), 403);
+  await db.prepare("UPDATE session SET verified_at = 1000").run();
+  assert.equal(await remove(current, keptId), 204);
 });
