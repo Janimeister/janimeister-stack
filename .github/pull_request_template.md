@@ -1,6 +1,5 @@
-<!-- agent:NAME -->
-
-**[NAME]**
+<!-- agent:name -->
+**[Name]**
 
 Closes #
 

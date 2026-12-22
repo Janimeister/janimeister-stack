@@ -5,9 +5,8 @@ title: "[Jani] "
 labels: needs-jani
 ---
 
-<!-- agent:NAME -->
-
-**[NAME]**
+<!-- agent:name -->
+**[Name]**
 
 ## Question
 
