@@ -1,3 +1,4 @@
+import { appName } from "../shared/app";
 import type { Bindings } from "./auth";
 
 const copy = {
@@ -76,7 +77,7 @@ export async function deliver(
     body: JSON.stringify({
       from: env.EMAIL_FROM,
       to: [email],
-      subject,
+      subject: `${subject} · ${appName}`,
       text,
     }),
   }).catch(() => null);

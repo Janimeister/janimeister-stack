@@ -10,6 +10,7 @@ Someone who gets into an account could change how it is accessed without the own
 
 - Where email is configured, one message is sent when a password is changed or reset, an authenticator is turned on or off, recovery codes are replaced, a passkey is added or removed, or a sign-in method is linked or unlinked.
 - Messages go only to verified addresses, in the language of the browser that made the change. They contain no links, IP address or location.
+- The subject ends with the product name, so a recipient can see which site it is about.
 - They are sent in the background after the change succeeds. A failed delivery never blocks or undoes the change. It logs only `mail.notice_failed` and is not retried.
 - A request that fails or changes nothing sends no message.
 

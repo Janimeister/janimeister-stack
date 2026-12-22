@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
+import { appName } from "../shared/app";
 import type { Bindings } from "../worker/auth";
 import { noticeFor, sendNotice, type Notice } from "../worker/notices";
 
@@ -43,7 +44,8 @@ test("every notice is translated and has no link", async () => {
         RequestInit,
       ];
       const { subject, text } = JSON.parse(String(init.body));
-      expect(text.startsWith(subject + "\n\n")).toBe(true);
+      const [heading] = text.split("\n\n");
+      expect(subject).toBe(`${heading} · ${appName}`);
       expect(text).toContain(language === "fi" ? "Jos teit" : "If you did");
       expect(text).not.toMatch(/https?:/);
       texts.add(text);

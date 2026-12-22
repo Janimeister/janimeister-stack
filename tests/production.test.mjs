@@ -8,6 +8,7 @@ import { randomBytes } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
+import { appName } from "../shared/app.ts";
 
 const output = resolve(".cloudflare/output/v1/workers/default");
 const bundle = resolve(output, "bundle");
@@ -59,7 +60,11 @@ async function setup(t, mailbox, turnstile = false, outbound) {
         const { subject, text, to } = await request.json();
         // Security notices have no link.
         const link = URL.parse(text.split("\n")[2]) ?? {};
-        mailbox.push(Object.assign(link, { subject, text, to }));
+        // Every subject ends with the product name. Tests compare the rest.
+        const suffix = " · " + appName;
+        assert.ok(subject.endsWith(suffix));
+        const title = subject.slice(0, -suffix.length);
+        mailbox.push(Object.assign(link, { subject: title, text, to }));
         return new Response("{}");
       },
       bindings: {

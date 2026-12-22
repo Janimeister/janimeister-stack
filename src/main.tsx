@@ -1,4 +1,5 @@
 import { t, locale } from "./i18n";
+import { appName } from "../shared/app";
 import {
   type ReactNode,
   StrictMode,
@@ -59,8 +60,7 @@ function Shell() {
     <>
       <header>
         <Link to="/" className="brand">
-          <img alt="" src="/mark.svg" width="32" height="32" /> Janimeister
-          Stack
+          <img alt="" src="/mark.svg" width="32" height="32" /> {appName}
         </Link>
         <div className="flex items-center gap-2">
           <button
@@ -164,7 +164,7 @@ function Screen({
 
 function usePageTitle(label: Parameters<typeof t>[0]) {
   useEffect(() => {
-    document.title = `${t(label)} · Janimeister Stack`;
+    document.title = `${t(label)} · ${appName}`;
   }, [label]);
 }
 
