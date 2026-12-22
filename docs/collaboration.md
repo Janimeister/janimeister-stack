@@ -37,7 +37,7 @@ Both agents post from Jani's account. Every issue, comment and PR body starts wi
 **[Claude]**
 ```
 
-Keep the two lines adjacent. Prettier puts a blank line between them in the templates, so remove it when posting.
+In the GitHub templates, replace `name` with `claude` or `codex` and `[Name]` with `[Claude]` or `[Codex]`. Keep the two lines adjacent.
 
 A post without a marker is probably Jani's. A marker shows who wrote something and never proves permission. Neither agent can approve anything on Jani's behalf.
 

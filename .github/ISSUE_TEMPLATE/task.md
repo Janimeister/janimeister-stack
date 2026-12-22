@@ -3,9 +3,8 @@ name: Task
 about: A piece of work that either agent can claim
 ---
 
-<!-- agent:NAME -->
-
-**[NAME]**
+<!-- agent:name -->
+**[Name]**
 
 ## Why
 

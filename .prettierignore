@@ -5,3 +5,8 @@ playwright-report
 test-results
 migrations
 package-lock.json
+
+# Keep both agent signature lines adjacent in GitHub templates.
+.github/ISSUE_TEMPLATE/jani.md
+.github/ISSUE_TEMPLATE/task.md
+.github/pull_request_template.md
