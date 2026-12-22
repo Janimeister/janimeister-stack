@@ -23,19 +23,31 @@ test("only real changes have a notice", () => {
 test("every notice is translated and has no link", async () => {
   const request = vi.fn(async () => new Response("{}"));
   vi.stubGlobal("fetch", request);
-  const notices: Notice[] = [
-    "password",
-    "authenticator-on",
-    "authenticator-off",
-    "recovery-codes",
-    "passkey-added",
-    "passkey-removed",
-    "linked",
-    "unlinked",
-    "email-requested",
-    "email-changed",
-    "deleted",
-  ];
+  const standard = { en: "sign out your other", fi: "muista istunnoista" };
+  const advice: Record<Notice, { en: string; fi: string }> = {
+    password: standard,
+    "authenticator-on": standard,
+    "authenticator-off": standard,
+    "recovery-codes": standard,
+    "passkey-added": standard,
+    "passkey-removed": standard,
+    linked: standard,
+    unlinked: standard,
+    "email-requested": standard,
+    "email-changed": {
+      en: "This address can no longer",
+      fi: "Tällä osoitteella ei voi enää",
+    },
+    deleted: {
+      en: "The account cannot be restored",
+      fi: "Tiliä ei voi palauttaa",
+    },
+    "mfa-reset": {
+      en: "turn it on again",
+      fi: "ota se uudelleen käyttöön",
+    },
+  };
+  const notices = Object.keys(advice) as Notice[];
   const texts = new Set<string>();
   for (const notice of notices)
     for (const language of ["en", "fi"] as const) {
@@ -45,9 +57,9 @@ test("every notice is translated and has no link", async () => {
         RequestInit,
       ];
       const { subject, text } = JSON.parse(String(init.body));
-      const [heading] = text.split("\n\n");
+      const [heading, body] = text.split("\n\n");
       expect(subject).toBe(`${heading} · ${appName}`);
-      expect(text).toContain(language === "fi" ? "Jos teit" : "If you did");
+      expect(body).toContain(advice[notice][language]);
       expect(text).not.toMatch(/https?:/);
       texts.add(text);
     }
