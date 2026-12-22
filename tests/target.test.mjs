@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import configure, { localId, targets } from "../cloudflare.config.ts";
 import { checkTarget } from "../scripts/check-target.mjs";
+import { checkSecrets } from "../scripts/check-secrets.mjs";
 
 test("release checks reject stale builds, local IDs and unsafe logging", (t) => {
   const { production, staging } = targets;
@@ -38,4 +39,20 @@ test("release checks reject stale builds, local IDs and unsafe logging", (t) => 
     production.id = id;
     assert.throws(check, /database ID/);
   }
+});
+
+test("administrator recovery requires an explicit release opt-in", () => {
+  const valid = {
+    BETTER_AUTH_URL: "https://app.example",
+    BETTER_AUTH_SECRET: "x".repeat(32),
+    GITHUB_CLIENT_ID: "test-id",
+    GITHUB_CLIENT_SECRET: "test-secret",
+  };
+  const check = (value) => checkSecrets({ ...valid, ADMIN_MFA_RESET: value });
+  checkSecrets(valid);
+  check("true");
+  for (const value of ["false", "TRUE", " true", "true ", "1"])
+    assert.throws(() => check(value), /ADMIN_MFA_RESET/);
+  for (const value of [true, false, null, ""])
+    assert.throws(() => check(value), /non-empty strings/);
 });
