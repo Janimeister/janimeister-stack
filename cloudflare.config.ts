@@ -35,6 +35,23 @@ export default defineConfig(({ mode }) => {
       },
       triggers: [triggers.scheduled({ schedule: "23 3 * * *" })],
       env: {
+        // Plugin 2 only forwards declared .dev.vars keys. Never bundle values.
+        ...(mode === "development"
+          ? {
+              BETTER_AUTH_URL: bindings.secret(),
+              BETTER_AUTH_SECRET: bindings.secret(),
+              ADMIN_USER_IDS: bindings.secret(),
+              AUDIT_RETENTION_DAYS: bindings.secret(),
+              TURNSTILE_SITE_KEY: bindings.secret(),
+              TURNSTILE_SECRET_KEY: bindings.secret(),
+              EMAIL_FROM: bindings.secret(),
+              RESEND_API_KEY: bindings.secret(),
+              GITHUB_CLIENT_ID: bindings.secret(),
+              GITHUB_CLIENT_SECRET: bindings.secret(),
+              GOOGLE_CLIENT_ID: bindings.secret(),
+              GOOGLE_CLIENT_SECRET: bindings.secret(),
+            }
+          : {}),
         DB: bindings.d1({
           name: database,
           id: mode === "development" ? localId : id,
