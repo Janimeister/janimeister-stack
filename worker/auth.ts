@@ -59,8 +59,9 @@ export function createAuth(
       level: "error",
       log(level) {
         // Messages and extra arguments can contain callback URLs or credentials.
-        if (level === "error")
-          console.error({ event: "auth.error", requestId: crypto.randomUUID() });
+        if (level !== "error") return;
+        const requestId = crypto.randomUUID();
+        console.error({ event: "auth.error", requestId });
       },
     },
     user: { deleteUser: { enabled: true } },
