@@ -786,6 +786,7 @@ test("security changes email the owner once and only when they succeed", async (
       await finnish("auth/" + path, session, {
         provider: "github",
         callbackURL: "/settings/account",
+        errorCallbackURL: "/settings/account",
         disableRedirect: true,
       }),
     );
@@ -800,13 +801,23 @@ test("security changes email the owner once and only when they succeed", async (
       cookies,
     );
     assert.equal(callback.status, 302);
-    assert.doesNotMatch(callback.headers.get("location"), /error/);
+    return callback.headers.get("location");
   };
-  await authorize("link-social", cookie);
+  const connected = "/settings/account";
+  // The account page explains this address, see e2e/connect.spec.ts.
+  const matching = github;
+  github = { id: 9, email: "other@example.test" };
+  assert.match(
+    await authorize("link-social", cookie),
+    /^\/settings\/account\?error=/,
+  );
+  await received();
+  github = matching;
+  assert.equal(await authorize("link-social", cookie), connected);
   await received("Tiliisi liitettiin kirjautumistapa");
   // Linking again and signing in with it are not changes.
-  await authorize("link-social", cookie);
-  await authorize("sign-in/social", "");
+  assert.equal(await authorize("link-social", cookie), connected);
+  assert.equal(await authorize("sign-in/social", ""), connected);
   const { id } = await db
     .prepare("SELECT id FROM account WHERE provider_id = 'github'")
     .first();
@@ -819,7 +830,7 @@ test("security changes email the owner once and only when they succeed", async (
   await received("A sign-in method was removed from your account");
   // A new account is not a linked one.
   github = { id: 8, email: "new@example.test" };
-  await authorize("sign-in/social", "");
+  assert.equal(await authorize("sign-in/social", ""), connected);
   assert.equal(
     await db
       .prepare("SELECT count(*) AS n FROM account WHERE provider_id = 'github'")

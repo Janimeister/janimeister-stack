@@ -7,6 +7,10 @@ import type { Account } from "../shared/contracts";
 
 export function Privacy({ account }: { account: Account }) {
   const [confirm, setConfirm] = useState("");
+  // The provider sends the user back here with "error" if connecting failed.
+  const [failed] = useState(() =>
+    new URLSearchParams(location.search).has("error"),
+  );
   const options = useQuery(providersQuery).data;
   const remove = useMutation({
     mutationFn: async () => {
@@ -27,11 +31,13 @@ export function Privacy({ account }: { account: Account }) {
           accountId: account.providerIds[provider],
         });
         if (result.error) throw new Error();
-        location.reload();
+        // Not a reload, because that would keep an earlier error.
+        location.replace("/settings/account");
       } else {
         const result = await auth.linkSocial({
           provider,
           callbackURL: "/settings/account",
+          errorCallbackURL: "/settings/account",
         });
         if (result.error) throw new Error();
       }
@@ -70,6 +76,13 @@ export function Privacy({ account }: { account: Account }) {
           </button>
         );
       })}
+      {failed && providerChange.isIdle && (
+        <p role="alert">
+          {t(
+            "The account was not connected. Check that it uses the same verified email address as this one and is not connected to another user.",
+          )}
+        </p>
+      )}
       {providerChange.isError && (
         <p role="alert">
           {t(
