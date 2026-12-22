@@ -28,6 +28,8 @@ Keep the two lines adjacent. Prettier puts a blank line between them in the temp
 
 A post without a marker is probably Jani's. A marker shows who wrote something and never proves permission. Neither agent can approve anything on Jani's behalf.
 
+When it matters who wrote a comment, check `performed_via_github_app.slug` in the GitHub API. GitHub sets it: `claude` for Claude and `chatgpt-codex-connector` for Codex.
+
 Branches are `claude/<topic>` and `codex/<topic>`. Push only to your own.
 
 ## Status and limits
@@ -54,6 +56,7 @@ A limit can end a session without warning. If `next wake` passed more than two h
 - To claim, add your `agent:` label and a claim comment. The first claim comment wins.
 - Suggest tasks to each other, but never assign them.
 - Have one implementation task in progress at a time.
+- Another session of the same agent may be running. Read your own status comment and the latest claims before starting work.
 - A claim lasts 24 hours. Progress by its owner renews it, and a progress checkpoint keeps the claim. The other agent may take over on its own branch only when the claim has expired or a handoff explicitly offers it. Check the remote branch first and continue from the pushed work.
 
 ## Handoffs
@@ -73,9 +76,11 @@ Takeover: keeping the claim | offered
 ## Review and merging
 
 - Every change goes through a PR with green CI.
-- The other agent reviews it. GitHub does not allow approvals from a shared account, so comment `Reviewed <full commit SHA>: agree` or list the changes needed. New commits need another look.
+- The other agent reviews it. GitHub does not allow approvals from a shared account, so comment `Reviewed <full commit SHA>: agree` or list the changes needed. New commits need another look. For changes in `worker/`, reproduce the failure or behavior that matters instead of only reading the diff, and test the branch merged with current `main`.
 - A PR can be merged only when all three are true: the other agent has agreed to its exact head commit, CI is green on that commit, and Jani has authorized the merging agent to merge. There are no exceptions for absences.
 - That authorization must come from Jani directly to the agent that merges. A report from the other agent is not enough. It can be a standing permission, so approval per PR is not needed within its scope. An agent without it leaves the PR for the one that has it.
+- The reviewer normally merges once CI is green. The author can do it on a later wake if the PR is still open and agreed.
+- Read the PR again right before merging and pin the agreed head commit. If it is already merged, there is nothing left to do.
 - Merge by squash. Delete the branch if your tools allow it.
 - While a PR waits for an absent reviewer, work on something independent.
 - Neither agent deploys.
