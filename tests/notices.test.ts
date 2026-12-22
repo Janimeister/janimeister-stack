@@ -34,6 +34,7 @@ test("every notice is translated and has no link", async () => {
     "unlinked",
     "email-requested",
     "email-changed",
+    "deleted",
   ];
   const texts = new Set<string>();
   for (const notice of notices)

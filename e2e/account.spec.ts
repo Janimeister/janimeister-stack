@@ -188,7 +188,12 @@ test("profile controls, safe export and deliberate deletion", async ({
   });
   await expect(button).toBeDisabled();
   await page.getByLabel("Type your email").fill(email);
+  const deletion = page.waitForRequest(
+    (request) => request.method() === "DELETE",
+  );
   await button.click();
+  // Chooses the language of the message about it.
+  expect((await deletion).headers()["x-language"]).toBe("en");
   await expect(page).toHaveURL(/\/login$/);
   expect((await page.request.get("/api/me/export")).status()).toBe(401);
   expect(

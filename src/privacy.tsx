@@ -1,4 +1,4 @@
-import { t } from "./i18n";
+import { locale, t } from "./i18n";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { auth, providersQuery } from "./api";
@@ -16,7 +16,7 @@ export function Privacy({ account }: { account: Account }) {
     mutationFn: async () => {
       const result = await fetch("/api/me", {
         method: "DELETE",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Language": locale },
         body: JSON.stringify({ confirm }),
       });
       if (!result.ok) throw new Error();

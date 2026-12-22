@@ -326,11 +326,16 @@ app.delete("/api/me", async (c) => {
   const input = await c.req.json<{ confirm?: string }>().catch(() => null);
   if (input?.confirm !== identity.user.email)
     return c.json({ error: "Confirm your email" }, 400);
-  return createAuth(c.env, c.get("options")).api.deleteUser({
+  const response = await createAuth(c.env, c.get("options")).api.deleteUser({
     body: {},
     headers: c.req.raw.headers,
     asResponse: true,
   });
+  if (response.ok)
+    c.executionCtx.waitUntil(
+      sendNotice(c.env, identity.user, "deleted", mailLanguage(c.req.raw)),
+    );
+  return response;
 });
 
 app.notFound((c) => c.json({ error: "Not found" }, 404));

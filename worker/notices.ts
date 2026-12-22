@@ -13,11 +13,13 @@ const copy = {
     unlinked: "A sign-in method was removed from your account",
     "email-requested": "A new email address was requested for your account",
     "email-changed": "The email address of your account was changed",
+    deleted: "Your account was deleted",
     "mfa-reset": "An administrator turned off your two-factor authentication",
     asked:
       "If you asked for this, sign in and turn it on again under Security. If you did not, change your password and contact the administrator of this site right away.",
     advice:
       "If you did this, you do not need to do anything. If not, sign in, check your security settings and sign out your other sessions. If you cannot sign in, reset your password.",
+    gone: "If you did this, you do not need to do anything. The account cannot be restored on the site. If you did not do this, contact the administrator of this site right away.",
     lost: "If you did this, you do not need to do anything. This address can no longer be used to recover the account. If you did not do this, contact the administrator of this site right away.",
   },
   fi: {
@@ -31,18 +33,28 @@ const copy = {
     unlinked: "Tililtäsi poistettiin kirjautumistapa",
     "email-requested": "Tilillesi pyydettiin uutta sähköpostiosoitetta",
     "email-changed": "Tilisi sähköpostiosoite vaihdettiin",
+    deleted: "Tilisi poistettiin",
     "mfa-reset": "Ylläpitäjä poisti kaksivaiheisen tunnistautumisesi käytöstä",
     asked:
       "Jos pyysit tätä, kirjaudu sisään ja ota se uudelleen käyttöön Tietoturva-sivulla. Jos et, vaihda salasanasi ja ota heti yhteyttä sivuston ylläpitäjään.",
     advice:
       "Jos teit tämän itse, sinun ei tarvitse tehdä mitään. Jos et, kirjaudu sisään, tarkista tietoturva-asetuksesi ja kirjaudu ulos muista istunnoista. Jos et pääse kirjautumaan, vaihda salasanasi kirjautumissivulta.",
+    gone: "Jos teit tämän itse, sinun ei tarvitse tehdä mitään. Tiliä ei voi palauttaa sivustolla. Jos et tehnyt tätä, ota heti yhteyttä sivuston ylläpitäjään.",
     lost: "Jos teit tämän itse, sinun ei tarvitse tehdä mitään. Tällä osoitteella ei voi enää palauttaa tiliä. Jos et tehnyt tätä, ota heti yhteyttä sivuston ylläpitäjään.",
   },
 };
 export type Notice = Exclude<
   keyof (typeof copy)["en"],
-  "advice" | "lost" | "asked"
+  "advice" | "lost" | "asked" | "gone"
 >;
+
+// Notices that need something other than the usual advice.
+const bodies: { [key in Notice]?: "lost" | "asked" | "gone" } = {
+  // The old address cannot reset the password after the change.
+  "email-changed": "lost",
+  "mfa-reset": "asked",
+  deleted: "gone",
+};
 
 /**
  * The notice for a successful auth request. `enrolled` is whether the user had
@@ -81,14 +93,8 @@ export async function sendNotice(
   const texts = (
     language === "both" ? (["en", "fi"] as const) : [language]
   ).map((key) => {
-    const { [notice]: subject, advice, lost, asked } = copy[key];
-    // The old address cannot reset the password after the change.
-    const body =
-      notice === "email-changed"
-        ? lost
-        : notice === "mfa-reset"
-          ? asked
-          : advice;
+    const subject = copy[key][notice];
+    const body = copy[key][bodies[notice] ?? "advice"];
     return { subject, text: subject + "\n\n" + body };
   });
   try {
