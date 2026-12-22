@@ -59,6 +59,8 @@ Use the exact origin without a trailing slash. Additional hostnames will not acc
 
 To enable production password accounts, include both `RESEND_API_KEY` and `EMAIL_FROM` in the same `WORKER_SECRETS` JSON. Use a sending-only Resend key and a sender on a verified domain. At least one complete provider (email, Google or GitHub) is required. Leave both mail keys out for local development and automated tests.
 
+Each verification or password reset email request to Resend times out after eight seconds. The Worker does not retry automatically.
+
 Sign-in requires verification when mail is enabled. Signing in again with valid credentials resends the verification link for unverified accounts. Recovery links for verified password accounts expire after 15 minutes. A successful reset signs out existing sessions. Keep recovery URLs out of analytics, logs and email tracking. Test deliverability and Worker CPU usage on your chosen plan before launch.
 
 ## Abuse controls
