@@ -124,6 +124,16 @@ app.all("/api/auth/*", async (c) => {
         403,
       );
   }
+  // Stop before Better Auth looks up the address or sends a notice.
+  // The user creation hook still guards OAuth and concurrent flag changes.
+  if (
+    path === "POST /api/auth/sign-up/email" &&
+    !(await flags(c.env.DB)).registration
+  )
+    return c.json(
+      { error: "Registration is closed", code: "REGISTRATION_CLOSED" },
+      403,
+    );
   let verifiedAt: Date | null | undefined;
   const sensitive = [
     "/api/auth/get-session",
