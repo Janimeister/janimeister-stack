@@ -17,6 +17,7 @@ export async function sendMail(
   const subject = verify ? "Verify your email address" : "Reset your password";
   const result = await fetch("https://api.resend.com/emails", {
     method: "POST",
+    signal: AbortSignal.timeout(8000),
     headers: {
       Authorization: "Bearer " + env.RESEND_API_KEY,
       "Content-Type": "application/json",
@@ -31,6 +32,6 @@ export async function sendMail(
         link.href +
         "\n\nIf you did not request this, ignore this message.",
     }),
-  });
-  if (!result.ok) throw new Error("Email delivery failed");
+  }).catch(() => null);
+  if (!result?.ok) throw new Error("Email delivery failed");
 }
