@@ -1,7 +1,8 @@
 import { active, flags } from "./access";
 import { mailLanguage, sendMail, type Language } from "./mail";
+import { cancelEmailChange } from "./email-change";
 import { sendNotice } from "./notices";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import {
   addOAuthServerContext,
@@ -159,6 +160,23 @@ export function createAuth(
           .update(schema.session)
           .set({ verifiedAt: new Date() })
           .where(eq(schema.session.token, token));
+        // Turning it off removes the row, so this is when it was turned on.
+        if (ctx.path === "/two-factor/verify-totp")
+          await drizzle(env.DB)
+            .update(schema.twoFactor)
+            .set({ enabledAt: new Date() })
+            .where(
+              and(
+                isNull(schema.twoFactor.enabledAt),
+                inArray(
+                  schema.twoFactor.userId,
+                  drizzle(env.DB)
+                    .select({ id: schema.session.userId })
+                    .from(schema.session)
+                    .where(eq(schema.session.token, token)),
+                ),
+              ),
+            );
       }),
     },
     baseURL: env.BETTER_AUTH_URL,
@@ -171,8 +189,11 @@ export function createAuth(
       requireEmailVerification: options.email,
       revokeSessionsOnPasswordReset: true,
       resetPasswordTokenExpiresIn: 900,
-      onPasswordReset: ({ user }, request) =>
-        background(sendNotice(env, user, "password", mailLanguage(request))),
+      async onPasswordReset({ user }, request) {
+        const language = mailLanguage(request);
+        await cancelEmailChange(env.DB, user.id);
+        await background(sendNotice(env, user, "password", language));
+      },
       async sendResetPassword({ user, token }, request) {
         // Read before awaiting, while the request is still active.
         const language = mailLanguage(request);

@@ -11,8 +11,11 @@ const copy = {
     "passkey-removed": "A passkey was removed from your account",
     linked: "A sign-in method was linked to your account",
     unlinked: "A sign-in method was removed from your account",
+    "email-requested": "A new email address was requested for your account",
+    "email-changed": "The email address of your account was changed",
     advice:
       "If you did this, you do not need to do anything. If not, sign in, check your security settings and sign out your other sessions. If you cannot sign in, reset your password.",
+    lost: "If you did this, you do not need to do anything. This address can no longer be used to recover the account. If you did not do this, contact the administrator of this site right away.",
   },
   fi: {
     password: "Salasanasi vaihdettiin",
@@ -23,11 +26,14 @@ const copy = {
     "passkey-removed": "Tililtäsi poistettiin pääsyavain",
     linked: "Tiliisi liitettiin kirjautumistapa",
     unlinked: "Tililtäsi poistettiin kirjautumistapa",
+    "email-requested": "Tilillesi pyydettiin uutta sähköpostiosoitetta",
+    "email-changed": "Tilisi sähköpostiosoite vaihdettiin",
     advice:
       "Jos teit tämän itse, sinun ei tarvitse tehdä mitään. Jos et, kirjaudu sisään, tarkista tietoturva-asetuksesi ja kirjaudu ulos muista istunnoista. Jos et pääse kirjautumaan, vaihda salasanasi kirjautumissivulta.",
+    lost: "Jos teit tämän itse, sinun ei tarvitse tehdä mitään. Tällä osoitteella ei voi enää palauttaa tiliä. Jos et tehnyt tätä, ota heti yhteyttä sivuston ylläpitäjään.",
   },
 };
-export type Notice = Exclude<keyof (typeof copy)["en"], "advice">;
+export type Notice = Exclude<keyof (typeof copy)["en"], "advice" | "lost">;
 
 /**
  * The notice for a successful auth request. `enrolled` is whether the user had
@@ -63,9 +69,11 @@ export async function sendNotice(
   language: Language,
 ) {
   if (!env.EMAIL_FROM || !env.RESEND_API_KEY || !user.emailVerified) return;
-  const { [notice]: subject, advice } = copy[language];
+  const { [notice]: subject, advice, lost } = copy[language];
+  // The old address cannot reset the password after the change.
+  const body = notice === "email-changed" ? lost : advice;
   try {
-    await deliver(env, user.email, subject, subject + "\n\n" + advice);
+    await deliver(env, user.email, subject, subject + "\n\n" + body);
   } catch {
     console.error({ event: "mail.notice_failed" });
   }

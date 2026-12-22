@@ -824,3 +824,272 @@ test("security changes email the owner once and only when they succeed", async (
   await new Promise((r) => setTimeout(r, 200));
   await received();
 });
+
+async function emailSetup(t, outbound) {
+  const mail = [];
+  const mf = await setup(t, mail, false, outbound);
+  const db = await mf.getD1Database("DB");
+  const request = client(mf);
+  const password = randomBytes(16).toString("hex");
+  await addMember(db, "m", "old@example.test", password);
+  const signIn = async (email = "old@example.test") => {
+    const response = await request("auth/sign-in/email", "", {
+      email,
+      password,
+    });
+    return response.ok ? sessionCookie(response) : null;
+  };
+  const change = (cookie, email, data = { password }) =>
+    request("me/email", cookie, { email, ...data });
+  const confirm = (cookie, message) =>
+    request("me/email/confirm", cookie, {
+      token: message.searchParams.get("token"),
+    });
+  // Fails if anything other than these messages arrives.
+  const receive = async (...expected) => {
+    for (let i = 0; i < 100 && mail.length < expected.length; i++)
+      await new Promise((r) => setTimeout(r, 20));
+    if (!expected.length) await new Promise((r) => setTimeout(r, 200));
+    const received = mail.splice(0);
+    const line = (m) => m.to[0].split("@")[0] + ": " + m.subject;
+    assert.deepEqual(received.map(line).sort(), expected.sort());
+    for (const message of received)
+      if (message.origin) {
+        assert.equal(message.origin, origin);
+        assert.equal(message.pathname, "/confirm-email");
+      }
+    return received.find((message) => message.origin);
+  };
+  const email = async () =>
+    db.prepare("SELECT email FROM user WHERE id = 'm'").first("email");
+  return { mf, db, request, password, signIn, change, confirm, receive, email };
+}
+const leave = "Confirm that you want to change your email address";
+const join = "Confirm your new email address";
+const requested = "A new email address was requested for your account";
+const changed = "The email address of your account was changed";
+
+test("both mailboxes confirm an email change without a settled second factor", async (t) => {
+  let github;
+  const { db, request, password, signIn, change, confirm, receive, email } =
+    await emailSetup(t, ({ url }) => {
+      if (url === "https://github.com/login/oauth/access_token")
+        return Response.json({ access_token: "test", token_type: "bearer" });
+      if (!url.startsWith("https://api.github.com/user")) return;
+      return Response.json(
+        url.endsWith("/user")
+          ? github
+          : [{ email: github.email, primary: true, verified: true }],
+      );
+    });
+  github = { id: 7, name: "M", login: "m", email: "old@example.test" };
+  await db
+    .prepare(
+      "INSERT INTO account(id,user_id,account_id,provider_id,created_at,updated_at) VALUES ('g','m','7','github',0,0)",
+    )
+    .run();
+  const cookie = await signIn();
+  const elsewhere = await signIn();
+  await addMember(db, "other", "other@example.test", password);
+  const stranger = await signIn("other@example.test");
+
+  assert.equal((await change("", "new@example.test")).status, 401);
+  for (const data of [{}, { password: "wrong" }])
+    assert.equal((await change(cookie, "new@example.test", data)).status, 403);
+  assert.equal((await change(cookie, "OLD@example.test")).status, 400);
+  await receive();
+
+  const first = await change(cookie, "New@example.test");
+  assert.equal(first.status, 202);
+  assert.deepEqual(await first.json(), { next: "old" });
+  const superseded = await receive("old: " + leave);
+  await change(cookie, "new@example.test");
+  const approval = await receive("old: " + leave);
+  assert.equal((await confirm(cookie, superseded)).status, 400);
+  assert.equal((await confirm("", approval)).status, 401);
+  assert.equal((await confirm(stranger, approval)).status, 400);
+  const approved = await confirm(cookie, approval);
+  assert.deepEqual(await approved.json(), { next: "new" });
+  const final = await receive("new: " + join);
+  assert.equal((await confirm(cookie, approval)).status, 400);
+  assert.equal(await email(), "old@example.test");
+
+  // A reset link from before the change must not work after it.
+  await request("auth/request-password-reset", "", {
+    email: "old@example.test",
+  });
+  const identifier = await db
+    .prepare(
+      "SELECT identifier FROM verification WHERE identifier LIKE 'reset-password:%'",
+    )
+    .first("identifier");
+  assert.ok(identifier);
+  // Two devices opening the same link cannot both use it.
+  const attempts = await Promise.all([
+    confirm(cookie, final),
+    confirm(cookie, final),
+  ]);
+  assert.deepEqual(attempts.map((r) => r.status).sort(), [200, 400]);
+  assert.equal(await email(), "new@example.test");
+  assert.equal((await request("me", cookie)).status, 200);
+  assert.equal((await request("me", elsewhere)).status, 401);
+  assert.equal((await request("me", stranger)).status, 200);
+  const reset = await request("auth/reset-password", "", {
+    token: identifier.split(":")[1],
+    newPassword: password + "1",
+  });
+  assert.equal(reset.status, 400);
+  assert.equal(await signIn(), null);
+  assert.ok(await signIn("new@example.test"));
+
+  // The provider still knows the old address, and stays linked to this user.
+  const started = await request("auth/sign-in/social", "", {
+    provider: "github",
+    callbackURL: "/dashboard",
+    disableRedirect: true,
+  });
+  const state = new URL((await started.json()).url).searchParams.get("state");
+  const callback = await request(
+    "auth/callback/github?code=test&state=" + encodeURIComponent(state),
+    started.headers
+      .getSetCookie()
+      .map((s) => s.split(";")[0])
+      .join("; "),
+  );
+  const me = await (await request("me", sessionCookie(callback))).json();
+  assert.equal(me.id, "m");
+  assert.equal(me.email, "new@example.test");
+});
+
+test("a fresh and settled second factor replaces the old mailbox", async (t) => {
+  const { db, request, password, signIn, change, confirm, receive, email } =
+    await emailSetup(t);
+  let cookie = await signIn();
+  const { totpURI } = await (
+    await request("auth/two-factor/enable", cookie, { password })
+  ).json();
+  cookie = sessionCookie(
+    await request("auth/two-factor/verify-totp", cookie, {
+      code: URI.parse(totpURI).generate(),
+    }),
+  );
+  await receive("old: Two-factor authentication was turned on");
+  const next = async () =>
+    (await (await change(cookie, "new@example.test")).json()).next;
+  // An authenticator that was just turned on could belong to an intruder.
+  assert.equal(await next(), "old");
+  await receive("old: " + leave);
+  await db
+    .prepare("UPDATE two_factor SET enabled_at = enabled_at - ?1")
+    .bind(7 * 86_400_000)
+    .run();
+  await db
+    .prepare("UPDATE session SET verified_at = verified_at - 300000")
+    .run();
+  assert.equal(await next(), "old");
+  await receive("old: " + leave);
+  await db
+    .prepare("UPDATE session SET verified_at = verified_at + 300000")
+    .run();
+  assert.equal(await next(), "new");
+  const link = await receive("new: " + join, "old: " + requested);
+  assert.equal(await email(), "old@example.test");
+  assert.equal((await confirm(cookie, link)).status, 200);
+  await receive("old: " + changed);
+  assert.equal(await email(), "new@example.test");
+
+  // A link belongs to the address it was requested from.
+  await change(cookie, "third@example.test");
+  const stale = await receive("third: " + join, "new: " + requested);
+  await db.prepare("UPDATE user SET email = 'fixed@example.test'").run();
+  assert.equal((await confirm(cookie, stale)).status, 400);
+});
+
+test("an email change reveals nothing and stops when it should", async (t) => {
+  const { db, request, password, signIn, change, confirm, receive, email } =
+    await emailSetup(t);
+  const cookie = await signIn();
+  await addMember(db, "other", "taken@example.test", password);
+  const approve = async (address) => {
+    const response = await change(cookie, address);
+    assert.equal(response.status, 202);
+    const approved = await confirm(cookie, await receive("old: " + leave));
+    return [approved.status, await approved.text()];
+  };
+  // The answer is the same, but no link is sent to an address in use.
+  const taken = await approve("taken@example.test");
+  await receive();
+  assert.deepEqual(await approve("new@example.test"), taken);
+  const late = await receive("new: " + join);
+  await addMember(db, "late", "new@example.test", password);
+  assert.equal((await confirm(cookie, late)).status, 400);
+  assert.equal(await email(), "old@example.test");
+
+  await change(cookie, "third@example.test");
+  const expired = await receive("old: " + leave);
+  await db
+    .prepare(
+      "UPDATE verification SET expires_at = 1 WHERE id = 'email-change:m'",
+    )
+    .run();
+  assert.equal((await confirm(cookie, expired)).status, 400);
+
+  await change(cookie, "third@example.test");
+  const cancelled = await receive("old: " + leave);
+  const renewed = sessionCookie(
+    await request("auth/change-password", cookie, {
+      currentPassword: password,
+      newPassword: password + "1",
+    }),
+  );
+  await receive("old: Your password was changed");
+  assert.equal((await confirm(renewed, cancelled)).status, 400);
+
+  // Four requests so far. A wrong password counts as well.
+  const again = () => change(renewed, "third@example.test");
+  assert.equal((await again()).status, 403);
+  assert.equal((await again()).status, 429);
+  await db
+    .prepare(
+      "UPDATE verification SET expires_at = 1 WHERE id = 'email-attempts:m'",
+    )
+    .run();
+  assert.equal((await again()).status, 403);
+  await db.prepare("UPDATE session SET created_at = created_at - 300000").run();
+  assert.equal(
+    (await change(renewed, "third@example.test", { password: password + "1" }))
+      .status,
+    403,
+  );
+  await receive();
+});
+
+test("email changes need a configured mail service", async (t) => {
+  const mf = await setup(t, undefined, false, ({ url }) =>
+    Response.json(
+      url.endsWith("/access_token")
+        ? { access_token: "test", token_type: "bearer" }
+        : url.endsWith("/user")
+          ? { id: 7, name: "M", login: "m", email: "m@example.test" }
+          : [{ email: "m@example.test", primary: true, verified: true }],
+    ),
+  );
+  const request = client(mf);
+  const started = await request("auth/sign-in/social", "", {
+    provider: "github",
+    callbackURL: "/dashboard",
+    disableRedirect: true,
+  });
+  const state = new URL((await started.json()).url).searchParams.get("state");
+  const callback = await request(
+    "auth/callback/github?code=test&state=" + encodeURIComponent(state),
+    started.headers
+      .getSetCookie()
+      .map((s) => s.split(";")[0])
+      .join("; "),
+  );
+  const cookie = sessionCookie(callback);
+  assert.equal((await request("me", cookie)).status, 200);
+  const change = { email: "new@example.test" };
+  assert.equal((await request("me/email", cookie, change)).status, 404);
+});

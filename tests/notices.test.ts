@@ -31,6 +31,8 @@ test("every notice is translated and has no link", async () => {
     "passkey-removed",
     "linked",
     "unlinked",
+    "email-requested",
+    "email-changed",
   ];
   const texts = new Set<string>();
   for (const notice of notices)

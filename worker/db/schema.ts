@@ -98,6 +98,8 @@ export const twoFactor = sqliteTable("two_factor", {
   verified: integer("verified", { mode: "boolean" }).default(true),
   failedVerificationCount: integer("failed_verification_count").default(0),
   lockedUntil: date("locked_until"),
+  // Set by the first code. Empty counts as just turned on in worker/email-change.ts.
+  enabledAt: date("enabled_at"),
 });
 
 export const passkey = sqliteTable(

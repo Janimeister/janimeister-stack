@@ -2,8 +2,9 @@ import { verifyChallenge } from "./turnstile";
 import { admin } from "./admin";
 import { cleanup } from "./cleanup";
 import { mailLanguage } from "./mail";
+import { cancelEmailChange, emailChange } from "./email-change";
 import { noticeFor, sendNotice } from "./notices";
-import { active, administrator, flags } from "./access";
+import { active, administrator, flags, recent } from "./access";
 import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import { and, desc, eq, gt } from "drizzle-orm";
@@ -24,7 +25,7 @@ export type AppEnv = {
     identity: {
       user: Pick<
         typeof user.$inferSelect,
-        "name" | "id" | "email" | "createdAt"
+        "name" | "id" | "email" | "emailVerified" | "createdAt"
       >;
       sessionId: string;
       signedInAt: number;
@@ -182,6 +183,8 @@ app.all("/api/auth/*", async (c) => {
     identity &&
     response.ok &&
     noticeFor(path, Boolean(identity.user.twoFactorEnabled));
+  if (notice === "password")
+    await cancelEmailChange(c.env.DB, identity!.user.id);
   if (notice)
     c.executionCtx.waitUntil(
       sendNotice(c.env, identity.user, notice, mailLanguage(c.req.raw)),
@@ -196,10 +199,6 @@ async function verified(db: D1Database, id: string) {
     .where(eq(session.id, id))
     .get();
   return row?.verified;
-}
-
-function recent(created: number) {
-  return Date.now() - created < 300_000;
 }
 import { createMiddleware } from "hono/factory";
 const requireIdentity = createMiddleware<AppEnv>(async (c, next) => {
@@ -227,6 +226,7 @@ const requireIdentity = createMiddleware<AppEnv>(async (c, next) => {
 app.use("/api/me/*", requireIdentity);
 app.use("/api/admin/*", requireIdentity);
 app.route("/api/admin", admin);
+app.route("/api/me/email", emailChange);
 app.on("GET", ["/api/me", "/api/me/export"], async (c) => {
   const { user: me, sessionId } = c.get("identity");
   const db = drizzle(c.env.DB);
