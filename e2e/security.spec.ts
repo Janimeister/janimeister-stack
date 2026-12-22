@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import AxeBuilder from "@axe-core/playwright";
 import { TOTP } from "otpauth";
 
 test("enroll an authenticator and passkey, then verify both login paths", async ({
@@ -30,7 +31,10 @@ test("enroll an authenticator and passkey, then verify both login paths", async 
     page.getByRole("button", { name, exact: true });
   await button("Add passkey").click();
   await expect(button("Remove passkey")).toBeVisible();
-  await page.getByLabel("Current password").fill(password);
+  await page
+    .getByRole("form", { name: "Two-factor authentication" })
+    .getByLabel("Current password")
+    .fill(password);
   await button("Set up authenticator").click();
   const secret = await page.getByTestId("setup-key").innerText();
   const otp = new TOTP({ secret });
@@ -76,4 +80,42 @@ test("enroll an authenticator and passkey, then verify both login paths", async 
   await page.getByRole("link", { name: "Security" }).click();
   await button("Remove passkey").click();
   await expect(button("Remove passkey")).toHaveCount(0);
+});
+
+test("change a password and sign out other devices", async ({
+  page,
+  browser,
+}) => {
+  const origin = "http://localhost:5173";
+  const password = randomUUID();
+  const email = randomUUID() + "@example.test";
+  await page.request.post("/api/auth/sign-up/email", {
+    headers: { origin },
+    data: { name: "Member", email, password },
+  });
+  const other = await browser.newContext({ baseURL: origin });
+  await other.request.post("/api/auth/sign-in/email", {
+    headers: { origin },
+    data: { email, password },
+  });
+  expect((await other.request.get("/api/me")).status()).toBe(200);
+  await page.goto("/settings/security");
+  const form = page.getByRole("form", { name: "Change password" });
+  const submit = form.getByRole("button", { name: "Change password" });
+  await form.getByLabel("Current password").fill("not-the-password");
+  await form.getByLabel("New password").fill(password + "-new");
+  await submit.click();
+  await expect(form.getByRole("alert")).toBeVisible();
+  await form.getByLabel("Current password").fill(password);
+  await submit.click();
+  await expect(
+    page.getByText("Password changed", { exact: true }),
+  ).toBeVisible();
+  await expect(form.getByLabel("Current password")).toHaveValue("");
+  expect((await page.request.get("/api/me")).status()).toBe(200);
+  expect((await other.request.get("/api/me")).status()).toBe(401);
+  expect(
+    (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
+  ).toEqual([]);
+  await other.close();
 });

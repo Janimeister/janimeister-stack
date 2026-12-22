@@ -154,6 +154,12 @@ const fi = {
   "Save these single-use recovery codes somewhere safe.":
     "Tallenna kertakäyttöiset palautuskoodit turvalliseen paikkaan.",
   "Current password": "Nykyinen salasana",
+  "Change password": "Vaihda salasana",
+  "Password changed": "Salasana vaihdettu",
+  "Changing your password signs out your other devices.":
+    "Salasanan vaihtaminen kirjaa ulos muut laitteesi.",
+  "Could not change your password. Check your current password or sign in again.":
+    "Salasanan vaihto epäonnistui. Tarkista nykyinen salasana tai kirjaudu uudelleen.",
   "Confirm enrollment": "Vahvista käyttöönotto",
   "Disable authenticator": "Poista tunnistussovellus käytöstä",
   "Set up authenticator": "Ota tunnistussovellus käyttöön",
