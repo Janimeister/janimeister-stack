@@ -1,11 +1,19 @@
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { expect, test } from "vitest";
 
 test("setup creates a fresh secret and preserves local edits", () => {
-  const example = readFileSync(".dev.vars.example", "utf8");
+  const original = readFileSync(".dev.vars.example", "utf8");
+  const example =
+    "# BETTER_AUTH_SECRET=\r\n" + original.replace(/\r?\n/g, "\r\n");
   const script = resolve("scripts/setup.mjs");
 
   function setup() {
@@ -32,4 +40,29 @@ test("setup creates a fresh secret and preserves local edits", () => {
   }
 
   expect(setup() !== setup()).toBe(true);
+});
+
+test.each([
+  "# BETTER_AUTH_SECRET=",
+  "BETTER_AUTH_SECRET=sample",
+  "BETTER_AUTH_SECRET=\nBETTER_AUTH_SECRET=",
+  "BETTER_AUTH_SECRET=\n export BETTER_AUTH_SECRET=sample",
+])("setup rejects malformed example %#", (example) => {
+  const cwd = mkdtempSync(join(tmpdir(), "stack-setup-"));
+  try {
+    const file = join(cwd, ".dev.vars");
+    writeFileSync(file + ".example", example);
+    const script = resolve("scripts/setup.mjs");
+    const result = spawnSync(process.execPath, [script], { cwd });
+    expect(result.status).toBe(1);
+    expect(result.stderr.toString()).toContain("one empty BETTER_AUTH_SECRET=");
+    expect(result.stderr.toString()).not.toContain("sample");
+    expect(existsSync(file)).toBe(false);
+
+    writeFileSync(file, "keep");
+    execFileSync(process.execPath, [script], { cwd });
+    expect(readFileSync(file, "utf8") === "keep").toBe(true);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
 });
