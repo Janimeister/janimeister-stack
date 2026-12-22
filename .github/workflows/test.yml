@@ -28,5 +28,9 @@ jobs:
       - run: npm run build
       - run: npm run test:worker
       - run: npm run deploy:check
+      - run: node scripts/check-deploy.mjs production --check-build
+      - run: CLOUDFLARE_ENV=staging npm run build
+      - run: node scripts/check-deploy.mjs staging --check-build
+      - run: npm run deploy:check
       - run: npx playwright install --with-deps chromium --only-shell
       - run: npm run test:e2e

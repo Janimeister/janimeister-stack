@@ -9,4 +9,4 @@ This tracks reusable template work. Check `main` and any open foundation PR befo
 - [x] Passkey registration, authentication and removal
 - [x] Admin dashboard with server-side roles, mandatory MFA, statistics, suspension, reactivation, audit history and feature flags
 - [x] English and Finnish UI, system theme, accessible feedback and error states, reusable privacy and terms pages
-- [ ] Abuse prevention, deployment guidance for staging and production, final integration checks
+- [x] Abuse prevention, deployment guidance for staging and production, final integration checks

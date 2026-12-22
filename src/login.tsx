@@ -1,3 +1,4 @@
+import { useChallenge } from "./turnstile";
 import { t } from "./i18n";
 import { useState, type SubmitEventHandler } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -21,6 +22,10 @@ export function Login({ register }: { register: boolean }) {
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);
   const options = providers.data;
+  const challenge = useChallenge(
+    options?.turnstile,
+    register ? "signup" : "signin",
+  );
   async function social(provider: "google" | "github") {
     setBusy(true);
     try {
@@ -37,6 +42,7 @@ export function Login({ register }: { register: boolean }) {
   }
   const submit: SubmitEventHandler<HTMLFormElement> = async (event) => {
     event.preventDefault();
+    if (challenge.pending) return;
     const form = new FormData(event.currentTarget);
     const credentials = {
       email: String(form.get("email")),
@@ -50,8 +56,16 @@ export function Login({ register }: { register: boolean }) {
     setBusy(true);
     try {
       const result = register
-        ? await auth.signUp.email({ ...credentials, name: input.data!.name })
-        : await auth.signIn.email(credentials);
+        ? await auth.signUp.email(
+            { ...credentials, name: input.data!.name },
+            challenge.request,
+          )
+        : await auth.signIn.email(credentials, challenge.request);
+      if (result.error?.code === "CHALLENGE_FAILED") {
+        setError(t("Verification failed. Please try again."));
+        setBusy(false);
+        return;
+      }
       if (
         result.error?.code === "EMAIL_NOT_VERIFIED" ||
         (register && options?.email && !result.error)
@@ -80,6 +94,8 @@ export function Login({ register }: { register: boolean }) {
           : t("Check your email and password and try again."),
       );
       setBusy(false);
+    } finally {
+      if (options?.turnstile) challenge.reset();
     }
   };
   return (
@@ -219,7 +235,11 @@ export function Login({ register }: { register: boolean }) {
                       {show ? <EyeOff /> : <Eye />}
                     </button>
                   </div>
-                  <button disabled={busy} className="primary mt-1">
+                  {challenge.widget}
+                  <button
+                    disabled={busy || challenge.pending}
+                    className="primary mt-1"
+                  >
                     {busy
                       ? t("Please wait…")
                       : register

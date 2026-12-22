@@ -43,3 +43,12 @@ it("validates display names without accepting extra fields", () => {
     expect(profile.safeParse(input).success).toBe(false);
   }
 });
+
+it("rejects incomplete Turnstile configuration", () => {
+  for (const option of [
+    { TURNSTILE_SECRET_KEY: "key" },
+    { TURNSTILE_SITE_KEY: "site" },
+  ]) {
+    expect(() => loginOptions({ ...env, ...option }, origin, false)).toThrow();
+  }
+});

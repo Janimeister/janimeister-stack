@@ -1,12 +1,21 @@
 name: Deploy
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: Deployment environment
+        required: true
+        type: choice
+        default: staging
+        options:
+          - staging
+          - production
 
 permissions:
   contents: read
 
 concurrency:
-  group: production
+  group: deploy-${{ inputs.target }}
   cancel-in-progress: false
 
 jobs:
@@ -17,7 +26,9 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: production
+    environment: ${{ inputs.target }}
+    env:
+      TARGET: ${{ inputs.target }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,7 +38,14 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm ci
-      - run: npm run build
+      - name: Build selected Worker
+        run: |
+          case "$TARGET" in
+            staging) CLOUDFLARE_ENV=staging npm run build ;;
+            production) npm run build ;;
+            *) exit 1 ;;
+          esac
+      - run: npm run deploy:check
       - name: Apply migrations and deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -41,6 +59,10 @@ jobs:
           printf '%s' "$WORKER_SECRETS" > "$file"
           unset WORKER_SECRETS
           test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID" || exit 1
-          node scripts/check-deploy.mjs "$file"
-          npm run db:remote
+          node scripts/check-deploy.mjs "$TARGET" "$file"
+          if [[ "$TARGET" == staging ]]; then
+            npm run db:remote -- --env staging
+          else
+            npm run db:remote
+          fi
           npm run deploy -- --secrets-file "$file"

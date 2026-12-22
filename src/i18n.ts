@@ -167,6 +167,8 @@ const fi = {
     "Pääsyavainten päivitys ei onnistunut. Tarkista laitteen tuki tai kirjaudu uudelleen.",
   "For security, sign in again before making changes if five minutes have passed.":
     "Kirjaudu turvallisuussyistä uudelleen ennen muutoksia, jos kirjautumisesta on yli viisi minuuttia.",
+  "Verification failed. Please try again.":
+    "Vahvistus epäonnistui. Yritä uudelleen.",
   Dismiss: "Sulje",
   Privacy: "Tietosuoja",
   Terms: "Käyttöehdot",

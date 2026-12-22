@@ -22,19 +22,19 @@ Open [localhost:5173](http://localhost:5173), choose **Create account** and use 
 ## Create an application
 
 1. Choose **Use this template → Create a new repository** on GitHub and copy the default branch. Each generated repository has independent history.
-2. Rename the package in `package.json`, run `npm install --package-lock-only`, and set the Worker name and D1 database name in `wrangler.jsonc`. Keep the binding named `DB`.
-3. Customize the product name in `index.html` and `src/main.tsx`, artwork in `public/` and colors in `src/style.css`.
+2. Rename the package in `package.json`, run `npm install --package-lock-only`, and set both Worker names and both D1 database names in `wrangler.jsonc`. Keep the binding named `DB`.
+3. Customize the product name in `index.html`, `src/main.tsx`, `worker/mail.ts` and `worker/auth.ts`, artwork in `public/` and colors in `src/style.css`.
 4. Add your first product feature under `src/` and its server routes under `worker/`. Validate inputs on the server. Derive ownership from a verified session and scope each read and write to that owner. See `/api/me` and the two-account test.
 
 ## Deploy an application
 
 The template deliberately starts with a placeholder database ID and a manual release workflow. Merging a pull request does not publish an application.
 
-1. Choose a stable public HTTPS origin. Create a D1 database in Cloudflare and put its database ID in `wrangler.jsonc`. Keep local, staging and production data separate. Review the matching configuration change in your application repository.
+1. Choose separate HTTPS origins for staging and production. Create two D1 databases in Cloudflare. In `wrangler.jsonc`, enter the production database ID at the top level and the staging ID under `env.staging`. Give each Worker and each database a distinct name. Review the changes in the generated repository.
 2. For social login, register at least one [GitHub OAuth app](https://github.com/settings/developers) or [Google web client](https://console.cloud.google.com/auth/clients). Replace `https://app.example` with that origin in the table below. Use GitHub's email permission. Accounts with matching addresses from different providers are not linked automatically.
-3. Create a GitHub Actions environment named `production` and restrict deployments to the default branch. Set the environment variable `CLOUDFLARE_ACCOUNT_ID` and secret `CLOUDFLARE_API_TOKEN`. Scope the token to the target account with Worker script and D1 edit permissions. See [Cloudflare's GitHub Actions guide](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/).
-4. Store the JSON object below as the environment secret `WORKER_SECRETS`. Replace every placeholder, removing both keys for unused providers. Generate an independent random secret for each application, for example with `node -p "require('node:crypto').randomBytes(32).toString('hex')"`. Retain the secret across deployments because it also protects stored OAuth tokens.
-5. Run **Actions → Deploy → Run workflow** on the default branch. Tests run first. The deploy job checks configuration, applies remote migrations and uploads the Worker, assets and secrets together. Check `/api/health`, then sign in and out with each enabled provider on your configured origin.
+3. Create GitHub Actions environments named `staging` and `production`. Restrict both to the default branch and enable production approval where available. In each environment, configure its own credentials. Set the environment variable `CLOUDFLARE_ACCOUNT_ID` and secret `CLOUDFLARE_API_TOKEN`. Scope the token to the target account with Worker script and D1 edit permissions. See [Cloudflare's GitHub Actions guide](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/).
+4. Store the JSON object below as the environment secret `WORKER_SECRETS` in each environment. Use separate origins, secrets and OAuth apps per environment. Replace every placeholder, removing both keys for unused providers. Generate an independent random secret for each application, for example with `node -p "require('node:crypto').randomBytes(32).toString('hex')"`. Retain the secret across deployments because it also protects stored OAuth tokens.
+5. Run **Actions → Deploy → Run workflow** on the default branch. Select **staging** first. Tests run first. The deploy job checks configuration, applies remote migrations and uploads the Worker, assets and secrets together. Check `/api/health`, then sign in and out with each enabled provider on your configured origin. Exercise recovery, passkey enrollment and admin access using test accounts. After staging passes, run the workflow again for **production** from the same reviewed revision.
 
 | Provider | Callback URL                                   |
 | -------- | ---------------------------------------------- |
@@ -60,7 +60,17 @@ To enable production password accounts, include both `RESEND_API_KEY` and `EMAIL
 
 Sign-in requires verification when mail is enabled. Signing in again with valid credentials resends the verification link for unverified accounts. Recovery links for verified password accounts expire after 15 minutes. A successful reset signs out existing sessions. Keep recovery URLs out of analytics, logs and email tracking. Test deliverability and Worker CPU usage on your chosen plan before launch.
 
-See [the foundation checklist](FOUNDATION.md) for what remains.
+## Abuse controls
+
+Better Auth rate limits use D1 storage and Cloudflare's connecting IP in production. For public email forms, register a [Turnstile widget](https://developers.cloudflare.com/turnstile/get-started/) restricted to the intended hostname. Add both `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` to that environment's `WORKER_SECRETS`. The site key is public. Omit both keys to skip the widget. Removing a key also requires deleting the old secret from the Worker.
+
+Email registration, email sign-in and password reset requests then require a fresh challenge. The Worker checks [Siteverify](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/), the hostname and the form action. Verification errors block the request. Before launch, test the real widget, review edge rate limits for the API, monitor delivery volumes and update the privacy notice for the providers in use.
+
+## Release checks
+
+CI builds and dry-runs both Worker targets. The [Cloudflare Vite plugin](https://developers.cloudflare.com/workers/vite-plugin/reference/cloudflare-environments/) selects staging at build time with `CLOUDFLARE_ENV=staging`. The deploy workflow validates the generated Worker and D1 binding against the selected environment before applying migrations. A missing database ID, a shared database, an invalid origin or an incomplete credential pair stops deployment. Keep real credentials out of CI test jobs.
+
+See [the foundation checklist](FOUNDATION.md) for the template's scope.
 
 ## Development checks
 
