@@ -1,4 +1,4 @@
-import { and, eq, gt, like, ne, sql } from "drizzle-orm";
+import { and, eq, exists, gt, like, ne, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { verifyPassword } from "better-auth/crypto";
 import { Hono, type Context } from "hono";
@@ -86,49 +86,38 @@ async function allowed(env: AppEnv["Bindings"], userId: string) {
   return Number(row.count) <= 5;
 }
 
-/** Stores the step and sends its link. A user has one pending change at a time. */
-async function begin(
-  c: Context<AppEnv>,
-  userId: string,
-  change: Pick<Pending, "step" | "from" | "to">,
-) {
-  const db = drizzle(c.env.DB);
+async function newLink() {
   const token = hex(crypto.getRandomValues(new Uint8Array(32)));
   const now = new Date();
-  const row = {
-    value: JSON.stringify({
-      ...change,
-      hash: await digest(token),
-    } satisfies Pending),
-    expiresAt: new Date(now.getTime() + hour),
-    createdAt: now,
-    updatedAt: now,
-  };
-  const id = pendingId(userId);
-  await db
-    .insert(verification)
-    .values({ id, identifier: id, ...row })
-    .onConflictDoUpdate({ target: verification.id, set: row });
+  const expiresAt = new Date(now.getTime() + hour);
+  return { token, hash: await digest(token), now, expiresAt };
+}
+
+/** Sends the link in the background, so the response time does not reveal used addresses. */
+function deliverLink(
+  c: Context<AppEnv>,
+  to: string,
+  step: Pending["step"],
+  token: string,
+) {
   const language = mailLanguage(c.req.raw);
   const send = async () => {
     try {
-      if (change.step === "new") {
+      if (step === "new") {
         // Say nothing about addresses that already have an account.
-        const taken = await db
+        const taken = await drizzle(c.env.DB)
           .select({ id: user.id })
           .from(user)
-          .where(eq(user.email, change.to))
+          .where(eq(user.email, to))
           .get();
         if (taken) return;
       }
-      const to = change.step === "old" ? change.from : change.to;
-      const kind = change.step === "old" ? "leave" : "join";
+      const kind = step === "old" ? "leave" : "join";
       await sendMail(c.env, to, token, kind, language);
     } catch {
       console.error({ event: "mail.change_failed" });
     }
   };
-  // In the background, so the response time does not reveal used addresses.
   c.executionCtx.waitUntil(send());
 }
 
@@ -173,7 +162,22 @@ emailChange.post("/", async (c) => {
     .where(eq(session.id, sessionId))
     .get();
   const step = factor && skipsOldAddress(factor, Date.now()) ? "new" : "old";
-  await begin(c, me.id, { step, from: me.email, to: input.data.email });
+  const { token, hash, now, expiresAt } = await newLink();
+  const to = input.data.email;
+  const pending: Pending = { step, from: me.email, to, hash };
+  const id = pendingId(me.id);
+  const row = {
+    value: JSON.stringify(pending),
+    expiresAt,
+    createdAt: now,
+    updatedAt: now,
+  };
+  // A user has one pending change, so a new request replaces the earlier one.
+  await db
+    .insert(verification)
+    .values({ id, identifier: id, ...row })
+    .onConflictDoUpdate({ target: verification.id, set: row });
+  deliverLink(c, step === "old" ? me.email : to, step, token);
   if (step === "new")
     c.executionCtx.waitUntil(
       sendNotice(c.env, me, "email-requested", mailLanguage(c.req.raw)),
@@ -189,31 +193,45 @@ emailChange.post("/confirm", async (c) => {
   );
   if (!input.success) return invalid();
   const db = drizzle(c.env.DB);
-  // Checked and removed in one statement, so a link works only once.
-  const row = await db
-    .delete(verification)
-    .where(
-      and(
-        eq(verification.id, pendingId(me.id)),
-        gt(verification.expiresAt, new Date()),
-        eq(field("hash"), await digest(input.data.token)),
-        eq(field("from"), me.email),
+  const hash = await digest(input.data.token);
+  // Every write below checks this again, so a cancelled or replaced change
+  // cannot continue, even when that happens while this request is running.
+  const matches = (step: Pending["step"]) =>
+    and(
+      eq(verification.id, pendingId(me.id)),
+      gt(verification.expiresAt, new Date()),
+      eq(field("hash"), hash),
+      eq(field("step"), step),
+      eq(
+        field("from"),
+        db.select({ email: user.email }).from(user).where(eq(user.id, me.id)),
       ),
-    )
-    .returning({ value: verification.value })
+    );
+
+  const link = await newLink();
+  const advanced = await db
+    .update(verification)
+    .set({
+      value: sql`json_set(${verification.value}, '$.step', 'new', '$.hash', ${link.hash})`,
+      expiresAt: link.expiresAt,
+      updatedAt: link.now,
+    })
+    .where(matches("old"))
+    .returning({ to: sql<string>`json_extract(${verification.value}, '$.to')` })
     .get();
-  if (!row) return invalid();
-  const change = JSON.parse(row.value) as Pending;
-  if (change.step === "old") {
-    await begin(c, me.id, { step: "new", from: change.from, to: change.to });
+  if (advanced) {
+    deliverLink(c, advanced.to, "new", link.token);
     return c.json({ next: "new" } satisfies EmailChangeResult, 202);
   }
+
+  const pending = db
+    .select({ to: sql<string>`json_extract(${verification.value}, '$.to')` })
+    .from(verification)
+    .where(matches("new"));
   try {
-    await db.batch([
-      db
-        .update(user)
-        .set({ email: change.to, emailVerified: true, updatedAt: new Date() })
-        .where(eq(user.id, me.id)),
+    // A batch is one transaction. The address changes after the other writes,
+    // because the check above compares it.
+    const [, , changed] = await db.batch([
       // Reset links sent to the old address must not outlive the change.
       db
         .delete(verification)
@@ -221,12 +239,38 @@ emailChange.post("/confirm", async (c) => {
           and(
             eq(verification.value, me.id),
             like(verification.identifier, "reset-password:%"),
+            exists(pending),
           ),
         ),
       db
         .delete(session)
-        .where(and(eq(session.userId, me.id), ne(session.id, sessionId))),
+        .where(
+          and(
+            eq(session.userId, me.id),
+            ne(session.id, sessionId),
+            exists(pending),
+          ),
+        ),
+      db
+        .update(user)
+        .set({
+          email: sql`(${pending})`,
+          emailVerified: true,
+          updatedAt: new Date(),
+        })
+        .where(and(eq(user.id, me.id), exists(pending)))
+        .returning({ id: user.id }),
+      db
+        .delete(verification)
+        .where(
+          and(
+            eq(verification.id, pendingId(me.id)),
+            eq(field("hash"), hash),
+            eq(field("step"), "new"),
+          ),
+        ),
     ]);
+    if (!changed.length) return invalid();
   } catch (error) {
     // Someone registered the address after the link was sent.
     if (

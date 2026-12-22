@@ -12,7 +12,7 @@ Recovery links and security messages go to the account's email address. Whoever 
 - The old mailbox is skipped only when the session completed a second factor in the last five minutes and the authenticator has been on for at least seven days. The old address then gets a message when the change is requested. Without the waiting time, someone with a stolen session could turn on their own authenticator and skip the old mailbox at once.
 - Starting a change needs a session under five minutes old and the current password, if the account has one. A user gets five attempts an hour.
 - Links lead to a page with a button, so mail scanners that open links cannot confirm anything. Confirming needs a session of the same user.
-- A link works once, for one hour. A new request, a changed password or a reset password cancels the earlier one.
+- A link works once, for one hour. A new request, a changed password or a reset password cancels the earlier one. That also holds while a confirmation is running, because each step checks and changes the stored request in one statement or transaction.
 - A completed change removes unused password reset links, signs out other sessions and sends a message to the old address.
 - The answer is the same for addresses that already have an account, and no link is sent to them.
 
