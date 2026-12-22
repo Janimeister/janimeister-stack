@@ -11,6 +11,10 @@
   "env": {
     "staging": {
       "name": "janimeister-stack-staging",
+      "observability": {
+        "enabled": true,
+        "logs": { "enabled": true, "invocation_logs": false },
+      },
       "d1_databases": [
         {
           "binding": "DB",
@@ -20,6 +24,10 @@
         },
       ],
     },
+  },
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": false },
   },
   "d1_databases": [
     {

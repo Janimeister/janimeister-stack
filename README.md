@@ -66,6 +66,14 @@ Better Auth rate limits use D1 storage and Cloudflare's connecting IP in product
 
 Email registration, email sign-in and password reset requests then require a fresh challenge. The Worker checks [Siteverify](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/), the hostname and the form action. Verification errors block the request. Before launch, test the real widget, review edge rate limits for the API, monitor delivery volumes and update the privacy notice for the providers in use.
 
+## Worker error logs
+
+Production and staging enable Workers Logs with automatic invocation logs off. For an unexpected Hono 500, use the response’s `X-Request-Id` to find the matching `worker.request_failed` event by `requestId`. Better Auth emits `auth.error` with its own independent ID. Its logger drops messages, arguments and lower levels. Handled responses may have no event.
+
+These two events contain only the event name and a generated UUID. [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) can attach platform metadata and collect other console output or uncaught exceptions. Restrict log access and review retention and third-party logging before release. Never add request data or raw errors to console output.
+
+Run `npm test -- tests/worker-errors.test.ts` for synthetic failures. The release checks below verify logging in both source and built configurations for each target.
+
 ## Release checks
 
 CI builds and dry-runs both Worker targets. The [Cloudflare Vite plugin](https://developers.cloudflare.com/workers/vite-plugin/reference/cloudflare-environments/) selects staging at build time with `CLOUDFLARE_ENV=staging`. The deploy workflow validates the generated Worker and D1 binding against the selected environment before applying migrations. A missing database ID, a shared database, an invalid origin or an incomplete credential pair stops deployment. Keep real credentials out of CI test jobs.

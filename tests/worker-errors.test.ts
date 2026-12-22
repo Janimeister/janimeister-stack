@@ -1,4 +1,5 @@
 import { expect, test, vi } from "vitest";
+import { createAuth, loginOptions } from "../worker/auth";
 import app from "../worker/index";
 
 app.post("/failure/:id", async (c) => {
@@ -30,6 +31,31 @@ test("unexpected failures log only a fresh ID and fixed event", async () => {
       log.mockClear();
     }
     expect(ids.size).toBe(2);
+  } finally {
+    log.mockRestore();
+  }
+});
+
+test("Better Auth drops messages and exception arguments", async () => {
+  const origin = "https://starter.example";
+  const env = {
+    BETTER_AUTH_URL: origin,
+    BETTER_AUTH_SECRET: crypto.randomUUID(),
+    DB: {} as D1Database,
+  };
+  const auth = createAuth(env, loginOptions(env, origin, false));
+  const { logger } = await auth.$context;
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    logger.error("Invalid callbackURL: /?token=secret", new Error("private"));
+    expect(log.mock.calls).toStrictEqual([
+      [
+        {
+          event: "auth.error",
+          requestId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        },
+      ],
+    ]);
   } finally {
     log.mockRestore();
   }

@@ -55,6 +55,14 @@ export function createAuth(
   waitUntil?: (task: Promise<unknown>) => void,
 ) {
   return betterAuth({
+    logger: {
+      level: "error",
+      log(level) {
+        // Messages and extra arguments can contain callback URLs or credentials.
+        if (level === "error")
+          console.error({ event: "auth.error", requestId: crypto.randomUUID() });
+      },
+    },
     user: { deleteUser: { enabled: true } },
     session: { freshAge: 300 },
     databaseHooks: {

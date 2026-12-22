@@ -34,6 +34,15 @@ if (
   throw new Error(
     "Configure distinct Workers and D1 databases for staging and production.",
   );
+for (const worker of [selected, config]) {
+  const logging = worker.observability;
+  if (
+    !logging?.enabled ||
+    !logging.logs?.enabled ||
+    logging.logs.invocation_logs !== false
+  )
+    throw new Error("Enable Worker logs with invocation logs disabled.");
+}
 if (file === "--check-build") process.exit(0);
 if (
   id === placeholder ||
