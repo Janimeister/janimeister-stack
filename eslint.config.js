@@ -5,6 +5,7 @@ export default [
     ignores: [
       "dist/**",
       ".wrangler/**",
+      ".cloudflare/**",
       "playwright-report/**",
       "test-results/**",
     ],
