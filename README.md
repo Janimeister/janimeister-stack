@@ -69,7 +69,7 @@ Sign-in requires verification when mail is enabled. Signing in again with valid 
 
 When mail is enabled, users can change their address under **Account**. Both the old and the new mailbox confirm it, unless the user has just completed a second factor that has been on for at least seven days. Test both paths with real mailboxes before launch. See [the decision record](docs/decisions/0004-email-changes.md).
 
-Users with a verified address also get a message when their password, authenticator, passkeys, linked sign-in methods or email address change. It is sent after the change and never blocks it. A failed delivery logs `mail.notice_failed` without details and is not retried. Edit the text in `worker/notices.ts`. See [the decision record](docs/decisions/0003-security-emails.md).
+Users with a verified address also get a message when their password, authenticator, recovery codes, passkeys, linked sign-in methods or email address change. It is sent after the change and never blocks it. A failed delivery logs `mail.notice_failed` without details and is not retried. Edit the text in `worker/notices.ts`. See [the decision record](docs/decisions/0003-security-emails.md).
 
 Test deliverability and Worker CPU usage on your chosen plan before launch.
 

@@ -746,6 +746,13 @@ test("security changes email the owner once and only when they succeed", async (
     });
   cookie = sessionCookie(await ok(await verify(finnish)));
   await received("Kaksivaiheinen tunnistautuminen otettiin käyttöön");
+  const replace = "auth/two-factor/generate-backup-codes";
+  assert.equal(
+    (await request(replace, cookie, { password: "wrong" })).status,
+    400,
+  );
+  await ok(await finnish(replace, cookie, { password }));
+  await received("Palautuskoodisi uusittiin");
   await verify(request);
   cookie = sessionCookie(
     await ok(await finnish("auth/two-factor/disable", cookie, { password })),

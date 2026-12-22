@@ -26,6 +26,7 @@ test("every notice is translated and has no link", async () => {
     "password",
     "authenticator-on",
     "authenticator-off",
+    "recovery-codes",
     "passkey-added",
     "passkey-removed",
     "linked",
