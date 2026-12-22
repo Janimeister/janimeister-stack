@@ -16,7 +16,7 @@ const configFile = resolve(".wrangler/deploy", configPath);
 const config = JSON.parse(readFileSync(configFile, "utf8"));
 const origin = "https://starter.example";
 
-async function setup(t, mailbox, turnstile = false) {
+async function setup(t, mailbox, turnstile = false, outbound) {
   const mf = new Miniflare(
     convertV4MiniflareOptions({
       modules: [
@@ -52,11 +52,14 @@ async function setup(t, mailbox, turnstile = false) {
             }),
           );
         }
+        const simulated = outbound?.(request);
+        if (simulated) return simulated;
         assert.equal(request.url, "https://api.resend.com/emails");
         assert.ok(mailbox);
-        const { subject, text } = await request.json();
-        const link = new URL(text.split("\n")[2]);
-        mailbox.push(Object.assign(link, { subject }));
+        const { subject, text, to } = await request.json();
+        // Security notices have no link.
+        const link = URL.parse(text.split("\n")[2]) ?? {};
+        mailbox.push(Object.assign(link, { subject, text, to }));
         return new Response("{}");
       },
       bindings: {
@@ -166,8 +169,8 @@ test("email verification, one-use recovery and session revocation", async (t) =>
     for (let i = 0; i < 100 && !mail.length; i++)
       await new Promise((r) => setTimeout(r, 20));
     const link = mail.shift();
-    assert.equal(link?.origin, origin);
-    assert.equal(link.pathname, pathname);
+    assert.equal(link?.origin, pathname && origin);
+    assert.equal(link?.pathname, pathname);
     assert.equal(link.subject, subject);
     return link;
   };
@@ -204,7 +207,8 @@ test("email verification, one-use recovery and session revocation", async (t) =>
     token: link.searchParams.get("token"),
     newPassword: password + "1",
   };
-  assert.equal((await post("reset-password", reset)).status, 200);
+  assert.equal((await post("reset-password", reset, "fi")).status, 200);
+  await receive(undefined, "Salasanasi vaihdettiin");
   assert.equal((await me()).status, 401);
   assert.equal((await post("reset-password", reset)).status, 400);
   assert.equal(
@@ -212,6 +216,7 @@ test("email verification, one-use recovery and session revocation", async (t) =>
       .status,
     200,
   );
+  assert.equal(mail.length, 0);
 });
 
 test("admin operations require an assigned ID and MFA, enforce suspension and log changes", async (t) => {
@@ -448,7 +453,7 @@ test("the scheduled handler removes only expired rows", async (t) => {
   assert.equal((await ids("admin_audit")).length, 1);
 });
 
-function client(mf) {
+function client(mf, headers = {}) {
   let address = 0;
   // Use a new address each time unless the test is about rate limiting.
   return (
@@ -465,7 +470,9 @@ function client(mf) {
         cookie: cookie ?? "",
         "content-type": "application/json",
         "cf-connecting-ip": ip,
+        ...headers,
       },
+      redirect: "manual",
       body: JSON.stringify(data),
     });
 }
@@ -667,4 +674,149 @@ test("recovery codes can be replaced after a full check, also by administrators"
       .status;
   assert.equal(await recover(enrollment.backupCodes[0]), 401);
   assert.equal(await recover(backupCodes[0]), 200);
+});
+
+test("security changes email the owner once and only when they succeed", async (t) => {
+  const mail = [];
+  let mailDown = false;
+  let github = { id: 7, email: "member@example.test" };
+  const mf = await setup(t, mail, false, (request) => {
+    const { origin: host, pathname } = new URL(request.url);
+    if (mailDown && host === "https://api.resend.com")
+      return new Response("private details", { status: 503 });
+    if (host === "https://github.com")
+      return Response.json({ access_token: "test", token_type: "bearer" });
+    if (host !== "https://api.github.com") return;
+    return Response.json(
+      pathname === "/user"
+        ? { ...github, login: "member", name: "M" }
+        : [{ email: github.email, primary: true, verified: true }],
+    );
+  });
+  const db = await mf.getD1Database("DB");
+  const request = client(mf);
+  const finnish = client(mf, { "x-language": "fi" });
+  const email = "member@example.test";
+  let password = randomBytes(16).toString("hex");
+  await addMember(db, "m", email, password);
+  const received = async (...subjects) => {
+    for (let i = 0; i < 100 && mail.length < subjects.length; i++)
+      await new Promise((r) => setTimeout(r, 20));
+    assert.deepEqual(
+      mail.map((m) => m.subject),
+      subjects,
+    );
+    for (const { text, to } of mail.splice(0)) {
+      assert.deepEqual(to, [email]);
+      assert.doesNotMatch(text, /https?:|198\.51/);
+    }
+  };
+  const ok = async (response) => {
+    assert.equal(response.status, 200);
+    return response;
+  };
+  let cookie = sessionCookie(
+    await ok(await request("auth/sign-in/email", "", { email, password })),
+  );
+  const change = (send, currentPassword) =>
+    send("auth/change-password", cookie, {
+      currentPassword,
+      newPassword: password + "1",
+    });
+
+  // Failed requests come first, so an unwanted email would show up below.
+  assert.equal((await change(request, "wrong")).status, 400);
+  const absent = { id: "missing" };
+  assert.equal(
+    (await request("auth/passkey/delete-passkey", cookie, absent)).status,
+    404,
+  );
+  cookie = sessionCookie(await ok(await change(request, password)));
+  password += "1";
+  await received("Your password was changed");
+
+  // Turning it off when it is already off changes nothing.
+  await request("auth/two-factor/disable", cookie, { password });
+  cookie = sessionCookie(
+    await ok(await request("auth/sign-in/email", "", { email, password })),
+  );
+  const { totpURI } = await (
+    await ok(await request("auth/two-factor/enable", cookie, { password }))
+  ).json();
+  const verify = (send) =>
+    send("auth/two-factor/verify-totp", cookie, {
+      code: URI.parse(totpURI).generate(),
+    });
+  cookie = sessionCookie(await ok(await verify(finnish)));
+  await received("Kaksivaiheinen tunnistautuminen otettiin käyttöön");
+  await verify(request);
+  cookie = sessionCookie(
+    await ok(await finnish("auth/two-factor/disable", cookie, { password })),
+  );
+  await received("Kaksivaiheinen tunnistautuminen poistettiin käytöstä");
+
+  await db
+    .prepare(
+      "INSERT INTO passkey(id,user_id,public_key,credential_id,counter,device_type,backed_up) VALUES ('p','m','k','c',0,'x',0)",
+    )
+    .run();
+  await ok(await request("auth/passkey/delete-passkey", cookie, { id: "p" }));
+  await received("A passkey was removed from your account");
+
+  const authorize = async (path, session) => {
+    const started = await ok(
+      await finnish("auth/" + path, session, {
+        provider: "github",
+        callbackURL: "/settings/account",
+        disableRedirect: true,
+      }),
+    );
+    const state = new URL((await started.json()).url).searchParams.get("state");
+    // Leave out the session, as if the user had signed out in between.
+    const cookies = started.headers
+      .getSetCookie()
+      .map((s) => s.split(";")[0])
+      .join("; ");
+    const callback = await request(
+      "auth/callback/github?code=test&state=" + encodeURIComponent(state),
+      cookies,
+    );
+    assert.equal(callback.status, 302);
+    assert.doesNotMatch(callback.headers.get("location"), /error/);
+  };
+  await authorize("link-social", cookie);
+  await received("Tiliisi liitettiin kirjautumistapa");
+  // Linking again and signing in with it are not changes.
+  await authorize("link-social", cookie);
+  await authorize("sign-in/social", "");
+  const { id } = await db
+    .prepare("SELECT id FROM account WHERE provider_id = 'github'")
+    .first();
+  await ok(
+    await request("auth/unlink-account", cookie, {
+      providerId: "github",
+      accountId: id,
+    }),
+  );
+  await received("A sign-in method was removed from your account");
+  // A new account is not a linked one.
+  github = { id: 8, email: "new@example.test" };
+  await authorize("sign-in/social", "");
+  assert.equal(
+    await db
+      .prepare("SELECT count(*) AS n FROM account WHERE provider_id = 'github'")
+      .first("n"),
+    1,
+  );
+
+  // The change stands when the mail service fails or the address is unverified.
+  mailDown = true;
+  cookie = sessionCookie(await ok(await change(request, password)));
+  password += "1";
+  await new Promise((r) => setTimeout(r, 200));
+  mailDown = false;
+  await db.prepare("UPDATE user SET email_verified = 0").run();
+  await ok(await change(request, password));
+  await new Promise((r) => setTimeout(r, 200));
+  await received();
 });

@@ -1,8 +1,13 @@
 import { active, flags } from "./access";
-import { mailLanguage, sendMail } from "./mail";
+import { mailLanguage, sendMail, type Language } from "./mail";
+import { sendNotice } from "./notices";
 import { and, eq } from "drizzle-orm";
 import { twoFactor } from "better-auth/plugins/two-factor";
-import { createAuthMiddleware } from "better-auth/api";
+import {
+  addOAuthServerContext,
+  createAuthMiddleware,
+  getOAuthState,
+} from "better-auth/api";
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
@@ -55,6 +60,10 @@ export function createAuth(
   options: LoginOptions,
   waitUntil?: (task: Promise<unknown>) => void,
 ) {
+  const background = async (task: Promise<unknown>) => {
+    if (waitUntil) waitUntil(task);
+    else await task;
+  };
   return betterAuth({
     logger: {
       level: "error",
@@ -72,6 +81,27 @@ export function createAuth(
         create: {
           before: async () => {
             if (!(await flags(env.DB)).registration) return false;
+          },
+        },
+      },
+      account: {
+        create: {
+          after: async ({ userId }) => {
+            // Only set when a signed-in user links another sign-in method.
+            const state = await getOAuthState();
+            if (!state?.link) return;
+            const owner = await drizzle(env.DB)
+              .select({
+                email: schema.user.email,
+                emailVerified: schema.user.emailVerified,
+              })
+              .from(schema.user)
+              .where(eq(schema.user.id, userId))
+              .get();
+            const language: Language =
+              state.serverContext?.language === "fi" ? "fi" : "en";
+            if (owner)
+              await background(sendNotice(env, owner, "linked", language));
           },
         },
       },
@@ -98,6 +128,9 @@ export function createAuth(
     ],
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        // The provider's redirect back does not include the language.
+        if (ctx.path === "/link-social")
+          await addOAuthServerContext({ language: mailLanguage(ctx.request) });
         // Always sign out other devices, whatever the client asks for.
         if (ctx.path === "/change-password")
           return {
@@ -138,6 +171,8 @@ export function createAuth(
       requireEmailVerification: options.email,
       revokeSessionsOnPasswordReset: true,
       resetPasswordTokenExpiresIn: 900,
+      onPasswordReset: ({ user }, request) =>
+        background(sendNotice(env, user, "password", mailLanguage(request))),
       async sendResetPassword({ user, token }, request) {
         // Read before awaiting, while the request is still active.
         const language = mailLanguage(request);
