@@ -1,5 +1,6 @@
 import { verifyChallenge } from "./turnstile";
 import { admin } from "./admin";
+import { cleanup } from "./cleanup";
 import { active, administrator, flags } from "./access";
 import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
@@ -295,4 +296,8 @@ app.onError((_error, c) => {
   c.header("X-Request-Id", requestId);
   return c.json({ error: "Request failed" }, 500);
 });
-export default app;
+
+export default Object.assign(app, {
+  scheduled: (_event: ScheduledController, env: Bindings) =>
+    cleanup(env, new Date()),
+});

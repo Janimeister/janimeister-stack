@@ -120,7 +120,15 @@ There is no first-user promotion. To designate an administrator, first create a 
 
 The Worker checks role membership, active status, MFA enrollment and second-factor completion for the session on every admin request. Administrators cannot suspend another administrator or disable their own MFA while assigned. **Administration** shows counts, paginated accounts and the latest 50 audit records. Suspension signs out all devices. Reactivation allows a new sign-in. Disabling registration prevents new accounts through both email and OAuth. The preview switch changes a banner for signed-in users.
 
-Admin changes and audit records are committed together. Audit rows contain account IDs, action, target and time and survive account deletion. Decide on a retention period and add cleanup appropriate to your deployment.
+Admin changes and audit records are committed together. Audit rows contain account IDs, action, target and time and survive account deletion. See [Data cleanup](#data-cleanup) to limit how long they are kept.
+
+## Data cleanup
+
+A scheduled handler runs every day at 03:23 UTC in both production and staging. It deletes expired sessions and expired verification records, which can hold IP addresses, browser details and sign-in data. Change the time under `triggers` in `wrangler.jsonc`.
+
+Audit history is kept forever by default. To delete older records, add `AUDIT_RETENTION_DAYS` to `WORKER_SECRETS` as a string with a positive whole number of days, for example `"365"`. An invalid value stops the deployment. If one reaches the Worker another way, all history is kept and `cleanup.invalid_retention` is logged. To keep everything again, also delete the setting from the Worker in Cloudflare. Deleted records can only be recovered from a database backup.
+
+A failed run logs `cleanup.failed` without details and is retried the next day. See [the decision record](docs/decisions/0001-scheduled-cleanup.md).
 
 ## Language and appearance
 

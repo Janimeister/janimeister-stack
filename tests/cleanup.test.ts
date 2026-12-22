@@ -1,0 +1,96 @@
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { cleanup, retentionDays } from "../worker/cleanup";
+import { migratedD1 } from "./d1";
+
+const now = new Date("2026-12-22T03:23:00.000Z");
+const at = now.getTime();
+const day = 86_400_000;
+let DB: D1Database;
+let dispose: () => Promise<void>;
+
+beforeEach(async () => {
+  ({ DB, dispose } = await migratedD1());
+  await DB.prepare(
+    "INSERT INTO user(id,email,name,created_at,updated_at) VALUES ('u','u@example.test','U',0,0)",
+  ).run();
+});
+afterEach(async () => {
+  vi.restoreAllMocks();
+  await dispose();
+});
+
+const addExpiring = (id: string, expires: number) =>
+  DB.batch([
+    DB.prepare(
+      "INSERT INTO session(id,user_id,token,expires_at,created_at,updated_at) VALUES (?1,'u',?1,?2,0,0)",
+    ).bind(id, expires),
+    DB.prepare(
+      "INSERT INTO verification(id,identifier,value,expires_at,created_at,updated_at) VALUES (?1,?1,'v',?2,0,0)",
+    ).bind(id, expires),
+  ]);
+const addAudit = (target: string, created: number) =>
+  DB.prepare(
+    "INSERT INTO admin_audit(actor,action,target,created_at) VALUES ('a','suspended',?,?)",
+  )
+    .bind(target, created)
+    .run();
+const list = async (table: string, column = "id") =>
+  (
+    await DB.prepare(`SELECT ${column} AS v FROM ${table} ORDER BY v`).all<{
+      v: string;
+    }>()
+  ).results.map((r) => r.v);
+
+test("removes sessions and verification records only after they expire", async () => {
+  await addExpiring("before", at - 1);
+  await addExpiring("exact", at);
+  await addExpiring("later", at + 1);
+  await cleanup({ DB }, now);
+  expect(await list("session")).toEqual(["exact", "later"]);
+  expect(await list("verification")).toEqual(["exact", "later"]);
+  expect(await list("user")).toEqual(["u"]);
+});
+
+test("removes audit records older than the retention period", async () => {
+  await addAudit("a-older", at - 30 * day - 1);
+  await addAudit("b-exact", at - 30 * day);
+  await addAudit("c-newer", at - 30 * day + 1);
+  await cleanup({ DB, AUDIT_RETENTION_DAYS: "30" }, now);
+  expect(await list("admin_audit", "target")).toEqual(["b-exact", "c-newer"]);
+});
+
+test("keeps all audit records unless retention is valid", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  await addAudit("ancient", 0);
+  for (const value of [undefined, ""])
+    await cleanup({ DB, AUDIT_RETENTION_DAYS: value }, now);
+  expect(log).not.toHaveBeenCalled();
+  const invalid = [
+    "0",
+    "-1",
+    "1.5",
+    "1e3",
+    " 30",
+    "30 days",
+    "030",
+    "abc",
+    "100000",
+  ];
+  for (const value of invalid) {
+    expect(retentionDays(value)).toBeNull();
+    await cleanup({ DB, AUDIT_RETENTION_DAYS: value }, now);
+  }
+  expect(log.mock.calls).toEqual(
+    invalid.map(() => [{ event: "cleanup.invalid_retention" }]),
+  );
+  expect(await list("admin_audit", "target")).toEqual(["ancient"]);
+});
+
+test("a failed deletion does not stop the others or log details", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  await addExpiring("before", at - 1);
+  await DB.prepare("DROP TABLE session").run();
+  await expect(cleanup({ DB }, now)).rejects.toThrow(/^Cleanup failed$/);
+  expect(await list("verification")).toEqual([]);
+  expect(log.mock.calls).toEqual([[{ event: "cleanup.failed" }]]);
+});

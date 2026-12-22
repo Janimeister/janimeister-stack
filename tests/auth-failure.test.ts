@@ -1,27 +1,12 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 import { expect, test, vi } from "vitest";
 import app from "../worker/index";
+import { migratedD1 } from "./d1";
 
 test("a database failure inside Better Auth logs no query parameters", async () => {
   const origin = "https://starter.example";
-  const mf = new Miniflare(
-    convertV4MiniflareOptions({
-      modules: true,
-      script: "export default { fetch: () => new Response() }",
-      d1Databases: ["DB"],
-    }),
-  );
+  const { DB, dispose } = await migratedD1();
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
-    const DB = await mf.getD1Database("DB");
-    for (const name of readdirSync("migrations")
-      .filter((n) => n.endsWith(".sql"))
-      .sort())
-      for (const sql of readFileSync("migrations/" + name, "utf8").split(
-        "--> statement-breakpoint",
-      ))
-        if (sql.trim()) await DB.prepare(sql.trim()).run();
     const signIn = () =>
       app.request(
         origin + "/api/auth/sign-in/email",
@@ -65,6 +50,6 @@ test("a database failure inside Better Auth logs no query parameters", async () 
     ]);
   } finally {
     log.mockRestore();
-    await mf.dispose();
+    await dispose();
   }
 });

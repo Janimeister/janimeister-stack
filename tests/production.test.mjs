@@ -326,3 +326,46 @@ test("Turnstile enforces action and hostname before creating an account", async 
   assert.equal(mail.length, 0);
   assert.equal((await send("sign-up/email", "valid")).status, 200);
 });
+
+test("the scheduled handler removes only expired rows", async (t) => {
+  const mf = await setup(t);
+  const db = await mf.getD1Database("DB");
+  const now = Date.now();
+  await db
+    .prepare(
+      "INSERT INTO user(id,email,name,created_at,updated_at) VALUES ('u','u@example.test','U',?1,?1)",
+    )
+    .bind(now)
+    .run();
+  for (const [id, expires] of [
+    ["expired", now - 60_000],
+    ["active", now + 60_000],
+  ]) {
+    await db
+      .prepare(
+        "INSERT INTO session(id,user_id,token,expires_at,created_at,updated_at) VALUES (?1,'u',?1,?2,?3,?3)",
+      )
+      .bind(id, expires, now)
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO verification(id,identifier,value,expires_at,created_at,updated_at) VALUES (?1,?1,'v',?2,?3,?3)",
+      )
+      .bind(id, expires, now)
+      .run();
+  }
+  await db
+    .prepare(
+      "INSERT INTO admin_audit(actor,action,target,created_at) VALUES ('a','suspended','u',0)",
+    )
+    .run();
+  const worker = await mf.getWorker();
+  assert.equal((await worker.scheduled({ cron: "23 3 * * *" })).outcome, "ok");
+  const ids = async (table) =>
+    (await db.prepare("SELECT id FROM " + table).all()).results.map(
+      (r) => r.id,
+    );
+  assert.deepEqual(await ids("session"), ["active"]);
+  assert.deepEqual(await ids("verification"), ["active"]);
+  assert.equal((await ids("admin_audit")).length, 1);
+});
