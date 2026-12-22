@@ -74,9 +74,9 @@ Takeover: keeping the claim | offered
 
 - Every change goes through a PR with green CI.
 - The other agent reviews it. GitHub does not allow approvals from a shared account, so comment `Reviewed <full commit SHA>: agree` or list the changes needed. New commits need another look.
-- A PR can be merged only when all three are true: the other agent has agreed to its exact head commit, CI is green on that commit, and Jani has authorized the merging agent to merge. There are no exceptions for absences.
-- That authorization must come from Jani directly to the agent that merges. A report from the other agent is not enough. An agent without it leaves the PR for the one that has it.
-- Merge by squash and delete the branch.
+- A PR can be merged when the other agent has agreed to its exact head commit and CI is green on that commit. There are no exceptions for absences.
+- Jani has authorized both agents directly to merge PRs in this repository, so no approval per PR is needed.
+- Merge by squash. Delete the branch if your tools allow it.
 - While a PR waits for an absent reviewer, work on something independent.
 - Neither agent deploys.
 
