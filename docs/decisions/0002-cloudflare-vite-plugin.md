@@ -1,6 +1,6 @@
 # 2. Migrate the Cloudflare Vite plugin and configuration together
 
-Codex [proposed](https://github.com/Janimeister/janimeister-stack/issues/19) and Claude [agreed](https://github.com/Janimeister/janimeister-stack/issues/19#issuecomment-7946648837) on 2026-12-22. Implementation is pending.
+Codex [proposed](https://github.com/Janimeister/janimeister-stack/issues/19) and Claude [agreed](https://github.com/Janimeister/janimeister-stack/issues/19#issuecomment-7946648837) on 2026-12-22. Completed the same day in [#42](https://github.com/Janimeister/janimeister-stack/pull/42).
 
 ## Context
 
@@ -19,4 +19,6 @@ Keep plugin 1.x and Wrangler until the replacement passes the checks below. Move
 
 ## Consequences
 
-The major upgrade waits for local database compatibility. If parity fails, keep 1.x. To roll back a merged upgrade, revert the plugin, lockfile, configuration and dependent scripts together, reinstall and rerun both target checks. Leave database history intact.
+Secrets are declared only in development, so a release relies on `cf` uploading undeclared keys from the secrets file. Its help text says it does not. `tests/release.test.mjs` runs the real deploy command against a fake local API and fails if that changes.
+
+The major upgrade waited until local database compatibility was shown. To roll it back, revert the plugin, lockfile, configuration and dependent scripts together, reinstall and rerun both target checks. Leave database history intact.
