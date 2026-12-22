@@ -129,6 +129,8 @@ const fi = {
   Email: "Sähköposti",
   Disconnect: "Katkaise yhteys",
   Connect: "Yhdistä",
+  "The account was not connected. Check that it uses the same verified email address as this one and is not connected to another user.":
+    "Tiliä ei yhdistetty. Tarkista, että sillä on sama vahvistettu sähköpostiosoite kuin tällä tilillä ja ettei sitä ole yhdistetty toiseen käyttäjään.",
   "Sign in again and check that both accounts use the same verified email address.":
     "Kirjaudu uudelleen ja tarkista, että tileillä on sama vahvistettu sähköpostiosoite.",
   "Your data": "Omat tiedot",
