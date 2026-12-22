@@ -61,8 +61,9 @@ async function setup(t, mailbox, turnstile = false, outbound) {
         // Security notices have no link.
         const link = URL.parse(text.split("\n")[2]) ?? {};
         // Every subject ends with the product name. Tests compare the rest.
-        const [title, name] = subject.split(" · ");
-        assert.equal(name, appName);
+        const suffix = " · " + appName;
+        assert.ok(subject.endsWith(suffix));
+        const title = subject.slice(0, -suffix.length);
         mailbox.push(Object.assign(link, { subject: title, text, to }));
         return new Response("{}");
       },
