@@ -192,8 +192,16 @@ test("email verification, one-use recovery and session revocation", async (t) =>
     403,
   );
   await receive("/api/auth/verify-email", "Vahvista sähköpostiosoitteesi");
-  const verified = await mf.dispatchFetch(verify.href, { redirect: "manual" });
-  assert.equal(verified.status, 302);
+  // The sign-in page tells these addresses apart, see e2e/verify-link.spec.ts.
+  const open = async (url) => {
+    const response = await mf.dispatchFetch(url, { redirect: "manual" });
+    assert.equal(response.status, 302);
+    return response.headers.get("location");
+  };
+  const damaged = new URL(verify);
+  damaged.searchParams.set("token", "invalid");
+  assert.equal(await open(damaged), "/login?verified=1&error=INVALID_TOKEN");
+  assert.equal(await open(verify), "/login?verified=1");
   const session = await post("sign-in/email", { email, password });
   assert.equal(session.status, 200);
   const cookie = session.headers.get("set-cookie").split(";")[0];
