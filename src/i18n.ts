@@ -193,6 +193,25 @@ const fi = {
     "Kirjaudu turvallisuussyistä uudelleen ennen muutoksia, jos kirjautumisesta on yli viisi minuuttia.",
   "Verification failed. Please try again.":
     "Vahvistus epäonnistui. Yritä uudelleen.",
+  "Change email address": "Vaihda sähköpostiosoite",
+  "New email address": "Uusi sähköpostiosoite",
+  "Open the link we sent to your current address. After that, we send another link to the new one.":
+    "Avaa nykyiseen osoitteeseesi lähetetty linkki. Sen jälkeen lähetämme toisen linkin uuteen osoitteeseen.",
+  "Open the link we sent to the new address to finish the change.":
+    "Viimeistele vaihto avaamalla uuteen osoitteeseen lähetetty linkki.",
+  "Too many attempts. Try again in an hour.":
+    "Liian monta yritystä. Yritä uudelleen tunnin kuluttua.",
+  "Could not start the change. Check your details, or sign in again if more than five minutes have passed.":
+    "Vaihtoa ei voitu aloittaa. Tarkista tietosi tai kirjaudu uudelleen, jos kirjautumisesta on yli viisi minuuttia.",
+  "Thank you. Now open the link we sent to the new address to finish the change.":
+    "Kiitos. Viimeistele vaihto avaamalla uuteen osoitteeseen lähetetty linkki.",
+  "Your email address was changed.": "Sähköpostiosoitteesi vaihdettiin.",
+  "Continue only if you asked to change the email address of your account.":
+    "Jatka vain, jos pyysit tilisi sähköpostiosoitteen vaihtoa.",
+  "Confirm the change": "Vahvista vaihto",
+  "Sign in to your account first, then open this link again.":
+    "Kirjaudu ensin tilillesi ja avaa sitten tämä linkki uudelleen.",
+  "Back to account settings": "Takaisin tilin asetuksiin",
   Dismiss: "Sulje",
   Privacy: "Tietosuoja",
   Terms: "Käyttöehdot",

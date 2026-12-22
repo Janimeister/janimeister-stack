@@ -27,6 +27,7 @@ import { Information } from "./information";
 import { accountQuery } from "./api";
 
 import { Recovery } from "./recovery";
+import { ConfirmEmail } from "./email-change";
 import { Login } from "./login";
 
 import "@fontsource-variable/manrope";
@@ -224,6 +225,11 @@ const routeTree = root.addChildren([
     getParentRoute: () => root,
     path: "/reset-password",
     component: titled("Choose a password", <Recovery reset />),
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/confirm-email",
+    component: titled("Change email address", <ConfirmEmail />),
   }),
   createRoute({
     getParentRoute: () => root,

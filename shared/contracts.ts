@@ -14,6 +14,17 @@ export const profile = z.strictObject({
   name: z.string().trim().min(1).max(64),
 });
 
+export const emailChangeRequest = z.strictObject({
+  email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
+  // Required by the server for accounts that have a password.
+  password: z.string().max(128).optional(),
+});
+export const emailChangeConfirm = z.strictObject({
+  token: z.string().regex(/^[0-9a-f]{64}$/),
+});
+/** The mailbox that has to confirm next, or null when the change is done. */
+export type EmailChangeResult = { next: "old" | "new" | null };
+
 export type LoginOptions = {
   github: boolean;
   google: boolean;

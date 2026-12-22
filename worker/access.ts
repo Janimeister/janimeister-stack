@@ -23,3 +23,8 @@ export async function active(binding: D1Database, id: string) {
     .get();
   return member?.suspended === false;
 }
+
+/** Sensitive changes need a sign-in or second factor from the last five minutes. */
+export function recent(time: number, now = Date.now()) {
+  return now - time < 300_000;
+}

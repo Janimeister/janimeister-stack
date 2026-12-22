@@ -30,6 +30,8 @@ test("every notice is translated and has no link", async () => {
     "passkey-removed",
     "linked",
     "unlinked",
+    "email-requested",
+    "email-changed",
   ];
   const texts = new Set<string>();
   for (const notice of notices)
@@ -45,7 +47,7 @@ test("every notice is translated and has no link", async () => {
       expect(text).not.toMatch(/https?:/);
       texts.add(text);
     }
-  expect(texts.size).toBe(14);
+  expect(texts.size).toBe(notices.length * 2);
 });
 
 test("a failed delivery logs only a fixed event", async () => {

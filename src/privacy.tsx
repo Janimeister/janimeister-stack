@@ -2,6 +2,7 @@ import { t } from "./i18n";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { auth, providersQuery } from "./api";
+import { EmailChange } from "./email-change";
 import type { Account } from "../shared/contracts";
 
 export function Privacy({ account }: { account: Account }) {
@@ -76,6 +77,7 @@ export function Privacy({ account }: { account: Account }) {
           )}
         </p>
       )}
+      {options?.email && <EmailChange account={account} />}
       <h2>{t("Your data")}</h2>
       <a href="/api/me/export" download="account.json">
         {t("Download my account data (JSON)")}
