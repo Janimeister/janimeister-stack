@@ -50,7 +50,7 @@ async function digest(token: string) {
 const field = (name: keyof Pending) =>
   sql`json_extract(${verification.value}, ${"$." + name})`;
 
-const pendingId = (userId: string) => "email-change:" + userId;
+export const pendingId = (userId: string) => "email-change:" + userId;
 
 /** A new password also stops a change that someone else may have started. */
 export async function cancelEmailChange(db: D1Database, userId: string) {
@@ -173,10 +173,25 @@ emailChange.post("/", async (c) => {
     updatedAt: now,
   };
   // A user has one pending change, so a new request replaces the earlier one.
-  await db
+  // Signing a user out also cancels their change, so check the session again.
+  const saved = await db
     .insert(verification)
-    .values({ id, identifier: id, ...row })
-    .onConflictDoUpdate({ target: verification.id, set: row });
+    .select(
+      db
+        .select({
+          id: sql<string>`${id}`.as("id"),
+          identifier: sql<string>`${id}`.as("identifier"),
+          value: sql<string>`${row.value}`.as("value"),
+          expiresAt: sql<Date>`${expiresAt.getTime()}`.as("expires_at"),
+          createdAt: sql<Date>`${now.getTime()}`.as("created_at"),
+          updatedAt: sql<Date>`${now.getTime()}`.as("updated_at"),
+        })
+        .from(session)
+        .where(eq(session.id, sessionId)),
+    )
+    .onConflictDoUpdate({ target: verification.id, set: row })
+    .returning({ id: verification.id });
+  if (!saved.length) return c.json({ error: "Sign in again" }, 403);
   deliverLink(c, step === "old" ? me.email : to, step, token);
   if (step === "new")
     c.executionCtx.waitUntil(

@@ -44,6 +44,8 @@ if (
   throw new Error(
     "Set AUDIT_RETENTION_DAYS to a positive whole number of days or omit it.",
   );
+if (secrets.ADMIN_MFA_RESET !== undefined && secrets.ADMIN_MFA_RESET !== "true")
+  throw new Error('Set ADMIN_MFA_RESET to "true" or omit it.');
 const url = secrets.BETTER_AUTH_URL;
 if (
   typeof url !== "string" ||

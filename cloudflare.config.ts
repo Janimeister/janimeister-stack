@@ -41,6 +41,7 @@ export default defineConfig(({ mode }) => {
               BETTER_AUTH_URL: bindings.secret(),
               BETTER_AUTH_SECRET: bindings.secret(),
               ADMIN_USER_IDS: bindings.secret(),
+              ADMIN_MFA_RESET: bindings.secret(),
               AUDIT_RETENTION_DAYS: bindings.secret(),
               TURNSTILE_SITE_KEY: bindings.secret(),
               TURNSTILE_SECRET_KEY: bindings.secret(),

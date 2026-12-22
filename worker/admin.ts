@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { drizzle } from "drizzle-orm/d1";
 import {
   and,
@@ -7,6 +7,8 @@ import {
   eq,
   gt,
   inArray,
+  like,
+  or,
   sql,
   type AnyColumn,
 } from "drizzle-orm";
@@ -17,8 +19,17 @@ import {
   type AdminData,
   type AdminMembers,
 } from "../shared/contracts";
-import { administrator, flags } from "./access";
-import { audit, flag, session, user } from "./db/schema";
+import { administrator, flags, recent } from "./access";
+import {
+  audit,
+  flag,
+  session,
+  twoFactor,
+  user,
+  verification,
+} from "./db/schema";
+import { pendingId } from "./email-change";
+import { sendNotice } from "./notices";
 import { contains } from "./search";
 import type { AppEnv } from "./index";
 
@@ -27,6 +38,11 @@ export const admin = new Hono<AppEnv>();
 // Names are not unique, so include the email address.
 const label = (member: { name: AnyColumn; email: AnyColumn }) =>
   sql<string | null>`${member.name} || ' (' || ${member.email} || ')'`;
+
+/** The site owner turns this on, because it relies on checking who is asking. */
+function resetAllowed(env: AppEnv["Bindings"]) {
+  return env.ADMIN_MFA_RESET === "true";
+}
 
 admin.use("*", async (c, next) => {
   if (!c.get("identity").admin)
@@ -62,7 +78,7 @@ admin.get("/", async (c) => {
         target,
         and(
           eq(target.id, audit.target),
-          inArray(audit.action, ["suspended", "reactivated"]),
+          inArray(audit.action, ["suspended", "reactivated", "mfa-reset"]),
         ),
       )
       .orderBy(desc(audit.id))
@@ -96,6 +112,7 @@ admin.post("/members", async (c) => {
         name: user.name,
         email: user.email,
         suspended: user.suspended,
+        enrolled: user.twoFactorEnabled,
       })
       .from(user)
       .where(match)
@@ -105,10 +122,14 @@ admin.post("/members", async (c) => {
   ]);
   return c.json({
     total: total[0].n,
-    users: users.map((u) => ({
-      ...u,
-      admin: administrator(c.env.ADMIN_USER_IDS, u.id),
-    })),
+    users: users.map(({ enrolled, ...u }) => {
+      const admin = administrator(c.env.ADMIN_USER_IDS, u.id);
+      return {
+        ...u,
+        admin,
+        mfaReset: resetAllowed(c.env) && enrolled && !u.suspended && !admin,
+      };
+    }),
   } satisfies AdminMembers);
 });
 
@@ -131,6 +152,8 @@ admin.post("/", async (c) => {
         }),
       log(data.enabled ? "enabled" : "disabled", data.key),
     ]);
+  } else if (data.type === "mfa-reset") {
+    return resetSecondFactor(c, data.id);
   } else {
     if (administrator(c.env.ADMIN_USER_IDS, data.id))
       return c.json({ error: "Protected administrator" }, 403);
@@ -158,3 +181,61 @@ admin.post("/", async (c) => {
   }
   return c.json({ ok: true });
 });
+
+async function resetSecondFactor(c: Context<AppEnv>, id: string) {
+  const { user: me, sessionId } = c.get("identity");
+  if (!resetAllowed(c.env)) return c.json({ error: "Not enabled" }, 403);
+  if (administrator(c.env.ADMIN_USER_IDS, id))
+    return c.json({ error: "Protected administrator" }, 403);
+  const db = drizzle(c.env.DB);
+  const own = await db
+    .select({ verifiedAt: session.verifiedAt })
+    .from(session)
+    .where(eq(session.id, sessionId))
+    .get();
+  if (!own?.verifiedAt || !recent(own.verifiedAt.getTime()))
+    return c.json({ error: "Sign in again" }, 403);
+  // Every write checks this, and the last one makes it false.
+  const target = and(
+    eq(user.id, id),
+    eq(user.twoFactorEnabled, true),
+    eq(user.suspended, false),
+  );
+  const member = db.select({ id: user.id }).from(user).where(target);
+  const now = new Date();
+  const [, , , , updated] = await db.batch([
+    db.insert(audit).select(
+      db
+        .select({
+          id: sql<number>`NULL`.as("id"),
+          actor: sql<string>`${me.id}`.as("actor"),
+          action: sql<string>`'mfa-reset'`.as("action"),
+          target: user.id,
+          createdAt: sql<Date>`${now.getTime()}`.as("created_at"),
+        })
+        .from(user)
+        .where(target),
+    ),
+    db.delete(twoFactor).where(inArray(twoFactor.userId, member)),
+    db.delete(session).where(inArray(session.userId, member)),
+    db.delete(verification).where(
+      or(
+        // Devices that may skip the second factor.
+        and(
+          inArray(verification.value, member),
+          like(verification.identifier, "trust-device-%"),
+        ),
+        and(eq(verification.id, pendingId(id)), sql`EXISTS ${member}`),
+      ),
+    ),
+    db
+      .update(user)
+      .set({ twoFactorEnabled: false, updatedAt: now })
+      .where(target)
+      .returning({ email: user.email, emailVerified: user.emailVerified }),
+  ]);
+  if (!updated.length)
+    return c.json({ error: "Two-factor authentication is not on" }, 409);
+  c.executionCtx.waitUntil(sendNotice(c.env, updated[0], "mfa-reset", "both"));
+  return c.json({ ok: true });
+}

@@ -12,6 +12,7 @@ import type { AdminData, AdminMembers, adminChange } from "../shared/contracts";
 import { accountQuery } from "./api";
 
 function auditText(value: string) {
+  if (value === "mfa-reset") return t("two-factor authentication turned off");
   const key = (
     [
       "enabled",
@@ -59,7 +60,10 @@ export function Admin() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (!response.ok) throw new Error();
+      if (!response.ok)
+        throw new Error(
+          data.type === "mfa-reset" && response.status === 403 ? "stale" : "",
+        );
     },
     onSuccess: () =>
       Promise.all([
@@ -111,7 +115,13 @@ export function Admin() {
         ))}
       </fieldset>
       {change.isError && (
-        <span role="alert">{t("Update failed. Please refresh.")}</span>
+        <span role="alert">
+          {change.error.message === "stale"
+            ? t(
+                "Sign out, sign in again with your second factor and retry within five minutes.",
+              )
+            : t("Update failed. Please refresh.")}
+        </span>
       )}
       {change.isSuccess && <Toast>{t("Update saved")}</Toast>}
       <h3 className="font-bold">{t("Members")}</h3>
@@ -147,26 +157,50 @@ export function Admin() {
             {u.admin ? (
               <span>{t("Administrator")}</span>
             ) : (
-              <button
-                className="secondary"
-                disabled={change.isPending}
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      (u.suspended ? t("Reactivate ") : t("Suspend ")) +
-                        u.email +
-                        "?",
+              <div className="flex flex-wrap gap-2">
+                {u.mfaReset && (
+                  <button
+                    className="secondary"
+                    disabled={change.isPending}
+                    aria-label={t("Turn off two-factor") + ": " + u.email}
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          t("Turn off two-factor authentication for ") +
+                            u.email +
+                            "?\n\n" +
+                            t(
+                              "First check who is asking, outside this site. An email alone is not enough. The member is signed out everywhere.",
+                            ),
+                        )
+                      )
+                        change.mutate({ type: "mfa-reset", id: u.id });
+                    }}
+                  >
+                    {t("Turn off two-factor")}
+                  </button>
+                )}
+                <button
+                  className="secondary"
+                  disabled={change.isPending}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        (u.suspended ? t("Reactivate ") : t("Suspend ")) +
+                          u.email +
+                          "?",
+                      )
                     )
-                  )
-                    change.mutate({
-                      type: "status",
-                      id: u.id,
-                      suspended: !u.suspended,
-                    });
-                }}
-              >
-                {u.suspended ? t("Reactivate") : t("Suspend")}
-              </button>
+                      change.mutate({
+                        type: "status",
+                        id: u.id,
+                        suspended: !u.suspended,
+                      });
+                  }}
+                >
+                  {u.suspended ? t("Reactivate") : t("Suspend")}
+                </button>
+              </div>
             )}
           </li>
         ))}

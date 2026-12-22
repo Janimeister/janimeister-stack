@@ -17,7 +17,7 @@ const config = JSON.parse(
 );
 const origin = "https://starter.example";
 
-async function setup(t, mailbox, turnstile = false, outbound) {
+async function setup(t, mailbox, turnstile = false, outbound, settings = {}) {
   const mf = new Miniflare(
     convertV4MiniflareOptions({
       modules: [
@@ -75,6 +75,7 @@ async function setup(t, mailbox, turnstile = false, outbound) {
             }
           : {}),
         ADMIN_USER_IDS: "test-admin",
+        ...settings,
         ...(mailbox
           ? { EMAIL_FROM: "account@example.test", RESEND_API_KEY: "fake-token" }
           : {}),
@@ -1105,4 +1106,95 @@ test("email changes need a configured mail service", async (t) => {
   assert.equal((await request("me", cookie)).status, 200);
   const change = { email: "new@example.test" };
   assert.equal((await request("me/email", cookie, change)).status, 404);
+});
+
+test("an administrator can turn off a lost second factor only when the owner allows it", async (t) => {
+  for (const settings of [{}, { ADMIN_MFA_RESET: "true" }]) {
+    const mail = [];
+    const mf = await setup(t, mail, false, undefined, settings);
+    const db = await mf.getD1Database("DB");
+    const request = client(mf);
+    const password = randomBytes(16).toString("hex");
+    const signIn = (id, cookie) =>
+      request("auth/sign-in/email", cookie, {
+        email: id + "@example.test",
+        password,
+      });
+    const cookies = (response) =>
+      response.headers
+        .getSetCookie()
+        .map((c) => c.split(";")[0])
+        .filter((c) => !c.endsWith("="))
+        .join("; ");
+    const enroll = async (id) => {
+      const cookie = sessionCookie(await signIn(id));
+      const { totpURI } = await (
+        await request("auth/two-factor/enable", cookie, { password })
+      ).json();
+      const code = () => URI.parse(totpURI).generate();
+      const verified = await request("auth/two-factor/verify-totp", cookie, {
+        code: code(),
+      });
+      assert.equal(verified.status, 200);
+      return { cookie: sessionCookie(verified), code };
+    };
+    for (const id of ["test-admin", "m"])
+      await addMember(db, id, id + "@example.test", password);
+    const admin = await enroll("test-admin");
+    const member = await enroll("m");
+    // The member also has a device that may skip the second factor.
+    const trusted = cookies(
+      await request("auth/two-factor/verify-totp", cookies(await signIn("m")), {
+        code: member.code(),
+        trustDevice: true,
+      }),
+    )
+      .split("; ")
+      .find((c) => c.includes("trust_device="));
+    assert.ok(trusted);
+    assert.ok(sessionCookie(await signIn("m", trusted)));
+    assert.equal(sessionCookie(await signIn("m")), undefined);
+
+    const listed = async () => {
+      const { users } = await (
+        await request("admin/members", admin.cookie, { search: "", page: 0 })
+      ).json();
+      return Object.fromEntries(users.map((u) => [u.id, u.mfaReset]));
+    };
+    const reset = () =>
+      request("admin", admin.cookie, { type: "mfa-reset", id: "m" });
+    if (!settings.ADMIN_MFA_RESET) {
+      assert.deepEqual(await listed(), { "test-admin": false, m: false });
+      assert.equal((await reset()).status, 403);
+      assert.equal((await request("me", member.cookie)).status, 200);
+      continue;
+    }
+    assert.deepEqual(await listed(), { "test-admin": false, m: true });
+    mail.length = 0;
+    assert.equal((await reset()).status, 200);
+    assert.deepEqual(await listed(), { "test-admin": false, m: false });
+    for (let i = 0; i < 100 && !mail.length; i++)
+      await new Promise((r) => setTimeout(r, 20));
+    assert.deepEqual(
+      mail.map((m) => [m.to[0], m.subject]),
+      [
+        [
+          "m@example.test",
+          "An administrator turned off your two-factor authentication / Ylläpitäjä poisti kaksivaiheisen tunnistautumisesi käytöstä",
+        ],
+      ],
+    );
+    const { events } = await (await request("admin", admin.cookie)).json();
+    assert.deepEqual(
+      events.map((e) => [e.action, e.targetName]),
+      [["mfa-reset", "M (m@example.test)"]],
+    );
+
+    // The password alone works again, until a new authenticator is turned on.
+    assert.equal((await request("me", member.cookie)).status, 401);
+    const back = sessionCookie(await signIn("m"));
+    assert.equal((await request("me", back)).status, 200);
+    await enroll("m");
+    assert.equal(sessionCookie(await signIn("m", trusted)), undefined);
+  }
 });

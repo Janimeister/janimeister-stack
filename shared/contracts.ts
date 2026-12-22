@@ -77,6 +77,8 @@ export type AdminMembers = {
     email: string;
     suspended: boolean;
     admin: boolean;
+    // Whether an administrator may turn off this member's second factor.
+    mfaReset: boolean;
   }[];
 };
 export const memberSearch = z.strictObject({
@@ -88,6 +90,10 @@ export const adminChange = z.discriminatedUnion("type", [
     type: z.literal("status"),
     id: z.string().min(1).max(128),
     suspended: z.boolean(),
+  }),
+  z.strictObject({
+    type: z.literal("mfa-reset"),
+    id: z.string().min(1).max(128),
   }),
   z.strictObject({
     type: z.literal("flag"),
