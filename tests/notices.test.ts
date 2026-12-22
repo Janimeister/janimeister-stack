@@ -26,6 +26,7 @@ test("every notice is translated and has no link", async () => {
     "password",
     "authenticator-on",
     "authenticator-off",
+    "recovery-codes",
     "passkey-added",
     "passkey-removed",
     "linked",
@@ -45,7 +46,7 @@ test("every notice is translated and has no link", async () => {
       expect(text).not.toMatch(/https?:/);
       texts.add(text);
     }
-  expect(texts.size).toBe(14);
+  expect(texts.size).toBe(notices.length * 2);
 });
 
 test("a failed delivery logs only a fixed event", async () => {

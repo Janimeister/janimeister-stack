@@ -6,6 +6,7 @@ const copy = {
     password: "Your password was changed",
     "authenticator-on": "Two-factor authentication was turned on",
     "authenticator-off": "Two-factor authentication was turned off",
+    "recovery-codes": "Your recovery codes were replaced",
     "passkey-added": "A passkey was added to your account",
     "passkey-removed": "A passkey was removed from your account",
     linked: "A sign-in method was linked to your account",
@@ -17,6 +18,7 @@ const copy = {
     password: "Salasanasi vaihdettiin",
     "authenticator-on": "Kaksivaiheinen tunnistautuminen otettiin käyttöön",
     "authenticator-off": "Kaksivaiheinen tunnistautuminen poistettiin käytöstä",
+    "recovery-codes": "Palautuskoodisi uusittiin",
     "passkey-added": "Tilillesi lisättiin pääsyavain",
     "passkey-removed": "Tililtäsi poistettiin pääsyavain",
     linked: "Tiliisi liitettiin kirjautumistapa",
@@ -38,6 +40,8 @@ export function noticeFor(path: string, enrolled: boolean): Notice | null {
       return "password";
     case "POST /api/auth/two-factor/verify-totp":
       return enrolled ? null : "authenticator-on";
+    case "POST /api/auth/two-factor/generate-backup-codes":
+      return "recovery-codes";
     case "POST /api/auth/two-factor/disable":
       return enrolled ? "authenticator-off" : null;
     case "POST /api/auth/passkey/verify-registration":
