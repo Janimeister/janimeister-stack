@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
 import { auth, accountQuery } from "./api";
 import type { Account } from "../shared/contracts";
+import { Toast } from "./feedback";
 
 export function Challenge() {
   const [backup, setBackup] = useState(false);
@@ -90,6 +91,16 @@ export function Security({ account }: { account: Account }) {
     },
     onSuccess: () => client.invalidateQueries(accountQuery),
   });
+  const password = useMutation({
+    mutationFn: async (form: FormData) => {
+      const result = await auth.changePassword({
+        currentPassword: String(form.get("current")),
+        newPassword: String(form.get("new")),
+      });
+      if (result.error) throw new Error();
+    },
+    onSuccess: () => client.invalidateQueries(accountQuery),
+  });
   const change = useMutation({
     mutationFn: async (form: FormData) => {
       if (setup) {
@@ -128,6 +139,7 @@ export function Security({ account }: { account: Account }) {
       ) : (
         <form
           className="grid gap-4"
+          aria-label={t("Two-factor authentication")}
           key={String(account.twoFactorEnabled)}
           onSubmit={(event) => {
             event.preventDefault();
@@ -224,6 +236,56 @@ export function Security({ account }: { account: Account }) {
             "Could not update passkeys. Check device support or sign in again.",
           )}
         </p>
+      )}
+      {account.providers.includes("credential") && (
+        <>
+          <h2>{t("Password")}</h2>
+          <form
+            className="grid gap-4"
+            aria-label={t("Change password")}
+            onSubmit={(event) => {
+              event.preventDefault();
+              const form = event.currentTarget;
+              password.mutate(new FormData(form), {
+                onSuccess: () => form.reset(),
+              });
+            }}
+          >
+            <p>{t("Changing your password signs out your other devices.")}</p>
+            <label>
+              {t("Current password")}
+              <input
+                name="current"
+                type="password"
+                autoComplete="current-password"
+                maxLength={128}
+                required
+              />
+            </label>
+            <label>
+              {t("New password (at least 12 characters)")}
+              <input
+                name="new"
+                type="password"
+                autoComplete="new-password"
+                minLength={12}
+                maxLength={128}
+                required
+              />
+            </label>
+            <button className="primary" disabled={password.isPending}>
+              {t("Change password")}
+            </button>
+            {password.isError && (
+              <p role="alert">
+                {t(
+                  "Could not change your password. Check your current password or sign in again.",
+                )}
+              </p>
+            )}
+            {password.isSuccess && <Toast>{t("Password changed")}</Toast>}
+          </form>
+        </>
       )}
       <p className="text-sm">
         {t(

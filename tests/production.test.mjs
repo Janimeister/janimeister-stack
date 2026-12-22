@@ -382,3 +382,106 @@ test("the scheduled handler removes only expired rows", async (t) => {
   assert.deepEqual(await ids("verification"), ["active"]);
   assert.equal((await ids("admin_audit")).length, 1);
 });
+
+test("password changes need the current password and keep the second factor", async (t) => {
+  const mf = await setup(t, []);
+  const db = await mf.getD1Database("DB");
+  const email = "member@example.test";
+  let password = randomBytes(16).toString("hex");
+  let address = 0;
+  // Use a new address each time unless the test is about rate limiting.
+  const request = (path, cookie, data, ip = "198.51.100." + ++address) =>
+    mf.dispatchFetch(origin + "/api/" + path, {
+      method: data ? "POST" : "GET",
+      headers: {
+        origin,
+        cookie: cookie ?? "",
+        "content-type": "application/json",
+        "cf-connecting-ip": ip,
+      },
+      body: JSON.stringify(data),
+    });
+  const sessionCookie = (response) =>
+    response.headers
+      .getSetCookie()
+      .find((s) => /session_token=[^;]/.test(s))
+      ?.split(";")[0];
+  const signIn = (secret) =>
+    request("auth/sign-in/email", "", { email, password: secret });
+  const change = (cookie, data, ip) =>
+    request(
+      "auth/change-password",
+      cookie,
+      { currentPassword: password, newPassword: password + "1", ...data },
+      ip,
+    );
+  const me = async (cookie) => (await request("me", cookie)).status;
+  await db
+    .prepare(
+      "INSERT INTO user(id,email,email_verified,name,created_at,updated_at) VALUES ('m',?1,1,'M',?2,?2)",
+    )
+    .bind(email, Date.now())
+    .run();
+  await db
+    .prepare(
+      "INSERT INTO account(id,user_id,account_id,provider_id,password,created_at,updated_at) VALUES ('m','m','m','credential',?1,?2,?2)",
+    )
+    .bind(await hashPassword(password), Date.now())
+    .run();
+
+  const first = sessionCookie(await signIn(password));
+  const second = sessionCookie(await signIn(password));
+  assert.equal((await change(undefined)).status, 403);
+  assert.equal((await change(first, { currentPassword: "wrong" })).status, 400);
+  assert.equal((await change(first, { newPassword: "short" })).status, 400);
+  assert.equal(await me(first), 200);
+  assert.equal(await me(second), 200);
+
+  // The client cannot keep other sessions alive.
+  const changed = await change(first, { revokeOtherSessions: false });
+  assert.equal(changed.status, 200);
+  const current = sessionCookie(changed);
+  assert.equal(await me(first), 401);
+  assert.equal(await me(second), 401);
+  assert.equal(await me(current), 200);
+  assert.equal((await signIn(password)).status, 401);
+  password += "1";
+  assert.equal((await signIn(password)).status, 200);
+
+  const enrollment = await request("auth/two-factor/enable", current, {
+    password,
+  });
+  assert.equal(enrollment.status, 200);
+  const verified = await request("auth/two-factor/verify-totp", current, {
+    code: URI.parse((await enrollment.json()).totpURI).generate(),
+  });
+  assert.equal(verified.status, 200);
+  const strong = sessionCookie(verified) ?? current;
+  await db.prepare("UPDATE session SET verified_at = NULL").run();
+  assert.equal((await change(strong)).status, 403);
+  await db.prepare("UPDATE session SET verified_at = 1000").run();
+  const again = await change(strong);
+  assert.equal(again.status, 200);
+  password += "1";
+  const kept = sessionCookie(again);
+  assert.equal(await me(kept), 200);
+  assert.equal(
+    await db.prepare("SELECT verified_at FROM session").first("verified_at"),
+    1000,
+  );
+
+  await db.prepare("UPDATE session SET created_at = created_at - 301000").run();
+  assert.equal((await change(kept)).status, 403);
+  await db.prepare("UPDATE session SET created_at = created_at + 301000").run();
+  const statuses = [];
+  for (let i = 0; i < 4; i++)
+    statuses.push(
+      (await change(kept, { currentPassword: "wrong" }, "203.0.113.9")).status,
+    );
+  assert.deepEqual(statuses, [400, 400, 400, 429]);
+
+  await db
+    .prepare("UPDATE account SET provider_id = 'github', password = NULL")
+    .run();
+  assert.equal((await change(kept)).status, 400);
+});

@@ -97,6 +97,13 @@ export function createAuth(
       }),
     ],
     hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        // Always sign out other devices, whatever the client asks for.
+        if (ctx.path === "/change-password")
+          return {
+            context: { body: { ...ctx.body, revokeOtherSessions: true } },
+          };
+      }),
       after: createAuthMiddleware(async (ctx) => {
         // Better Auth may rotate the session on enrollment or create one after a challenge.
         if (

@@ -110,6 +110,8 @@ Product content belongs to each generated application.
 
 Choose a preset avatar or set a unique, case-insensitive username under **Profile**. Under **Account**, you can link another configured provider using the same verified email address, download a JSON copy of your profile, sign-in methods and active sessions, or delete your account. The export excludes tokens, password hashes and authentication secrets. Linking, unlinking and deletion require a session less than five minutes old. Deletion also requires typing the full email address and removes linked identities and sessions. Extend these operations when adding product data.
 
+Accounts with a password can change it under **Security** within five minutes of sign-in. It requires the current password and, if enrolled, a completed second factor. All other devices are signed out.
+
 ## Authenticators and passkeys
 
 Open **Security** within five minutes of sign-in. Scan the locally generated QR code with a TOTP app, save your recovery codes offline and confirm one code. Password sign-ins use Better Auth's challenge. OAuth and passkey sessions must also complete a second factor before protected data or session management is available if enrolled. Each recovery code works once. Keep your original login method and recovery codes available.

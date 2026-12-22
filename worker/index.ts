@@ -79,6 +79,7 @@ const authPaths = new Set([
   "POST /api/auth/sign-out",
   "POST /api/auth/link-social",
   "POST /api/auth/unlink-account",
+  "POST /api/auth/change-password",
   "POST /api/auth/revoke-other-sessions",
 ]);
 app.all("/api/auth/*", async (c) => {
@@ -118,12 +119,14 @@ app.all("/api/auth/*", async (c) => {
         403,
       );
   }
+  let verifiedAt: Date | null | undefined;
   if (
     [
       "/api/auth/get-session",
       "/api/auth/revoke-other-sessions",
       "/api/auth/link-social",
       "/api/auth/unlink-account",
+      "/api/auth/change-password",
       "/api/auth/passkey/generate-register-options",
       "/api/auth/passkey/verify-registration",
       "/api/auth/passkey/delete-passkey",
@@ -134,10 +137,11 @@ app.all("/api/auth/*", async (c) => {
     const identity = await createAuth(c.env, options).api.getSession({
       headers: c.req.raw.headers,
     });
+    if (identity?.user.twoFactorEnabled)
+      verifiedAt = await verified(c.env.DB, identity.session.id);
     if (
       identity?.user.twoFactorEnabled &&
-      (c.req.path.endsWith("/enable") ||
-        !(await verified(c.env.DB, identity.session.id)))
+      (c.req.path.endsWith("/enable") || !verifiedAt)
     )
       return c.json({ error: "Verify your account first" }, 403);
     if (
@@ -156,9 +160,18 @@ app.all("/api/auth/*", async (c) => {
     )
       return c.json({ error: "Sign in again" }, 403);
   }
-  return createAuth(c.env, options, (task) =>
+  const response = await createAuth(c.env, options, (task) =>
     c.executionCtx.waitUntil(task),
   ).handler(c.req.raw);
+  if (path === "POST /api/auth/change-password" && response.ok && verifiedAt) {
+    // Better Auth replaces the session, so carry over the completed second factor.
+    const { token } = await response.clone().json<{ token: string }>();
+    await drizzle(c.env.DB)
+      .update(session)
+      .set({ verifiedAt })
+      .where(eq(session.token, token));
+  }
+  return response;
 });
 
 async function verified(db: D1Database, id: string) {
