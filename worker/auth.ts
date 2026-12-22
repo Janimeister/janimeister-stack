@@ -13,6 +13,7 @@ import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { drizzle } from "drizzle-orm/d1";
+import { appName } from "../shared/app";
 import type { LoginOptions } from "../shared/contracts";
 import * as schema from "./db/schema";
 
@@ -114,11 +115,11 @@ export function createAuth(
         },
       },
     },
-    appName: "Janimeister Stack",
+    appName,
     plugins: [
       twoFactor({ allowPasswordless: true }),
       passkey({
-        rpName: "Janimeister Stack",
+        rpName: appName,
         rpID: new URL(env.BETTER_AUTH_URL).hostname,
         origin: env.BETTER_AUTH_URL,
         authenticatorSelection: {

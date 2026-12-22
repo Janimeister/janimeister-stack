@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
+import { appName } from "../shared/app";
 import type { Bindings } from "../worker/auth";
 import { mailLanguage, sendMail } from "../worker/mail";
 
@@ -77,7 +78,7 @@ test.each([
     vi.stubGlobal("fetch", request);
     await sendMail(env, "recipient@example.test", "sample", kind, language);
     const mail = JSON.parse(request.mock.calls[0][1].body);
-    expect(mail.subject).toBe(subject);
+    expect(mail.subject).toBe(`${subject} · ${appName}`);
     const [heading, link, footer] = mail.text.split("\n\n");
     expect(heading).toBe(subject);
     expect(new URL(link).searchParams.get("token")).toBe("sample");
