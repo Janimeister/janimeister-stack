@@ -1,0 +1,41 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import configure, { localId, targets } from "../cloudflare.config.ts";
+import { checkTarget } from "../scripts/check-target.mjs";
+
+test("release checks reject stale builds, local IDs and unsafe logging", (t) => {
+  const { production, staging } = targets;
+  const original = [production.id, staging.id];
+  t.after(() => {
+    [production.id, staging.id] = original;
+  });
+  production.id = randomUUID();
+  staging.id = randomUUID();
+  for (const mode of ["production", "staging"]) {
+    const context = { mode, isPreview: false };
+    const worker = configure({ mode }).worker;
+    const check = () => checkTarget(mode, context, worker);
+    assert.equal(check(), targets[mode].id);
+    const other = mode === "production" ? "staging" : "production";
+    assert.throws(() => checkTarget(other, context, worker), /does not match/);
+    worker.observability.logs.invocationLogs = true;
+    assert.throws(check, /invocation logs/);
+    worker.observability.logs.invocationLogs = false;
+    worker.env.DB.id = localId;
+    assert.throws(check, /does not match/);
+    const saved = targets[mode].id;
+    targets[mode].id = localId.toUpperCase();
+    assert.throws(check, /reserved/);
+    targets[mode].id = saved;
+  }
+  const context = { mode: "production", isPreview: false };
+  const check = () =>
+    checkTarget("production", context, configure(context).worker);
+  production.id = staging.id.toUpperCase();
+  assert.throws(check, /distinct/);
+  for (const id of ["00000000-0000-0000-0000-000000000000", "invalid"]) {
+    production.id = id;
+    assert.throws(check, /database ID/);
+  }
+});

@@ -7,30 +7,30 @@ import { readFileSync, readdirSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resolve, dirname } from "node:path";
+import { resolve } from "node:path";
 
-const { configPath } = JSON.parse(
-  readFileSync(".wrangler/deploy/config.json", "utf8"),
+const output = resolve(".cloudflare/output/v1/workers/default");
+const bundle = resolve(output, "bundle");
+const config = JSON.parse(
+  readFileSync(resolve(output, "worker.config.json"), "utf8"),
 );
-const configFile = resolve(".wrangler/deploy", configPath);
-const config = JSON.parse(readFileSync(configFile, "utf8"));
 const origin = "https://starter.example";
 
 async function setup(t, mailbox, turnstile = false, outbound) {
   const mf = new Miniflare(
     convertV4MiniflareOptions({
       modules: [
-        config.main,
-        ...readdirSync(resolve(dirname(configFile), "assets"))
+        config.manifest.mainModule,
+        ...readdirSync(resolve(bundle, "assets"))
           .filter((name) => name.endsWith(".js"))
           .map((name) => "assets/" + name),
       ].map((path) => ({
         type: "ESModule",
-        path: resolve(dirname(configFile), path),
+        path: resolve(bundle, path),
       })),
-      modulesRoot: dirname(configFile),
-      compatibilityDate: config.compatibility_date,
-      compatibilityFlags: config.compatibility_flags,
+      modulesRoot: bundle,
+      compatibilityDate: config.compatibilityDate,
+      compatibilityFlags: config.compatibilityFlags,
       d1Databases: ["DB"],
       outboundService: async (request) => {
         if (
@@ -138,10 +138,7 @@ test("pages and API responses send the same HTTPS policy", async (t) => {
   const api = await mf.dispatchFetch(origin + "/api/health");
   const policy = api.headers.get("strict-transport-security");
   assert.equal(policy, "max-age=15552000");
-  const built = readFileSync(
-    resolve(dirname(configFile), config.assets.directory, "_headers"),
-    "utf8",
-  );
+  const built = readFileSync(resolve(output, "assets", "_headers"), "utf8");
   const [path, ...rules] = built.trim().split("\n");
   assert.equal(path, "/*");
   assert.ok(

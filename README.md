@@ -22,7 +22,7 @@ Open [localhost:5173](http://localhost:5173), choose **Create account** and use 
 ## Create an application
 
 1. Choose **Use this template → Create a new repository** on GitHub and copy the default branch. Each generated repository has independent history.
-2. Rename the package in `package.json`, run `npm install --package-lock-only`, and set both Worker names and both D1 database names in `wrangler.jsonc`. Keep the binding named `DB`.
+2. Rename the package in `package.json`, run `npm install --package-lock-only`, and set both Worker names and both D1 database names in `cloudflare.config.ts`. Keep the binding named `DB`.
 3. Customize the product name in `index.html`, `src/main.tsx`, `worker/mail.ts` and `worker/auth.ts`, artwork in `public/` and colors in `src/style.css`.
 4. Delete `docs/collaboration.md` and `.github/ISSUE_TEMPLATE/jani.md`, and simplify `.github/ISSUE_TEMPLATE/task.md` and `.github/pull_request_template.md`. They describe how this template is maintained. Keep `AGENTS.md` if you use coding agents.
 5. Add your first product feature under `src/` and its server routes under `worker/`. Validate inputs on the server. Derive ownership from a verified session and scope each read and write to that owner. See `/api/me` and the two-account test.
@@ -31,7 +31,7 @@ Open [localhost:5173](http://localhost:5173), choose **Create account** and use 
 
 The template deliberately starts with a placeholder database ID and a manual release workflow. Merging a pull request does not publish an application.
 
-1. Choose separate HTTPS origins for staging and production. Create two D1 databases in Cloudflare. In `wrangler.jsonc`, enter the production database ID at the top level and the staging ID under `env.staging`. Give each Worker and each database a distinct name. Review the changes in the generated repository.
+1. Choose separate HTTPS origins for staging and production. Create two D1 databases in Cloudflare. In `cloudflare.config.ts`, enter each database UUID in `targets.production.id` or `targets.staging.id`. Give each Worker and each database a distinct name. Review the changes in the generated repository.
 2. For social login, register at least one [GitHub OAuth app](https://github.com/settings/developers) or [Google web client](https://console.cloud.google.com/auth/clients). Replace `https://app.example` with that origin in the table below. Use GitHub's email permission. Accounts with matching addresses from different providers are not linked automatically.
 3. Create GitHub Actions environments named `staging` and `production`. Restrict both to the default branch and enable production approval where available. In each environment, configure its own credentials. Set the environment variable `CLOUDFLARE_ACCOUNT_ID` and secret `CLOUDFLARE_API_TOKEN`. Scope the token to the target account with Worker script and D1 edit permissions. See [Cloudflare's GitHub Actions guide](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/).
 4. Store the JSON object below as the environment secret `WORKER_SECRETS` in each environment. Use separate origins, secrets and OAuth apps per environment. Replace every placeholder, removing both keys for unused providers. Generate an independent random secret for each application, for example with `node -p "require('node:crypto').randomBytes(32).toString('hex')"`. Retain the secret across deployments because it also protects stored OAuth tokens.
@@ -87,7 +87,7 @@ Run `npm test -- tests/worker-errors.test.ts` for synthetic failures. The releas
 
 ## Release checks
 
-CI builds and dry-runs both Worker targets. The [Cloudflare Vite plugin](https://developers.cloudflare.com/workers/vite-plugin/reference/cloudflare-environments/) selects staging at build time with `CLOUDFLARE_ENV=staging`. The deploy workflow validates the generated Worker and D1 binding against the selected environment before applying migrations. A missing database ID, a shared database, an invalid origin or an incomplete credential pair stops deployment. Keep real credentials out of CI test jobs.
+CI builds and dry-runs both Worker targets. Use `npm run build -- --mode staging` for staging and `npm run build` for production. The Cloudflare CLI uses that prebuilt output with automatic provisioning disabled. The deploy workflow validates the generated Worker and D1 binding against the selected environment before applying migrations. A missing database ID, a shared database, an invalid origin or an incomplete credential pair stops deployment. Keep real credentials out of CI test jobs.
 
 See [the foundation checklist](FOUNDATION.md) for the template's scope.
 
@@ -99,14 +99,18 @@ See [the foundation checklist](FOUNDATION.md) for the template's scope.
 | `npm test`                                | Provider restrictions and strict input validation in Vitest                             |
 | `npm run build`                           | TypeScript and the Vite production build                                                |
 | `npm run test:worker`                     | Built Worker in Miniflare with fresh D1, OAuth redirects and disabled local credentials |
-| `npm run deploy:check`                    | Wrangler dry run after building                                                         |
+| `npm run deploy:check`                    | Cloudflare CLI dry run after building                                                   |
 | `npm run test:e2e`                        | Local browser sign-in, session revocation, user isolation and accessibility             |
 
 Run setup before the browser tests, stop any running dev server and install Chromium once with `npx playwright install chromium --only-shell`. Playwright starts its own server. Test users remain in the local development database. The mail test intercepts outgoing mail in Miniflare. The OAuth test uses dummy IDs and stops before contacting external providers.
 
 For schema changes, edit `worker/db/schema.ts`, run `npm run db:generate`, review the generated SQL, then run `npm run db:local`. Commit SQL and migration metadata together. Keep migrations compatible with the previous live Worker since migrations are applied first. Rolling back a Worker does not undo a database migration.
 
-This project uses the Wrangler-compatible Cloudflare Vite plugin 1.x. Upgrading to 2.x requires migrating the configuration and deployment tooling together. The esbuild override updates a transitive dependency of Drizzle Kit's legacy loader.
+Cloudflare Vite plugin 2.x and the `cf` CLI share `cloudflare.config.ts`. Local setup uses a reserved development UUID and `.cloudflare/state`. Keep that UUID out of both release targets. The CLI reads `migrations/` and tracks applied files in `d1_migrations`.
+
+When upgrading from 1.x, expect an empty local database. The old `.wrangler/state` stays in place. Export any needed development data using the old checkout first. To roll back, restore the previous revision as a unit (including the lockfile, Wrangler config, scripts and workflows), then run `npm ci` and `npm run setup` again. Neither state directory imports changes from the other.
+
+The esbuild override updates a transitive dependency of Drizzle Kit's legacy loader.
 
 ## Scope and next steps
 
@@ -138,7 +142,7 @@ Admin changes and audit records are committed together. Audit rows contain accou
 
 ## Data cleanup
 
-A scheduled handler runs every day at 03:23 UTC in both production and staging. It deletes expired sessions and expired verification records, which can hold IP addresses, browser details and sign-in data. Change the time under `triggers` in `wrangler.jsonc`.
+A scheduled handler runs every day at 03:23 UTC in both production and staging. It deletes expired sessions and expired verification records, which can hold IP addresses, browser details and sign-in data. Change the time under `triggers` in `cloudflare.config.ts`.
 
 Audit history is kept forever by default. To delete older records, add `AUDIT_RETENTION_DAYS` to `WORKER_SECRETS` as a string with a whole number of days from 1 to 99999, for example `"365"`. An invalid value stops the deployment. If one reaches the Worker another way, all history is kept and `cleanup.invalid_retention` is logged. To keep everything again, also delete the setting from the Worker in Cloudflare. Deleted records can only be recovered from a database backup.
 

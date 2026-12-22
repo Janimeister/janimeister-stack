@@ -41,7 +41,7 @@ jobs:
       - name: Build selected Worker
         run: |
           case "$TARGET" in
-            staging) CLOUDFLARE_ENV=staging npm run build ;;
+            staging) npm run build -- --mode staging ;;
             production) npm run build ;;
             *) exit 1 ;;
           esac
@@ -59,10 +59,6 @@ jobs:
           printf '%s' "$WORKER_SECRETS" > "$file"
           unset WORKER_SECRETS
           test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID" || exit 1
-          node scripts/check-deploy.mjs "$TARGET" "$file"
-          if [[ "$TARGET" == staging ]]; then
-            npm run db:remote -- --env staging
-          else
-            npm run db:remote
-          fi
+          database="$(node scripts/check-deploy.mjs "$TARGET" "$file")"
+          npx --no-install cf d1 migrations apply "$database"
           npm run deploy -- --secrets-file "$file"
