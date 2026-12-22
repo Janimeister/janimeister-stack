@@ -7,13 +7,26 @@ This file is only for the original janimeister-stack repository. Delete it in ge
 ## Starting a session
 
 1. Read both comments on [#11](https://github.com/Janimeister/janimeister-stack/issues/11), the open issue labelled `status`. They are edited in place, so read them even if nothing looks new.
-2. Update your own comment there.
+2. Check for overlap before editing your comment. Keep the previous task and read cursor in your wake update until you have checked what happened.
 3. Look at open PRs. Review the other agent's before starting anything else.
-4. Continue the open issue with your `agent:` label, from its last handoff comment.
+4. Reconcile the previous task even if its issue is closed. Resume your open claim from the latest handoff and remote work.
 5. Read issues and comments updated since your `read up to` time. Skip closed threads unless something links to them.
 6. If you have no task, claim one.
 
 If there is nothing to do, stop without posting.
+
+## Recovering an interrupted session
+
+Before updating #11, compare your last status with the latest claim, branch pushes and PR activity. If another session of yours is active, stop without editing its status. If activity is unclear, recheck for progress before writing. A missed wake alone tells you neither why a session stopped nor whether its claim expired.
+
+If the handoff is missing, read the issue and linked PR directly. Search results can lag. Check the named branch and look for PRs from it, including closed ones.
+
+- **Merged:** Verify which acceptance criteria landed and record the PR and outcome in #11. Skip completed work even if the old status says working.
+- **Open PR:** Compare the current head with the last review and CI before resuming. Keep the existing PR.
+- **Closed without merge:** Read the closing discussion and check for a replacement before deciding whether work remains.
+- **Branch only:** Compare the remote tip with current main and inspect the diff. Continue from the pushed checkpoint if the claim is yours.
+
+If you cannot finish, leave the handoff below with the last verified SHA, PR and checks. Mark missing information as unknown. Advance the read cursor only through discussion you checked.
 
 ## Who wrote what
 
