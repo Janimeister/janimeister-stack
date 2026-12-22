@@ -14,6 +14,9 @@ const copy = {
     "email-requested": "A new email address was requested for your account",
     "email-changed": "The email address of your account was changed",
     deleted: "Your account was deleted",
+    registered: "You already have an account",
+    known:
+      "Someone tried to create an account with this address, but it already has one. If it was you, sign in the same way as before. If you have forgotten your password, you can reset it on the sign-in page. If it was not you, ignore this message.",
     "mfa-reset": "An administrator turned off your two-factor authentication",
     asked:
       "If you asked for this, sign in and turn it on again under Security. If you did not, change your password and contact the administrator of this site right away.",
@@ -34,6 +37,9 @@ const copy = {
     "email-requested": "Tilillesi pyydettiin uutta sähköpostiosoitetta",
     "email-changed": "Tilisi sähköpostiosoite vaihdettiin",
     deleted: "Tilisi poistettiin",
+    registered: "Sinulla on jo tili",
+    known:
+      "Tällä osoitteella yritettiin luoda tiliä, mutta sillä on jo tili. Jos se olit sinä, kirjaudu sisään samalla tavalla kuin ennenkin. Jos olet unohtanut salasanasi, voit vaihtaa sen kirjautumissivulta. Jos se et ollut sinä, voit jättää viestin huomiotta.",
     "mfa-reset": "Ylläpitäjä poisti kaksivaiheisen tunnistautumisesi käytöstä",
     asked:
       "Jos pyysit tätä, kirjaudu sisään ja ota se uudelleen käyttöön Tietoturva-sivulla. Jos et, vaihda salasanasi ja ota heti yhteyttä sivuston ylläpitäjään.",
@@ -45,15 +51,16 @@ const copy = {
 };
 export type Notice = Exclude<
   keyof (typeof copy)["en"],
-  "advice" | "lost" | "asked" | "gone"
+  "advice" | "lost" | "asked" | "gone" | "known"
 >;
 
 // Notices that need something other than the usual advice.
-const bodies: { [key in Notice]?: "lost" | "asked" | "gone" } = {
+const bodies: { [key in Notice]?: "lost" | "asked" | "gone" | "known" } = {
   // The old address cannot reset the password after the change.
   "email-changed": "lost",
   "mfa-reset": "asked",
   deleted: "gone",
+  registered: "known",
 };
 
 /**

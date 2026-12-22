@@ -42,6 +42,10 @@ test("every notice is translated and has no link", async () => {
       en: "The account cannot be restored",
       fi: "Tiliä ei voi palauttaa",
     },
+    registered: {
+      en: "sign in the same way as before",
+      fi: "kirjaudu sisään samalla tavalla",
+    },
     "mfa-reset": {
       en: "turn it on again",
       fi: "ota se uudelleen käyttöön",
