@@ -38,14 +38,26 @@ test("enroll an authenticator and passkey, then verify both login paths", async 
   await button("Set up authenticator").click();
   const secret = await page.getByTestId("setup-key").innerText();
   const otp = new TOTP({ secret });
+  await page.getByLabel("Authenticator code").fill(otp.generate());
+  await button("Confirm enrollment").click();
+  await expect(button("Disable authenticator")).toBeVisible();
+  const codes = page.getByRole("form", { name: "Recovery codes" });
+  await codes.getByLabel("Current password").fill("not-the-password");
+  await button("Create new recovery codes").click();
+  await expect(codes.getByRole("alert")).toBeVisible();
+  await codes.getByLabel("Current password").fill(password);
+  await button("Create new recovery codes").click();
+  await expect(
+    page.getByText("Your old recovery codes no longer work."),
+  ).toBeVisible();
+  expect(
+    (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
+  ).toEqual([]);
   const recovery = await page
     .getByTestId("codes")
     .locator("li")
     .first()
     .innerText();
-  await page.getByLabel("Authenticator code").fill(otp.generate());
-  await button("Confirm enrollment").click();
-  await expect(button("Disable authenticator")).toBeVisible();
   await button("Sign out").click();
   await button("Sign in with a passkey").click();
   await expect(page).toHaveURL(/\/challenge$/);

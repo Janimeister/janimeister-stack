@@ -69,6 +69,7 @@ const authPaths = new Set([
   "POST /api/auth/two-factor/verify-backup-code",
   "POST /api/auth/two-factor/enable",
   "POST /api/auth/two-factor/disable",
+  "POST /api/auth/two-factor/generate-backup-codes",
   "GET /api/auth/passkey/generate-register-options",
   "POST /api/auth/passkey/verify-registration",
   "GET /api/auth/passkey/generate-authenticate-options",
@@ -133,6 +134,7 @@ app.all("/api/auth/*", async (c) => {
       "/api/auth/passkey/delete-passkey",
       "/api/auth/two-factor/enable",
       "/api/auth/two-factor/disable",
+      "/api/auth/two-factor/generate-backup-codes",
     ].includes(c.req.path)
   ) {
     const identity = await createAuth(c.env, options).api.getSession({

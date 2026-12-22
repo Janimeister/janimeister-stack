@@ -141,6 +141,12 @@ const fi = {
   "Back to sign in": "Takaisin kirjautumiseen",
   "Verify sign-in": "Vahvista kirjautuminen",
   "Recovery code": "Palautuskoodi",
+  "Recovery codes": "Palautuskoodit",
+  "Create new recovery codes": "Luo uudet palautuskoodit",
+  "Create new codes if you have used or lost the old ones. The old ones stop working.":
+    "Luo uudet koodit, jos olet käyttänyt tai kadottanut vanhat. Vanhat koodit lakkaavat toimimasta.",
+  "Your old recovery codes no longer work.":
+    "Vanhat palautuskoodisi eivät enää toimi.",
   "Authenticator code": "Vahvistuskoodi",
   Verify: "Vahvista",
   "Invalid or expired code. Try again or restart sign-in.":
