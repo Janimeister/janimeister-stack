@@ -134,4 +134,4 @@ A failed run logs `cleanup.failed` without details and is retried the next day. 
 
 ## Language and appearance
 
-The header switches between English and Finnish and offers system, light and dark themes. Preferences stay in this browser. Switching language reloads the page, so save edits first. Edit the UI dictionary in `src/i18n.ts`. Customize both languages of the draft privacy and terms pages in `src/information.tsx` before launch. The mail templates are separate in `worker/mail.ts`.
+The header switches between English and Finnish and offers system, light and dark themes. Preferences stay in this browser. Switching language reloads the page, so save edits first. Edit the UI dictionary in `src/i18n.ts`. Customize both languages of the draft privacy and terms pages in `src/information.tsx` before launch. Verification and password reset emails follow the language chosen in the browser that requested them. Edit their text in `worker/mail.ts`. Unknown languages fall back to English.

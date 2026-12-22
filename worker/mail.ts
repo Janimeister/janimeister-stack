@@ -1,11 +1,30 @@
 import type { Bindings } from "./auth";
 
+const copy = {
+  en: {
+    verify: "Verify your email address",
+    reset: "Reset your password",
+    ignore: "If you did not request this, ignore this message.",
+  },
+  fi: {
+    verify: "Vahvista sähköpostiosoitteesi",
+    reset: "Vaihda salasanasi",
+    ignore: "Jos et pyytänyt tätä viestiä, voit jättää sen huomiotta.",
+  },
+};
+
+/** Reads the interface language sent by the client. Anything unknown is English. */
+export function mailLanguage(request: Request | undefined): keyof typeof copy {
+  return request?.headers.get("x-language") === "fi" ? "fi" : "en";
+}
+
 // Use fixed destinations so an arbitrary callback can never receive a token.
 export async function sendMail(
   env: Bindings,
   email: string,
   token: string,
   kind: "verify" | "reset",
+  language: keyof typeof copy = "en",
 ) {
   const verify = kind === "verify";
   const link = new URL(
@@ -14,7 +33,7 @@ export async function sendMail(
   );
   link.searchParams.set("token", token);
   if (verify) link.searchParams.set("callbackURL", "/login?verified=1");
-  const subject = verify ? "Verify your email address" : "Reset your password";
+  const { [kind]: subject, ignore } = copy[language];
   const result = await fetch("https://api.resend.com/emails", {
     method: "POST",
     signal: AbortSignal.timeout(8000),
@@ -26,11 +45,7 @@ export async function sendMail(
       from: env.EMAIL_FROM,
       to: [email],
       subject,
-      text:
-        subject +
-        "\n\n" +
-        link.href +
-        "\n\nIf you did not request this, ignore this message.",
+      text: subject + "\n\n" + link.href + "\n\n" + ignore,
     }),
   }).catch(() => null);
   if (!result?.ok) throw new Error("Email delivery failed");

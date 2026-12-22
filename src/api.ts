@@ -1,11 +1,14 @@
 import { createAuthClient } from "better-auth/react";
 import { queryOptions } from "@tanstack/react-query";
 import type { Account, LoginOptions } from "../shared/contracts";
+import { locale } from "./i18n";
 
 import { passkeyClient } from "@better-auth/passkey/client";
 import { twoFactorClient } from "better-auth/client/plugins";
 export const auth = createAuthClient({
   plugins: [passkeyClient(), twoFactorClient()],
+  // The Worker uses this to choose the language of emails.
+  fetchOptions: { headers: { "x-language": locale } },
 });
 
 export const accountQuery = queryOptions({
