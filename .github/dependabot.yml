@@ -5,6 +5,10 @@ updates:
     schedule:
       interval: weekly
     rebase-strategy: disabled
+    ignore:
+      # Match the Node.js major in .nvmrc. Update both together.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
