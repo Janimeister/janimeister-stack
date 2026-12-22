@@ -120,7 +120,7 @@ Accounts with a password can change it under **Security** within five minutes of
 
 ## Authenticators and passkeys
 
-Open **Security** within five minutes of sign-in. Scan the locally generated QR code with a TOTP app, save your recovery codes offline and confirm one code. Password sign-ins use Better Auth's challenge. OAuth and passkey sessions must also complete a second factor before protected data or session management is available if enrolled. Each recovery code works once. Keep your original login method and recovery codes available.
+Open **Security** within five minutes of sign-in. Scan the locally generated QR code with a TOTP app, save your recovery codes offline and confirm one code. Password sign-ins use Better Auth's challenge. OAuth and passkey sessions must also complete a second factor before protected data or session management is available if enrolled. Each recovery code works once. If you have used or lost them, create new ones under **Security**, also as an administrator. The old ones then stop working. Keep your original login method and recovery codes available.
 
 Passkeys require a compatible authenticator and a stable HTTPS host (or localhost in development). The configured origin determines the relying party ID. Changing domains can require enrolling new passkeys. The browser test uses a virtual WebAuthn authenticator with user verification. It exercises enrollment, sign-in, a second-factor challenge and removal.
 

@@ -619,3 +619,52 @@ test("a user can sign out one of their own sessions only", async (t) => {
   await db.prepare("UPDATE session SET verified_at = 1000").run();
   assert.equal(await remove(current, keptId), 204);
 });
+
+test("recovery codes can be replaced after a full check, also by administrators", async (t) => {
+  const mf = await setup(t, []);
+  const db = await mf.getD1Database("DB");
+  const request = client(mf);
+  const password = randomBytes(16).toString("hex");
+  const email = "test-admin@example.test";
+  await addMember(db, "test-admin", email, password);
+  const signIn = () => request("auth/sign-in/email", "", { email, password });
+  const first = sessionCookie(await signIn());
+  const create = (cookie, data = { password }) =>
+    request("auth/two-factor/generate-backup-codes", cookie, data);
+  assert.equal((await create("")).status, 403);
+  assert.equal((await create(first)).status, 400);
+
+  const enrollment = await (
+    await request("auth/two-factor/enable", first, { password })
+  ).json();
+  const verified = await request("auth/two-factor/verify-totp", first, {
+    code: URI.parse(enrollment.totpURI).generate(),
+  });
+  const cookie = sessionCookie(verified);
+  await db.prepare("UPDATE session SET verified_at = NULL").run();
+  assert.equal((await create(cookie)).status, 403);
+  await db
+    .prepare(
+      "UPDATE session SET verified_at = 1000, created_at = created_at - 301000",
+    )
+    .run();
+  assert.equal((await create(cookie)).status, 403);
+  await db.prepare("UPDATE session SET created_at = created_at + 301000").run();
+  assert.equal((await create(cookie, {})).status, 400);
+  assert.equal((await create(cookie, { password: "wrong" })).status, 400);
+
+  const created = await create(cookie);
+  assert.equal(created.status, 200);
+  const { backupCodes } = await created.json();
+  assert.equal(backupCodes.length, enrollment.backupCodes.length);
+
+  const challenge = (await signIn()).headers
+    .getSetCookie()
+    .map((s) => s.split(";")[0])
+    .join("; ");
+  const recover = async (code) =>
+    (await request("auth/two-factor/verify-backup-code", challenge, { code }))
+      .status;
+  assert.equal(await recover(enrollment.backupCodes[0]), 401);
+  assert.equal(await recover(backupCodes[0]), 200);
+});

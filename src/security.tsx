@@ -74,6 +74,82 @@ export function Challenge() {
   );
 }
 
+function CodeList({ codes }: { codes: string[] }) {
+  return (
+    <>
+      <strong>
+        {t("Save these single-use recovery codes somewhere safe.")}
+      </strong>
+      <ul className="grid grid-cols-2 font-mono text-sm" data-testid="codes">
+        {codes.map((code) => (
+          <li key={code}>{code}</li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function RecoveryCodes({ password }: { password: boolean }) {
+  const create = useMutation({
+    mutationFn: async (form: FormData) => {
+      const result = await auth.twoFactor.generateBackupCodes(
+        password ? { password: String(form.get("password")) } : {},
+      );
+      if (result.error) throw new Error();
+      return result.data.backupCodes;
+    },
+    // Keep the codes only while they are on screen.
+    gcTime: 0,
+  });
+  return (
+    <>
+      <h2>{t("Recovery codes")}</h2>
+      {create.data ? (
+        <div role="status" className="grid gap-4">
+          <CodeList codes={create.data} />
+          <p>{t("Your old recovery codes no longer work.")}</p>
+        </div>
+      ) : (
+        <form
+          className="grid gap-4"
+          aria-label={t("Recovery codes")}
+          onSubmit={(event) => {
+            event.preventDefault();
+            create.mutate(new FormData(event.currentTarget));
+          }}
+        >
+          <p>
+            {t(
+              "Create new codes if you have used or lost the old ones. The old ones stop working.",
+            )}
+          </p>
+          {password && (
+            <label>
+              {t("Current password")}
+              <input
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+              />
+            </label>
+          )}
+          <button className="secondary" disabled={create.isPending}>
+            {t("Create new recovery codes")}
+          </button>
+          {create.isError && (
+            <p role="alert">
+              {t(
+                "Check your details or sign in again before changing security settings.",
+              )}
+            </p>
+          )}
+        </form>
+      )}
+    </>
+  );
+}
+
 export function Security({ account }: { account: Account }) {
   const [setup, setSetup] = useState<{
     totpURI: string;
@@ -160,17 +236,7 @@ export function Security({ account }: { account: Account }) {
               <code className="break-all" data-testid="setup-key">
                 {new URL(setup.totpURI).searchParams.get("secret")}
               </code>
-              <strong>
-                {t("Save these single-use recovery codes somewhere safe.")}
-              </strong>
-              <ul
-                className="grid grid-cols-2 font-mono text-sm"
-                data-testid="codes"
-              >
-                {setup.backupCodes.map((code) => (
-                  <li key={code}>{code}</li>
-                ))}
-              </ul>
+              <CodeList codes={setup.backupCodes} />
               <label>
                 {t("Authenticator code")}
                 <input
@@ -209,6 +275,9 @@ export function Security({ account }: { account: Account }) {
             </p>
           )}
         </form>
+      )}
+      {account.twoFactorEnabled && (
+        <RecoveryCodes password={account.providers.includes("credential")} />
       )}
       <h2>{t("Passkeys")}</h2>
       {account.passkeys.map((key) => (
