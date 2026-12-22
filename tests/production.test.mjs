@@ -1209,3 +1209,35 @@ test("an administrator can turn off a lost second factor only when the owner all
     assert.equal(sessionCookie(await signIn("m", trusted)), undefined);
   }
 });
+
+test("a deleted account is reported once and never blocked by the mail service", async (t) => {
+  let mailDown = false;
+  const { mf, db, request, password, signIn, receive } = await emailSetup(
+    t,
+    ({ url }) =>
+      mailDown && url === "https://api.resend.com/emails"
+        ? new Response("{}", { status: 500 })
+        : undefined,
+  );
+  const finnish = client(mf, { "x-language": "fi" });
+  const remove = (send, cookie, confirm) =>
+    send("me", cookie, { confirm }, undefined, "DELETE");
+  const members = () => db.prepare("SELECT count(*) AS n FROM user").first("n");
+
+  const cookie = await signIn();
+  assert.equal((await remove(request, cookie, "wrong")).status, 400);
+  await db.prepare("UPDATE session SET created_at = created_at - 300000").run();
+  assert.equal((await remove(request, cookie, "old@example.test")).status, 403);
+  await receive();
+  assert.equal(await members(), 1);
+  await db.prepare("UPDATE session SET created_at = created_at + 300000").run();
+  assert.equal((await remove(finnish, cookie, "old@example.test")).status, 200);
+  await receive("old: Tilisi poistettiin");
+  assert.equal(await members(), 0);
+
+  await addMember(db, "next", "next@example.test", password);
+  const next = await signIn("next@example.test");
+  mailDown = true;
+  assert.equal((await remove(request, next, "next@example.test")).status, 200);
+  assert.equal(await members(), 0);
+});
