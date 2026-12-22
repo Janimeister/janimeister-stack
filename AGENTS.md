@@ -16,14 +16,14 @@ In the original janimeister-stack repository, Claude and Codex share this work. 
 
 Use Node.js 24. For a fresh checkout, run `npm ci`, then `npm run setup`.
 
-| When                           | Run                                                                                                      |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| Any change                     | `npm run format:check`, `npm run lint`, `npm run typecheck`                                              |
-| Logic or validation            | `npm test`                                                                                               |
-| Anything in the Worker         | `npm run build`, then `npm run test:worker`                                                              |
-| UI or a user flow              | `npm run test:e2e`                                                                                       |
-| Schema                         | `npm run db:generate`, review the SQL, then `npm run db:local`                                           |
-| Wrangler or deployment changes | The build, `deploy:check` and `check-deploy.mjs` steps in `.github/workflows/test.yml`, for both targets |
+| When                            | Run                                                                                                      |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Any change                      | `npm run format:check`, `npm run lint`, `npm run typecheck`                                              |
+| Logic or validation             | `npm test`                                                                                               |
+| Anything in the Worker          | `npm run build`, then `npm run test:worker`                                                              |
+| UI or a user flow               | `npm run test:e2e`                                                                                       |
+| Schema                          | `npm run db:generate`, review the SQL, then `npm run db:local`                                           |
+| Cloudflare config or deployment | The build, `deploy:check` and `check-deploy.mjs` steps in `.github/workflows/test.yml`, for both targets |
 
 `npm run test:worker` tests the last build, so build first.
 

@@ -93,20 +93,20 @@ See [the foundation checklist](FOUNDATION.md) for the template's scope.
 
 ## Development checks
 
-| Command                                   | What it checks                                                                          |
-| ----------------------------------------- | --------------------------------------------------------------------------------------- |
-| `npm run format:check` and `npm run lint` | Prettier and ESLint                                                                     |
-| `npm test`                                | Provider restrictions and strict input validation in Vitest                             |
-| `npm run build`                           | TypeScript and the Vite production build                                                |
-| `npm run test:worker`                     | Built Worker in Miniflare with fresh D1, OAuth redirects and disabled local credentials |
-| `npm run deploy:check`                    | Cloudflare CLI dry run after building                                                   |
-| `npm run test:e2e`                        | Local browser sign-in, session revocation, user isolation and accessibility             |
+| Command                                   | What it checks                                                                       |
+| ----------------------------------------- | ------------------------------------------------------------------------------------ |
+| `npm run format:check` and `npm run lint` | Prettier and ESLint                                                                  |
+| `npm test`                                | Provider restrictions and strict input validation in Vitest                          |
+| `npm run build`                           | TypeScript and the Vite production build                                             |
+| `npm run test:worker`                     | Built Worker in Miniflare with fresh D1, and a release against a fake Cloudflare API |
+| `npm run deploy:check`                    | Cloudflare CLI dry run after building                                                |
+| `npm run test:e2e`                        | Local browser sign-in, session revocation, user isolation and accessibility          |
 
 Run setup before the browser tests, stop any running dev server and install Chromium once with `npx playwright install chromium --only-shell`. Playwright starts its own server. Test users remain in the local development database. The mail test intercepts outgoing mail in Miniflare. The OAuth test uses dummy IDs and stops before contacting external providers.
 
 For schema changes, edit `worker/db/schema.ts`, run `npm run db:generate`, review the generated SQL, then run `npm run db:local`. Commit SQL and migration metadata together. Keep migrations compatible with the previous live Worker since migrations are applied first. Rolling back a Worker does not undo a database migration.
 
-Cloudflare Vite plugin 2.x and the `cf` CLI share `cloudflare.config.ts`. Local setup uses a reserved development UUID and `.cloudflare/state`. Keep that UUID out of both release targets. The CLI reads `migrations/` and tracks applied files in `d1_migrations`.
+Cloudflare Vite plugin 2.x and the `cf` CLI share `cloudflare.config.ts`. Local setup uses a reserved development UUID and `.cloudflare/state`. Keep that UUID out of both release targets. The development server only reads settings from `.dev.vars` that are also declared under `env` in `cloudflare.config.ts`, so add new ones to both. The CLI reads `migrations/` and tracks applied files in `d1_migrations`.
 
 When upgrading from 1.x, expect an empty local database. The old `.wrangler/state` stays in place. Export any needed development data using the old checkout first. To roll back, restore the previous revision as a unit (including the lockfile, Wrangler config, scripts and workflows), then run `npm ci` and `npm run setup` again. Neither state directory imports changes from the other.
 
