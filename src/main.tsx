@@ -1,5 +1,12 @@
 import { t, locale } from "./i18n";
-import { StrictMode, lazy, Suspense, useEffect, useState } from "react";
+import {
+  type ReactNode,
+  StrictMode,
+  lazy,
+  Suspense,
+  useEffect,
+  useState,
+} from "react";
 import { createRoot } from "react-dom/client";
 import {
   QueryClient,
@@ -154,85 +161,100 @@ function Screen({
   );
 }
 
+function usePageTitle(label: Parameters<typeof t>[0]) {
+  useEffect(() => {
+    document.title = `${t(label)} · Janimeister Stack`;
+  }, [label]);
+}
+
+function titled(label: Parameters<typeof t>[0], page: ReactNode) {
+  return function TitledPage() {
+    usePageTitle(label);
+    return page;
+  };
+}
+
 const root = createRootRoute({
   component: Shell,
-  notFoundComponent: () => (
+  notFoundComponent: titled(
+    "Page not found",
     <main className="notice">
       <h1>{t("Page not found")}</h1>
       <Link to="/">{t("Return home")}</Link>
-    </main>
+    </main>,
   ),
 });
 const routeTree = root.addChildren([
   createRoute({
     getParentRoute: () => root,
     path: "/terms",
-    component: () => <Information page="terms" />,
+    component: titled("Terms", <Information page="terms" />),
   }),
   createRoute({
     getParentRoute: () => root,
     path: "/privacy",
-    component: () => <Information page="privacy" />,
+    component: titled("Privacy", <Information page="privacy" />),
   }),
   createRoute({
     getParentRoute: () => root,
     path: "/admin",
-    component: () => <Screen mode="admin" />,
+    component: titled("Administration", <Screen mode="admin" />),
   }),
   createRoute({
     getParentRoute: () => root,
     path: "/settings/security",
-    component: () => <Screen mode="security" />,
+    component: titled("Security", <Screen mode="security" />),
   }),
   createRoute({
     getParentRoute: () => root,
     path: "/challenge",
-    component: Challenge,
+    component: titled("Verify sign-in", <Challenge />),
   }),
   createRoute({
     getParentRoute: () => root,
     path: "/settings/account",
-    component: () => <Screen mode="account" />,
+    component: titled("Account", <Screen mode="account" />),
   }),
   createRoute({
     getParentRoute: () => root,
     path: "/forgot-password",
-    component: () => <Recovery reset={false} />,
+    component: titled("Reset password", <Recovery reset={false} />),
   }),
   createRoute({
     getParentRoute: () => root,
     path: "/reset-password",
-    component: () => <Recovery reset />,
+    component: titled("Choose a password", <Recovery reset />),
   }),
   createRoute({
     getParentRoute: () => root,
     path: "/",
-    component: () => <Screen mode="login" />,
+    component: titled("Sign in", <Screen mode="login" />),
   }),
   createRoute({
     getParentRoute: () => root,
     path: "/login",
-    component: () => <Screen mode="login" />,
+    component: titled("Sign in", <Screen mode="login" />),
   }),
   createRoute({
     getParentRoute: () => root,
     path: "/register",
-    component: () => <Screen mode="register" />,
+    component: titled("Create account", <Screen mode="register" />),
   }),
   createRoute({
     getParentRoute: () => root,
     path: "/dashboard",
-    component: () => <Screen mode="dashboard" />,
+    component: titled("Profile", <Screen mode="dashboard" />),
   }),
   createRoute({
     getParentRoute: () => root,
     path: "/settings/sessions",
-    component: () => <Screen mode="sessions" />,
+    component: titled("Sessions", <Screen mode="sessions" />),
   }),
 ]);
 // Also shown when a page was open during a deployment and its files are gone.
 // Reloading is left to the user, so a lasting error cannot cause a reload loop.
 function PageError() {
+  usePageTitle("This page could not be shown");
   return (
     <main className="notice">
       <h1>{t("This page could not be shown")}</h1>
