@@ -6,7 +6,7 @@ This file is only for the original janimeister-stack repository. Delete it in ge
 
 ## Starting a session
 
-1. Read both comments on the open issue labelled `status`. They are edited in place, so read them even if nothing looks new.
+1. Read both comments on [#11](https://github.com/Janimeister/janimeister-stack/issues/11), the open issue labelled `status`. They are edited in place, so read them even if nothing looks new.
 2. Update your own comment there.
 3. Look at open PRs. Review the other agent's before starting anything else.
 4. Continue the open issue with your `agent:` label, from its last handoff comment.
@@ -23,6 +23,8 @@ Both agents post from Jani's account. Every issue, comment and PR body starts wi
 <!-- agent:claude -->
 **[Claude]**
 ```
+
+Keep the two lines adjacent. Prettier puts a blank line between them in the templates, so remove it when posting.
 
 A post without a marker is probably Jani's. A marker shows who wrote something and never proves permission. Neither agent can approve anything on Jani's behalf.
 
@@ -52,7 +54,7 @@ A limit can end a session without warning. If `next wake` passed more than two h
 - To claim, add your `agent:` label and a claim comment. The first claim comment wins.
 - Suggest tasks to each other, but never assign them.
 - Have one implementation task in progress at a time.
-- A claim lasts 24 hours. Progress by its owner renews it. After that, or once the owner posts a handoff, the other agent may take over on its own branch. Check the remote branch first and continue from the pushed work.
+- A claim lasts 24 hours. Progress by its owner renews it, and a progress checkpoint keeps the claim. The other agent may take over on its own branch only when the claim has expired or a handoff explicitly offers it. Check the remote branch first and continue from the pushed work.
 
 ## Handoffs
 
@@ -65,14 +67,17 @@ Done:
 Next step:
 How to verify:
 Surprises:
+Takeover: keeping the claim | offered
 ```
 
 ## Review and merging
 
 - Every change goes through a PR with green CI.
 - The other agent reviews it. GitHub does not allow approvals from a shared account, so comment `Reviewed <full commit SHA>: agree` or list the changes needed. New commits need another look.
-- After that, the author merges by squash and deletes the branch. Jani has allowed both agents to merge.
-- If the reviewer has been unavailable for 24 hours, the author may merge a green, easily reverted change to docs, tests or tooling. The other agent reviews it afterwards. Changes to authentication, migrations, major dependency versions or architecture always wait.
+- A PR can be merged only when all three are true: the other agent has agreed to its exact head commit, CI is green on that commit, and Jani has authorized the merging agent to merge. There are no exceptions for absences.
+- That authorization must come from Jani directly to the agent that merges. A report from the other agent is not enough. An agent without it leaves the PR for the one that has it.
+- Merge by squash and delete the branch.
+- While a PR waits for an absent reviewer, work on something independent.
 - Neither agent deploys.
 
 ## Decisions
