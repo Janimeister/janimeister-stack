@@ -191,3 +191,50 @@ for (const step of ["old", "new"] as const) {
     expect(position).toBeGreaterThan(0);
   });
 }
+
+test("a late address conflict rolls back session and reset link removal", async () => {
+  expect(await start("new@example.test")).toBe(202);
+  expect(await call("/confirm", { token: mail[0].token })).toBe(202);
+  const token = mail[1].token;
+  const expires = Date.now() + 60_000;
+  await db.batch([
+    db
+      .prepare(
+        "INSERT INTO session(id,user_id,token,expires_at,created_at,updated_at) VALUES ('other','m','other-token',?,0,0)",
+      )
+      .bind(expires),
+    db
+      .prepare(
+        "INSERT INTO verification(id,identifier,value,expires_at,created_at,updated_at) VALUES ('reset','reset-password:test','m',?,0,0)",
+      )
+      .bind(expires),
+    db.prepare(
+      "INSERT INTO user(id,email,email_verified,name,created_at,updated_at) VALUES ('late','new@example.test',1,'Late',0,0)",
+    ),
+  ]);
+  const state = () =>
+    db
+      .prepare(
+        `SELECT email,
+      EXISTS(SELECT 1 FROM session WHERE id = 'other') AS otherSession,
+      EXISTS(SELECT 1 FROM verification WHERE id = 'reset') AS resetLink
+      FROM user WHERE id = 'm'`,
+      )
+      .first();
+
+  expect(await call("/confirm", { token })).toBe(400);
+  expect(await state()).toEqual({
+    email: "old@example.test",
+    otherSession: 1,
+    resetLink: 1,
+  });
+
+  // The same batch can now commit, including both deletes.
+  await db.prepare("DELETE FROM user WHERE id = 'late'").run();
+  expect(await call("/confirm", { token })).toBe(200);
+  expect(await state()).toEqual({
+    email: "new@example.test",
+    otherSession: 0,
+    resetLink: 0,
+  });
+});
