@@ -20,10 +20,7 @@ test("setup creates a fresh secret and preserves local edits", () => {
       expect(Boolean(secret)).toBe(true);
       expect(created.replace(secret ?? "", "") === example).toBe(true);
 
-      const edited = created.replace("GITHUB_CLIENT_ID=", "      const edited = created.replace(
-        "GITHUB_CLIENT_ID=",
-        "GITHUB_CLIENT_ID=test",
-      );test");
+      const edited = created.replace("GITHUB_CLIENT_ID=", "$&test");
       expect(edited !== created).toBe(true);
       writeFileSync(file, edited);
       execFileSync(process.execPath, [script], { cwd });
