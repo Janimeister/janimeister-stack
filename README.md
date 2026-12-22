@@ -68,7 +68,7 @@ Email registration, email sign-in and password reset requests then require a fre
 
 ## Worker error logs
 
-Production and staging enable Workers Logs with automatic invocation logs off. For an unexpected Hono 500, use the response’s `X-Request-Id` to find the matching `worker.request_failed` event by `requestId`. Better Auth emits `auth.error` with its own independent ID. Its logger drops messages, arguments and lower levels. Handled responses may have no event.
+Production and staging enable Workers Logs with automatic invocation logs off. For an unexpected Hono 500, use the response’s `X-Request-Id` to find the matching `worker.request_failed` event by `requestId`. Unexpected auth route failures use the same handler. For background and handled errors, the Better Auth logger emits `auth.error` with its own independent ID. Its logger drops messages, arguments and lower levels. Handled responses may have no event.
 
 These two events contain only the event name and a generated UUID. [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) can attach platform metadata and collect other console output or uncaught exceptions. Restrict log access and review retention and third-party logging before release. Never add request data or raw errors to console output.
 

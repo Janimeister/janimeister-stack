@@ -179,6 +179,6 @@ export function createAuth(
       enabled: !options.local || options.email,
       storage: "database",
     },
-    onAPIError: { errorURL: env.BETTER_AUTH_URL + "/login" },
+    onAPIError: { throw: true, errorURL: env.BETTER_AUTH_URL + "/login" },
   });
 }
