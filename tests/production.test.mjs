@@ -130,6 +130,22 @@ test("production build only starts configured OAuth providers", async (t) => {
   }
 });
 
+test("pages and API responses send the same HTTPS policy", async (t) => {
+  const mf = await setup(t);
+  const api = await mf.dispatchFetch(origin + "/api/health");
+  const policy = api.headers.get("strict-transport-security");
+  assert.equal(policy, "max-age=15552000");
+  const built = readFileSync(
+    resolve(dirname(configFile), config.assets.directory, "_headers"),
+    "utf8",
+  );
+  const [path, ...rules] = built.trim().split("\n");
+  assert.equal(path, "/*");
+  assert.ok(
+    rules.some((r) => r.trim() === "Strict-Transport-Security: " + policy),
+  );
+});
+
 test("email verification, one-use recovery and session revocation", async (t) => {
   const mail = [];
   const mf = await setup(t, mail);
