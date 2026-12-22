@@ -13,8 +13,10 @@ const copy = {
   },
 };
 
+export type Language = keyof typeof copy;
+
 /** Reads the interface language sent by the client. Anything unknown is English. */
-export function mailLanguage(request: Request | undefined): keyof typeof copy {
+export function mailLanguage(request: Request | undefined): Language {
   return request?.headers.get("x-language") === "fi" ? "fi" : "en";
 }
 
@@ -24,7 +26,7 @@ export async function sendMail(
   email: string,
   token: string,
   kind: "verify" | "reset",
-  language: keyof typeof copy = "en",
+  language: Language = "en",
 ) {
   const verify = kind === "verify";
   const link = new URL(
@@ -34,6 +36,20 @@ export async function sendMail(
   link.searchParams.set("token", token);
   if (verify) link.searchParams.set("callbackURL", "/login?verified=1");
   const { [kind]: subject, ignore } = copy[language];
+  await deliver(
+    env,
+    email,
+    subject,
+    subject + "\n\n" + link.href + "\n\n" + ignore,
+  );
+}
+
+export async function deliver(
+  env: Bindings,
+  email: string,
+  subject: string,
+  text: string,
+) {
   const result = await fetch("https://api.resend.com/emails", {
     method: "POST",
     signal: AbortSignal.timeout(8000),
@@ -45,7 +61,7 @@ export async function sendMail(
       from: env.EMAIL_FROM,
       to: [email],
       subject,
-      text: subject + "\n\n" + link.href + "\n\n" + ignore,
+      text,
     }),
   }).catch(() => null);
   if (!result?.ok) throw new Error("Email delivery failed");

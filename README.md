@@ -65,7 +65,11 @@ To enable production password accounts, include both `RESEND_API_KEY` and `EMAIL
 
 Each verification or password reset email request to Resend times out after eight seconds. The Worker does not retry automatically.
 
-Sign-in requires verification when mail is enabled. Signing in again with valid credentials resends the verification link for unverified accounts. Recovery links for verified password accounts expire after 15 minutes. A successful reset signs out existing sessions. Keep recovery URLs out of analytics, logs and email tracking. Test deliverability and Worker CPU usage on your chosen plan before launch.
+Sign-in requires verification when mail is enabled. Signing in again with valid credentials resends the verification link for unverified accounts. Recovery links for verified password accounts expire after 15 minutes. A successful reset signs out existing sessions. Keep recovery URLs out of analytics, logs and email tracking.
+
+When mail is enabled, users with a verified address also get a message when their password, authenticator, passkeys or linked sign-in methods change. It is sent after the change and never blocks it. A failed delivery logs `mail.notice_failed` without details and is not retried. Edit the text in `worker/notices.ts`. See [the decision record](docs/decisions/0003-security-emails.md).
+
+Test deliverability and Worker CPU usage on your chosen plan before launch.
 
 ## Abuse controls
 

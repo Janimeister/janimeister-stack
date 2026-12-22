@@ -1,6 +1,8 @@
 import { verifyChallenge } from "./turnstile";
 import { admin } from "./admin";
 import { cleanup } from "./cleanup";
+import { mailLanguage } from "./mail";
+import { noticeFor, sendNotice } from "./notices";
 import { active, administrator, flags } from "./access";
 import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
@@ -122,24 +124,26 @@ app.all("/api/auth/*", async (c) => {
       );
   }
   let verifiedAt: Date | null | undefined;
-  if (
-    [
-      "/api/auth/get-session",
-      "/api/auth/revoke-other-sessions",
-      "/api/auth/link-social",
-      "/api/auth/unlink-account",
-      "/api/auth/change-password",
-      "/api/auth/passkey/generate-register-options",
-      "/api/auth/passkey/verify-registration",
-      "/api/auth/passkey/delete-passkey",
-      "/api/auth/two-factor/enable",
-      "/api/auth/two-factor/disable",
-      "/api/auth/two-factor/generate-backup-codes",
-    ].includes(c.req.path)
-  ) {
-    const identity = await createAuth(c.env, options).api.getSession({
-      headers: c.req.raw.headers,
-    });
+  const sensitive = [
+    "/api/auth/get-session",
+    "/api/auth/revoke-other-sessions",
+    "/api/auth/link-social",
+    "/api/auth/unlink-account",
+    "/api/auth/change-password",
+    "/api/auth/passkey/generate-register-options",
+    "/api/auth/passkey/verify-registration",
+    "/api/auth/passkey/delete-passkey",
+    "/api/auth/two-factor/enable",
+    "/api/auth/two-factor/disable",
+    "/api/auth/two-factor/generate-backup-codes",
+  ].includes(c.req.path);
+  const identity =
+    sensitive || path === "POST /api/auth/two-factor/verify-totp"
+      ? await createAuth(c.env, options).api.getSession({
+          headers: c.req.raw.headers,
+        })
+      : null;
+  if (sensitive) {
     if (identity?.user.twoFactorEnabled)
       verifiedAt = await verified(c.env.DB, identity.session.id);
     if (
@@ -174,6 +178,14 @@ app.all("/api/auth/*", async (c) => {
       .set({ verifiedAt })
       .where(eq(session.token, token));
   }
+  const notice =
+    identity &&
+    response.ok &&
+    noticeFor(path, Boolean(identity.user.twoFactorEnabled));
+  if (notice)
+    c.executionCtx.waitUntil(
+      sendNotice(c.env, identity.user, notice, mailLanguage(c.req.raw)),
+    );
   return response;
 });
 
