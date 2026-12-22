@@ -65,7 +65,7 @@ To enable production password accounts, include both `RESEND_API_KEY` and `EMAIL
 
 Each verification or password reset email request to Resend times out after eight seconds. The Worker does not retry automatically.
 
-Sign-in requires verification when mail is enabled. Signing in again with valid credentials resends the verification link for unverified accounts. Recovery links for verified password accounts expire after 15 minutes. A successful reset signs out existing sessions. Keep recovery URLs out of analytics, logs and email tracking.
+Sign-in requires verification when mail is enabled. Signing in again with valid credentials resends the verification link for unverified accounts. Registering with an address that already has an account gives the same answer as a new one, and the address gets a message that it already has an account. Recovery links for verified password accounts expire after 15 minutes. A successful reset signs out existing sessions. Keep recovery URLs out of analytics, logs and email tracking.
 
 When mail is enabled, users can change their address under **Account**. Both the old and the new mailbox confirm it, unless the user has just completed a second factor that has been on for at least seven days. Test both paths with real mailboxes before launch. See [the decision record](docs/decisions/0004-email-changes.md).
 

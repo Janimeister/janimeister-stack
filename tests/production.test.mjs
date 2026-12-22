@@ -1241,3 +1241,77 @@ test("a deleted account is reported once and never blocked by the mail service",
   assert.equal((await remove(request, next, "next@example.test")).status, 200);
   assert.equal(await members(), 0);
 });
+
+test("registering an address twice gives the same answer and tells its owner", async (t) => {
+  const mail = [];
+  let mailDown = false;
+  const mf = await setup(t, mail, false, ({ url }) =>
+    mailDown && url === "https://api.resend.com/emails"
+      ? new Response("{}", { status: 500 })
+      : undefined,
+  );
+  const db = await mf.getD1Database("DB");
+  const request = client(mf);
+  const finnish = client(mf, { "x-language": "fi" });
+  const password = randomBytes(16).toString("hex");
+  const register = async (send, name) => {
+    const response = await send("auth/sign-up/email", "", {
+      email: name + "@example.test",
+      password: password + "x",
+      name: "Someone",
+    });
+    const { token, user, ...rest } = await response.json();
+    // The ID and times always differ, and the address is the one that was sent.
+    const { id, createdAt, updatedAt, email, ...details } = user;
+    assert.equal(email, name + "@example.test");
+    assert.ok(id && createdAt && updatedAt);
+    return {
+      status: response.status,
+      cookies: response.headers.getSetCookie(),
+      keys: Object.keys(user),
+      token,
+      rest,
+      details,
+    };
+  };
+  const receive = async (...expected) => {
+    for (let i = 0; i < 100 && mail.length < expected.length; i++)
+      await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, 100));
+    const received = mail.splice(0);
+    assert.deepEqual(
+      received.map((m) => m.to[0].split("@")[0] + ": " + m.subject),
+      expected,
+    );
+    return received[0];
+  };
+  await addMember(db, "m", "member@example.test", password);
+
+  const answer = await register(request, "new");
+  assert.equal(answer.status, 200);
+  await receive("new: Verify your email address");
+  assert.deepEqual(await register(request, "member"), answer);
+  const { text } = await receive("member: You already have an account");
+  assert.doesNotMatch(text, /https?:/);
+  // An unverified address may belong to someone else, so it gets no new link.
+  assert.deepEqual(await register(finnish, "new"), answer);
+  assert.doesNotMatch(
+    (await receive("new: Sinulla on jo tili")).text,
+    /https?:/,
+  );
+  mailDown = true;
+  assert.deepEqual(await register(request, "member"), answer);
+
+  // None of these attempts changed the member's account.
+  const signIn = (password) =>
+    request("auth/sign-in/email", "", {
+      email: "member@example.test",
+      password,
+    });
+  assert.equal((await signIn(password)).status, 200);
+  assert.equal((await signIn(password + "x")).status, 401);
+  assert.equal(
+    await db.prepare("SELECT count(*) AS n FROM user").first("n"),
+    2,
+  );
+});

@@ -191,6 +191,16 @@ export function createAuth(
       requireEmailVerification: options.email,
       revokeSessionsOnPasswordReset: true,
       resetPasswordTokenExpiresIn: 900,
+      // The page tells everyone to check their inbox, so this address needs a
+      // message too. Unverified ones get it as well, as they would on sign-up.
+      // It has no link, because someone else may have registered the address.
+      onExistingUserSignUp: ({ user: { email } }, request) =>
+        sendNotice(
+          env,
+          { email, emailVerified: true },
+          "registered",
+          mailLanguage(request),
+        ),
       async onPasswordReset({ user }, request) {
         const language = mailLanguage(request);
         await cancelEmailChange(env.DB, user.id);
