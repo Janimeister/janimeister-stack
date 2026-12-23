@@ -152,6 +152,8 @@ app.all("/api/auth/*", async (c) => {
     sensitive || path === "POST /api/auth/two-factor/verify-totp"
       ? await createAuth(c.env, options).api.getSession({
           headers: c.req.raw.headers,
+          // Better Auth renews the session and its cookie when it handles the request.
+          query: { disableRefresh: true },
         })
       : null;
   if (sensitive) {
@@ -213,9 +215,17 @@ async function verified(db: D1Database, id: string) {
 import { createMiddleware } from "hono/factory";
 const requireIdentity = createMiddleware<AppEnv>(async (c, next) => {
   const auth = createAuth(c.env, c.get("options"));
-  const identity = await auth.api.getSession({ headers: c.req.raw.headers });
+  const { response: identity, headers } = await auth.api.getSession({
+    headers: c.req.raw.headers,
+    returnHeaders: true,
+  });
   if (!identity || !(await active(c.env.DB, identity.user.id)))
     return c.json({ error: "Sign in required" }, 401);
+  // Without this, a renewed session would still end when its first cookie does.
+  // An ended session sends nothing, because a late answer that deletes the
+  // cookie could undo a new sign-in.
+  for (const cookie of headers.getSetCookie())
+    c.header("Set-Cookie", cookie, { append: true });
   if (
     identity.user.twoFactorEnabled &&
     !(await verified(c.env.DB, identity.session.id))

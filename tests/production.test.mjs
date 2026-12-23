@@ -1390,3 +1390,52 @@ test("a reset recovers an unverified account for the owner of the address", asyn
   await new Promise((r) => setTimeout(r, 200));
   assert.deepEqual(mail, []);
 });
+
+test("using a session renews its cookie as well as the database", async (t) => {
+  const mf = await setup(t, []);
+  const db = await mf.getD1Database("DB");
+  const request = client(mf);
+  const password = randomBytes(16).toString("hex");
+  const day = 86_400_000;
+  await addMember(db, "m", "member@example.test", password);
+  const signedIn = await request("auth/sign-in/email", "", {
+    email: "member@example.test",
+    password,
+  });
+  const cookie = sessionCookie(signedIn);
+  const daysLeft = async () =>
+    Math.round(
+      ((await db
+        .prepare("SELECT expires_at FROM session")
+        .first("expires_at")) -
+        Date.now()) /
+        day,
+    );
+  const age = () =>
+    db
+      .prepare("UPDATE session SET expires_at = expires_at - ?")
+      .bind(3 * day)
+      .run();
+
+  for (const path of ["me", "auth/get-session"]) {
+    await age();
+    assert.equal(await daysLeft(), 4);
+    const renewed = await request(path, cookie);
+    assert.equal(renewed.status, 200);
+    assert.equal(await daysLeft(), 7);
+    // The same session, so other open tabs stay signed in.
+    assert.equal(sessionCookie(renewed), cookie);
+    assert.match(
+      renewed.headers.getSetCookie().join("\n"),
+      /session_token=.*Max-Age=604800;.*HttpOnly; Secure/,
+    );
+    const again = await request(path, cookie);
+    assert.equal(again.status, 200);
+    assert.deepEqual(again.headers.getSetCookie(), []);
+  }
+
+  await db.prepare("DELETE FROM session").run();
+  const ended = await request("me", cookie);
+  assert.equal(ended.status, 401);
+  assert.deepEqual(ended.headers.getSetCookie(), []);
+});

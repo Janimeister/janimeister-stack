@@ -124,7 +124,7 @@ Product content belongs to each generated application.
 
 Choose a preset avatar or set a unique, case-insensitive username under **Profile**. Under **Account**, you can link another configured provider using the same verified email address, download a JSON copy of your profile, sign-in methods and active sessions, or delete your account. The export excludes tokens, password hashes and authentication secrets. Linking, unlinking and deletion require a session less than five minutes old. Deletion also requires typing the full email address and removes linked identities and sessions. Extend these operations when adding product data.
 
-Under **Sessions**, sign out one other device or all of them at once. The browser and system names come from what the browser reports, so an iPad usually shows as a Mac.
+Sign-ins last seven days and are renewed by use, at most once a day. Under **Sessions**, sign out one other device or all of them at once. The browser and system names come from what the browser reports, so an iPad usually shows as a Mac.
 
 Accounts with a password can change it under **Security** within five minutes of sign-in. It requires the current password and, if enrolled, a completed second factor. All other devices are signed out.
 
