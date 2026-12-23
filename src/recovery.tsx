@@ -45,7 +45,7 @@ export function Recovery({ reset }: { reset: boolean }) {
           <p role="status">
             {reset
               ? t("Password changed. Sign in again.")
-              : t("If you have a verified password account, check your inbox.")}
+              : t("If your account has a password, check your inbox.")}
           </p>
         ) : (
           <form onSubmit={submit} className="grid gap-5 mt-7">

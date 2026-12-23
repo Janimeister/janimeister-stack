@@ -1323,3 +1323,70 @@ test("registering an address twice gives the same answer and tells its owner", a
     2,
   );
 });
+
+test("a reset recovers an unverified account for the owner of the address", async (t) => {
+  const mail = [];
+  const mf = await setup(t, mail);
+  const db = await mf.getD1Database("DB");
+  const request = client(mf);
+  const email = "owner@example.test";
+  const [first, second] = [0, 1].map(() => randomBytes(16).toString("hex"));
+  const receive = async (subject) => {
+    for (let i = 0; i < 100 && !mail.length; i++)
+      await new Promise((r) => setTimeout(r, 20));
+    const [message, ...rest] = mail.splice(0);
+    assert.equal(message?.subject, subject);
+    assert.deepEqual(rest, []);
+    return message;
+  };
+  const signIn = (password) =>
+    request("auth/sign-in/email", "", { email, password });
+  const reset = async (address) => {
+    const response = await request("auth/request-password-reset", "", {
+      email: address,
+    });
+    return { status: response.status, body: await response.json() };
+  };
+
+  // Someone else registers the address, so its owner does not know the password.
+  await request("auth/sign-up/email", "", {
+    email,
+    password: first,
+    name: "Someone",
+  });
+  await receive("Verify your email address");
+  assert.equal(sessionCookie(await signIn(first)), undefined);
+  await receive("Verify your email address");
+
+  const answer = await reset(email);
+  assert.equal(answer.status, 200);
+  const link = await receive("Reset your password");
+  const used = await request("auth/reset-password", "", {
+    token: link.searchParams.get("token"),
+    newPassword: second,
+  });
+  assert.equal(used.status, 200);
+  await receive("Your password was changed");
+  assert.equal((await signIn(first)).status, 401);
+  const owner = await signIn(second);
+  assert.equal(owner.status, 200);
+  assert.equal((await request("me", sessionCookie(owner))).status, 200);
+
+  // Accounts without a password and unknown addresses get the same answer.
+  await db
+    .prepare(
+      "INSERT INTO user(id,email,email_verified,name,created_at,updated_at) VALUES ('g','github@example.test',0,'M',1,1)",
+    )
+    .run();
+  await db
+    .prepare(
+      "INSERT INTO account(id,user_id,account_id,provider_id,created_at,updated_at) VALUES ('g','g','g','github',1,1)",
+    )
+    .run();
+  for (const address of ["github@example.test", "unknown@example.test"]) {
+    await db.prepare("DELETE FROM rate_limit").run();
+    assert.deepEqual(await reset(address), answer);
+  }
+  await new Promise((r) => setTimeout(r, 200));
+  assert.deepEqual(mail, []);
+});
