@@ -95,3 +95,24 @@ test("release checks reject each README placeholder independently", () => {
     reject({ ...settings, [secret]: "<client secret>" });
   }
 });
+
+test("release secret length excludes surrounding whitespace", () => {
+  const valid = {
+    BETTER_AUTH_URL: "https://dashboard.test",
+    BETTER_AUTH_SECRET: "x".repeat(32),
+    EMAIL_FROM: "sender@dashboard.test",
+    RESEND_API_KEY: "test-key",
+  };
+  checkSecrets(valid);
+  const padded = " " + valid.BETTER_AUTH_SECRET + "\n";
+  const settings = { ...valid, BETTER_AUTH_SECRET: padded };
+  checkSecrets(settings);
+  assert.equal(settings.BETTER_AUTH_SECRET, padded);
+
+  const short = "x".repeat(31);
+  for (const value of [" " + short, short + "\n", " " + short + " ", short]) {
+    assert.throws(() => checkSecrets({ ...valid, BETTER_AUTH_SECRET: value }), {
+      message: "Use a random BETTER_AUTH_SECRET of 32+ characters.",
+    });
+  }
+});
