@@ -114,11 +114,12 @@ test("blocked storage still allows a temporary theme", async ({ page }) => {
   const alert = page.getByRole("alert");
   const register = page.getByRole("link", { name: "Create account" });
   await expect(register).toBeVisible();
-  const top = await page.getByRole("main").evaluate((el) => el.offsetTop);
+  const main = page.getByRole("main");
+  const top = await main.evaluate((el) => el.getBoundingClientRect().top);
   await language.click();
   await expect(alert).toHaveText("Could not save language.");
   await expect(alert).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole("main")).toHaveJSProperty("offsetTop", top);
+  expect(await main.evaluate((el) => el.getBoundingClientRect().top)).toBe(top);
   await page.getByRole("button", { name: "Dismiss" }).click();
   await expect(alert).toBeHidden();
   await register.click({ trial: true });
