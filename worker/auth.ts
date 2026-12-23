@@ -5,6 +5,7 @@ import { sendNotice } from "./notices";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import {
+  APIError,
   addOAuthServerContext,
   createAuthMiddleware,
   getOAuthState,
@@ -111,7 +112,12 @@ export function createAuth(
       session: {
         create: {
           before: async (data) => {
-            if (!(await active(env.DB, data.userId))) return false;
+            // Runs only after a correct sign-in, so this tells outsiders nothing.
+            if (!(await active(env.DB, data.userId)))
+              throw new APIError("FORBIDDEN", {
+                code: "ACCOUNT_SUSPENDED",
+                message: "Account suspended",
+              });
           },
         },
       },

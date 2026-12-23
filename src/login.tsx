@@ -8,6 +8,10 @@ import { auth, providersQuery } from "./api";
 import { profile } from "../shared/contracts";
 import { returnPage } from "./return";
 
+const suspended = "ACCOUNT_SUSPENDED";
+const suspendedText = () =>
+  t("This account is suspended. Contact the administrator of this site.");
+
 export function Login({ register }: { register: boolean }) {
   const providers = useQuery(providersQuery);
   // A verification link always leads here with "verified", and adds "error" if it failed.
@@ -21,7 +25,10 @@ export function Login({ register }: { register: boolean }) {
         ? t(
             "This verification link is invalid or has expired. Sign in with your password to get a new one.",
           )
-        : t("Sign-in failed. Try again with the original provider."),
+        : // The code is added after the "oauth" that sign-in started with.
+          query.getAll("error").includes(suspended)
+          ? suspendedText()
+          : t("Sign-in failed. Try again with the original provider."),
   );
   const [notice, setNotice] = useState(
     verification && !failed ? t("Email verified. You can now sign in.") : "",
@@ -70,6 +77,12 @@ export function Login({ register }: { register: boolean }) {
         : await auth.signIn.email(credentials, challenge.request);
       if (result.error?.code === "REGISTRATION_CLOSED") {
         setError(t("Registration is closed."));
+        setBusy(false);
+        return;
+      }
+      if (result.error?.code === suspended) {
+        setError(suspendedText());
+        setNotice("");
         setBusy(false);
         return;
       }
@@ -158,11 +171,16 @@ export function Login({ register }: { register: boolean }) {
                 onClick={async () => {
                   setBusy(true);
                   try {
-                    const result = await auth.signIn.passkey();
-                    if (result.error) throw new Error();
+                    const { error } = await auth.signIn.passkey();
+                    if (error)
+                      throw new Error("code" in error ? error.code : "");
                     location.replace(returnPage());
-                  } catch {
-                    setError(t("Passkey sign-in was cancelled or failed."));
+                  } catch (error) {
+                    setError(
+                      error instanceof Error && error.message === suspended
+                        ? suspendedText()
+                        : t("Passkey sign-in was cancelled or failed."),
+                    );
                     setBusy(false);
                   }
                 }}

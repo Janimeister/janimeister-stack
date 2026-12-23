@@ -73,6 +73,8 @@ const fi = {
   Security: "Tietoturva",
   "Sign out": "Kirjaudu ulos",
   "Sign in again": "Kirjaudu uudelleen",
+  "This account is suspended. Contact the administrator of this site.":
+    "Tämä tili on jäädytetty. Ota yhteyttä sivuston ylläpitäjään.",
   "Check the code and try again.": "Tarkista koodi ja yritä uudelleen.",
   "Sign out failed. Try again.":
     "Uloskirjautuminen epäonnistui. Yritä uudelleen.",
