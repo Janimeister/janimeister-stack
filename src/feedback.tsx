@@ -1,8 +1,15 @@
 import { useEffect, useState } from "react";
-import { Check, X } from "lucide-react";
+import { Check, CircleAlert, X } from "lucide-react";
 import { t } from "./i18n";
 
-export function Toast({ children }: { children: string }) {
+export function Toast({
+  children,
+  role = "status",
+}: {
+  children: string;
+  role?: "status" | "alert";
+}) {
+  const Icon = role === "alert" ? CircleAlert : Check;
   const [visible, setVisible] = useState(true);
   useEffect(() => {
     const timeout = setTimeout(() => setVisible(false), 6000);
@@ -11,8 +18,8 @@ export function Toast({ children }: { children: string }) {
   if (!visible) return null;
   return (
     <div className="toast">
-      <Check aria-hidden size={18} />
-      <span role="status">{children}</span>
+      <Icon aria-hidden size={18} />
+      <span role={role}>{children}</span>
       <button
         className="icon"
         type="button"

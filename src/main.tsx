@@ -1,4 +1,5 @@
 import { t, locale } from "./i18n";
+import { readPreference, savePreference } from "./preferences";
 import { appName } from "../shared/app";
 import {
   type ReactNode,
@@ -29,6 +30,7 @@ import { accountQuery } from "./api";
 
 import { Recovery } from "./recovery";
 import { ConfirmEmail } from "./email-change";
+import { Toast } from "./feedback";
 import { Login } from "./login";
 
 import "@fontsource-variable/manrope";
@@ -43,9 +45,8 @@ const Challenge = lazy(() =>
 );
 
 function Shell() {
-  const [theme, setTheme] = useState(
-    () => localStorage.getItem("theme") ?? "system",
-  );
+  const [theme, setTheme] = useState(() => readPreference("theme") ?? "system");
+  const [languageErrors, setLanguageErrors] = useState(0);
   useEffect(() => {
     const preference = matchMedia("(prefers-color-scheme: dark)");
     const apply = () => {
@@ -68,8 +69,11 @@ function Shell() {
             lang={locale === "fi" ? "en" : "fi"}
             aria-label={locale === "fi" ? "EN · English" : "FI · Suomi"}
             onClick={() => {
-              localStorage.setItem("language", locale === "fi" ? "en" : "fi");
-              location.reload();
+              if (savePreference("language", locale === "fi" ? "en" : "fi")) {
+                location.reload();
+              } else {
+                setLanguageErrors((count) => count + 1);
+              }
             }}
           >
             {locale === "fi" ? "EN" : "FI"}
@@ -86,7 +90,7 @@ function Shell() {
               aria-label={t("Theme")}
               value={theme}
               onChange={(event) => {
-                localStorage.setItem("theme", event.target.value);
+                savePreference("theme", event.target.value);
                 setTheme(event.target.value);
               }}
             >
@@ -97,6 +101,11 @@ function Shell() {
           </div>
         </div>
       </header>
+      {languageErrors > 0 && (
+        <Toast key={languageErrors} role="alert">
+          {t("Could not save language.")}
+        </Toast>
+      )}
       <Suspense
         fallback={
           <main className="notice" role="status">

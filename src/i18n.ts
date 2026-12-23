@@ -1,4 +1,7 @@
+import { readPreference } from "./preferences";
+
 const fi = {
+  "Could not save language.": "Kielen tallennus epäonnistui.",
   "Administration unavailable. Check your access and sign in again.":
     "Hallinta ei ole käytettävissä. Tarkista käyttöoikeutesi ja kirjaudu uudelleen.",
   "Loading administration…": "Ladataan hallintaa…",
@@ -245,7 +248,7 @@ const fi = {
   registration: "rekisteröityminen",
   preview: "esikatselu",
 } as const;
-export const locale = localStorage.getItem("language") === "fi" ? "fi" : "en";
+export const locale = readPreference("language") === "fi" ? "fi" : "en";
 document.documentElement.lang = locale;
 export function t(key: keyof typeof fi): string {
   return locale === "fi" ? fi[key] : key;
