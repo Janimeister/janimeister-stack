@@ -91,3 +91,44 @@ test("release settings require both halves of each pair", () => {
     }
   }
 });
+
+test("release requires an exact HTTPS origin", () => {
+  const check = (url) =>
+    checkSecrets({
+      BETTER_AUTH_URL: url,
+      BETTER_AUTH_SECRET: "x".repeat(32),
+      EMAIL_FROM: "sender@dashboard.test",
+      RESEND_API_KEY: "test-key",
+    });
+  check("https://dashboard.test:8443");
+  for (const url of [
+    "https://",
+    "http://dashboard.test",
+    "https://dashboard.test/",
+    "https://dashboard.test/login",
+    "https://dashboard.test?mode=test",
+    "https://dashboard.test#profile",
+    "https://member@dashboard.test",
+  ])
+    assert.throws(() => check(url), /exact HTTPS origin/, url);
+});
+
+test("release requires a sign-in provider even with Turnstile", () => {
+  const base = {
+    BETTER_AUTH_URL: "https://dashboard.test",
+    BETTER_AUTH_SECRET: "x".repeat(32),
+  };
+  const turnstile = {
+    TURNSTILE_SITE_KEY: "test-site",
+    TURNSTILE_SECRET_KEY: "test-secret",
+  };
+  for (const settings of [base, { ...base, ...turnstile }])
+    assert.throws(() => checkSecrets(settings), /at least one sign-in/);
+
+  for (const provider of [
+    { EMAIL_FROM: "sender@dashboard.test", RESEND_API_KEY: "test-key" },
+    { GITHUB_CLIENT_ID: "test-id", GITHUB_CLIENT_SECRET: "test-secret" },
+    { GOOGLE_CLIENT_ID: "test-id", GOOGLE_CLIENT_SECRET: "test-secret" },
+  ])
+    checkSecrets({ ...base, ...provider });
+});
