@@ -204,12 +204,33 @@ export function createAuth(
       async onPasswordReset({ user }, request) {
         const language = mailLanguage(request);
         await cancelEmailChange(env.DB, user.id);
-        await background(sendNotice(env, user, "password", language));
+        // The link was sent to this address, so using it proves access to it.
+        if (!user.emailVerified)
+          await drizzle(env.DB)
+            .update(schema.user)
+            .set({ emailVerified: true, updatedAt: new Date() })
+            .where(
+              and(
+                eq(schema.user.id, user.id),
+                eq(schema.user.email, user.email),
+              ),
+            );
+        await background(
+          sendNotice(
+            env,
+            { email: user.email, emailVerified: true },
+            "password",
+            language,
+          ),
+        );
       },
       async sendResetPassword({ user, token }, request) {
         // Read before awaiting, while the request is still active.
         const language = mailLanguage(request);
-        if (!user.emailVerified || !options.email) return;
+        if (!options.email) return;
+        // Unverified addresses get a link too. Otherwise nobody could recover an
+        // account that someone else registered with their address. Nobody has
+        // been able to sign in to it, so the new password shuts them out.
         const credential = await drizzle(env.DB)
           .select({ id: schema.account.id })
           .from(schema.account)
