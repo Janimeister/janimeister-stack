@@ -32,6 +32,16 @@ test("enroll an authenticator and passkey, then verify both login paths", async 
     page.getByRole("button", { name, exact: true });
   await button("Add passkey").click();
   await expect(button("Remove passkey")).toBeVisible();
+
+  // Before enrollment, passkey sign-in returns directly without a challenge.
+  await button("Sign out").click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.goto("/settings/security");
+  await expect(page).toHaveURL(/\/login$/);
+  await button("Sign in with a passkey").click();
+  await expect(page).toHaveURL(/\/settings\/security$/);
+  await expect(button("Remove passkey")).toBeVisible();
+
   await page
     .getByRole("form", { name: "Two-factor authentication" })
     .getByLabel("Current password")
