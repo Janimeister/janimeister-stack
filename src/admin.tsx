@@ -25,30 +25,34 @@ function auditText(value: string) {
   ).find((k) => k === value);
   return key ? t(key) : value;
 }
+
+/** The Worker refused access, unlike a failure that may pass by itself. */
+class Denied extends Error {}
+
+async function read<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, init);
+  if ([401, 403].includes(response.status)) throw new Denied();
+  if (!response.ok) throw new Error();
+  return response.json();
+}
+
 export function Admin() {
   const [query, setQuery] = useState({ search: "", page: 0 });
   const client = useQueryClient();
   const info = useQuery({
     queryKey: ["admin", "overview"],
-    queryFn: async (): Promise<AdminData> => {
-      const response = await fetch("/api/admin");
-      if (!response.ok) throw new Error();
-      return response.json();
-    },
+    queryFn: () => read<AdminData>("/api/admin"),
     retry: false,
     gcTime: 0,
   });
   const members = useQuery({
     queryKey: ["admin", "members", query],
-    queryFn: async (): Promise<AdminMembers> => {
-      const response = await fetch("/api/admin/members", {
+    queryFn: () =>
+      read<AdminMembers>("/api/admin/members", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(query),
-      });
-      if (!response.ok) throw new Error();
-      return response.json();
-    },
+      }),
     retry: false,
     gcTime: 0,
     placeholderData: keepPreviousData,
@@ -71,8 +75,12 @@ export function Admin() {
         client.invalidateQueries(accountQuery),
       ]),
   });
-  // Only when nothing has loaded yet. If a later refresh fails, the page stays.
-  if (info.isLoadingError)
+  // If a later refresh fails, the page stays, but not after access was refused.
+  if (
+    info.isLoadingError ||
+    info.error instanceof Denied ||
+    members.error instanceof Denied
+  )
     return (
       <section className="grid gap-4">
         <p role="alert">
@@ -80,7 +88,14 @@ export function Admin() {
             "Administration unavailable. Check your access and sign in again.",
           )}
         </p>
-        <button className="secondary" onClick={() => info.refetch()}>
+        <button
+          className="secondary"
+          onClick={() => {
+            void client.invalidateQueries(accountQuery);
+            // Also drops what was loaded before.
+            void client.resetQueries({ queryKey: ["admin"] });
+          }}
+        >
           {t("Retry")}
         </button>
       </section>
@@ -159,7 +174,12 @@ export function Admin() {
       >
         <label>
           {t("Search by name, email or username")}
-          <input name="search" type="search" maxLength={254} />
+          <input
+            name="search"
+            type="search"
+            maxLength={254}
+            defaultValue={query.search}
+          />
         </label>
         <button className="secondary">{t("Search")}</button>
       </form>

@@ -132,10 +132,11 @@ test("a failed request keeps the administration page usable", async ({
   await page.route("**/api/me", (route) =>
     route.fulfill({ json: { ...account, admin: true } }),
   );
-  const down = { overview: true, members: true };
+  // The status to fail with, or 0.
+  const down = { overview: 500, members: 500 };
   await page.route("**/api/admin", (route) =>
     down.overview
-      ? route.fulfill({ status: 500, json: {} })
+      ? route.fulfill({ status: down.overview, json: {} })
       : route.fulfill({
           json: {
             stats: { members: 45, activeSessions: 1, suspended: 0 },
@@ -147,7 +148,7 @@ test("a failed request keeps the administration page usable", async ({
   await page.route("**/api/admin/members", (route) => {
     const { search, page } = route.request().postDataJSON();
     return down.members
-      ? route.fulfill({ status: 500, json: {} })
+      ? route.fulfill({ status: down.members, json: {} })
       : route.fulfill({
           json: {
             total: 45,
@@ -172,17 +173,17 @@ test("a failed request keeps the administration page usable", async ({
   // Nothing has loaded yet.
   await page.goto("/admin");
   await expect(alert).toContainText("Administration unavailable");
-  down.overview = false;
+  down.overview = 0;
   await button("Retry").click();
   await expect(flag).toBeVisible();
   await expect(alert).toHaveText("Could not load members.");
-  down.members = false;
+  down.members = 0;
   await button("Retry").click();
   await expect(page.getByText("Member  0")).toBeVisible();
   await expect(alert).toHaveCount(0);
 
   // A page and a search fail.
-  down.members = true;
+  down.members = 500;
   await button("Next").click();
   await expect(alert).toHaveText("Could not load members.");
   await expect(flag).toBeVisible();
@@ -195,12 +196,12 @@ test("a failed request keeps the administration page usable", async ({
   expect(
     (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
   ).toEqual([]);
-  down.members = false;
+  down.members = 0;
   await button("Retry").click();
   await expect(page.getByText("Member tiina 0")).toBeVisible();
 
   // A background refresh fails.
-  down.overview = down.members = true;
+  down.overview = down.members = 500;
   const failed = ["/api/admin", "/api/admin/members"].map((path) =>
     page.waitForResponse(
       (response) => response.url().endsWith(path) && response.status() === 500,
@@ -213,8 +214,36 @@ test("a failed request keeps the administration page usable", async ({
   await expect(alert).toContainText("Could not refresh.");
   await expect(page.getByText("Member tiina 0")).toBeVisible();
   await expect(flag).toBeVisible();
-  down.overview = down.members = false;
+  down.overview = down.members = 0;
   await button("Retry").click();
   await expect(alert).toHaveCount(0);
   await expect(page.getByText("Member tiina 0")).toBeVisible();
+
+  // Access is refused, while the account check still says administrator.
+  for (const [read, status] of [
+    ["overview", 403],
+    ["members", 403],
+    ["members", 401],
+  ] as const) {
+    down[read] = status;
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("visibilitychange"));
+    });
+    await expect(alert).toContainText("Administration unavailable");
+    await expect(page.getByText("tiina@example.test")).toHaveCount(0);
+    await expect(flag).toHaveCount(0);
+    await expect(search).toHaveCount(0);
+
+    // Trying again checks the account too, and shows nothing old meanwhile.
+    const checked = page.waitForRequest("**/api/me");
+    await button("Retry").click();
+    await checked;
+    await expect(alert).toContainText("Administration unavailable");
+    await expect(page.getByText("tiina@example.test")).toHaveCount(0);
+    down[read] = 0;
+    await button("Retry").click();
+    await expect(page.getByText("Member tiina 0")).toBeVisible();
+    await expect(search).toHaveValue("tiina");
+    await expect(alert).toHaveCount(0);
+  }
 });
