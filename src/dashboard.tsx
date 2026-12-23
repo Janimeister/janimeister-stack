@@ -4,7 +4,7 @@ import { t, locale } from "./i18n";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Security } from "./security";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 
 import { Users, Shield } from "lucide-react";
 import { Privacy } from "./privacy";
@@ -22,6 +22,7 @@ import {
 import { avatars, profile, type Account } from "../shared/contracts";
 import { auth, accountQuery } from "./api";
 import { browserName } from "./browser";
+import { forgetPage } from "./return";
 
 const Admin = lazy(() =>
   import("./admin").then((module) => ({ default: module.Admin })),
@@ -235,6 +236,8 @@ export function Dashboard({
   page: "dashboard" | "sessions" | "account" | "security" | "admin";
 }) {
   const Avatar = icons[account.avatar];
+  // The visitor has arrived, so the next sign-in opens the profile again.
+  useEffect(forgetPage, []);
   const logout = useMutation({
     mutationFn: async () => {
       if ((await auth.signOut()).error) throw new Error();

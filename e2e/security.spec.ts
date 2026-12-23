@@ -79,11 +79,19 @@ test("enroll an authenticator and passkey, then verify both login paths", async 
       })
     ).status(),
   ).toBe(403);
+  // A page opened before the second step opens after it.
+  await page.goto("/settings/sessions");
+  await expect(page).toHaveURL(/\/challenge$/);
   await button("Use recovery code").click();
   await page.getByLabel("Recovery code").fill(recovery);
   await button("Verify").click();
   await expect(page.getByRole("heading", { name: "Member" })).toBeVisible();
+  await expect(page).toHaveURL(/\/settings\/sessions$/);
   await button("Sign out").click();
+  await expect(page).toHaveURL(/\/login$/);
+  // The page asked for while signed out opens after both steps.
+  await page.goto("/settings/security");
+  await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await button("Sign in").click();
@@ -96,8 +104,7 @@ test("enroll an authenticator and passkey, then verify both login paths", async 
   await button("Use authenticator").click();
   await page.getByLabel("Authenticator code").fill(otp.generate());
   await button("Verify").click();
-  await expect(page.getByRole("heading", { name: "Member" })).toBeVisible();
-  await page.getByRole("link", { name: "Security" }).click();
+  await expect(page).toHaveURL(/\/settings\/security$/);
   await button("Remove passkey").click();
   await expect(button("Remove passkey")).toHaveCount(0);
 });
