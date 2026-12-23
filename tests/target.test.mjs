@@ -43,7 +43,7 @@ test("release checks reject stale builds, local IDs and unsafe logging", (t) => 
 
 test("administrator recovery requires an explicit release opt-in", () => {
   const valid = {
-    BETTER_AUTH_URL: "https://app.example",
+    BETTER_AUTH_URL: "https://dashboard.test",
     BETTER_AUTH_SECRET: "x".repeat(32),
     GITHUB_CLIENT_ID: "test-id",
     GITHUB_CLIENT_SECRET: "test-secret",
@@ -55,4 +55,27 @@ test("administrator recovery requires an explicit release opt-in", () => {
     assert.throws(() => check(value), /ADMIN_MFA_RESET/);
   for (const value of [true, false, null, ""])
     assert.throws(() => check(value), /non-empty strings/);
+});
+
+test("release checks reject each README placeholder independently", () => {
+  const valid = {
+    BETTER_AUTH_URL: "https://dashboard.test",
+    BETTER_AUTH_SECRET: "x".repeat(32),
+    EMAIL_FROM: "sender@dashboard.test",
+    RESEND_API_KEY: "test-key",
+  };
+  checkSecrets(valid);
+  const reject = (settings) =>
+    assert.throws(() => checkSecrets(settings), {
+      message: "Replace the README placeholders in WORKER_SECRETS.",
+    });
+  reject({ ...valid, BETTER_AUTH_URL: "https://app.example" });
+  for (const provider of ["GITHUB", "GOOGLE"]) {
+    const id = provider + "_CLIENT_ID";
+    const secret = provider + "_CLIENT_SECRET";
+    const settings = { ...valid, [id]: "test-id", [secret]: "test-secret" };
+    checkSecrets(settings);
+    reject({ ...settings, [id]: "<client ID>" });
+    reject({ ...settings, [secret]: "<client secret>" });
+  }
 });

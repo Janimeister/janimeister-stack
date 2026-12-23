@@ -10,6 +10,15 @@ export function checkSecrets(secrets) {
     throw new Error(
       "Use non-empty strings in WORKER_SECRETS and omit unused keys.",
     );
+  if (
+    secrets.BETTER_AUTH_URL === "https://app.example" ||
+    ["GITHUB", "GOOGLE"].some(
+      (key) =>
+        secrets[key + "_CLIENT_ID"]?.trim() === "<client ID>" ||
+        secrets[key + "_CLIENT_SECRET"]?.trim() === "<client secret>",
+    )
+  )
+    throw new Error("Replace the README placeholders in WORKER_SECRETS.");
   for (const [left, right] of [
     ["TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY"],
     ["EMAIL_FROM", "RESEND_API_KEY"],
