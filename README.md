@@ -14,7 +14,7 @@ npm run dev
 
 Open [localhost:5173](http://localhost:5173), choose **Create account** and use a test email and a password of at least 12 characters. No Cloudflare account or provider keys are needed locally. Try signing in again from an incognito window, then open **Sessions** in the first window and sign out the other session.
 
-- Setup generates a random secret in the ignored `.dev.vars` file and applies migrations to local D1. Repeating setup preserves that file. Keep the dev server on loopback.
+- Setup generates a random secret in the ignored `.dev.vars` file and applies migrations to local D1. Repeating setup preserves that file. If you customize `.dev.vars.example`, keep exactly one line containing only `BETTER_AUTH_SECRET=` so setup can fill it. Keep the dev server on loopback.
 - Unverified password sign-up and sign-in are enabled only by a development build on the exact origin `http://localhost:5173`. There is no email delivery or password recovery in development.
 - Production supports Google, GitHub and verified email. Register separate OAuth clients for local testing and add both values for each provider in `.dev.vars`. Use the callback paths below with the local origin.
 - Never commit secrets, local databases or build output. The Worker build directory can contain a copy of local secrets.
