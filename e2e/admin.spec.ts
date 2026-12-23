@@ -20,10 +20,11 @@ test("administrators can search members and read activity", async ({
   const changes: unknown[] = [];
   let reset = false;
   let fresh = false;
-  await page.route("**/api/me", async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({ json: { ...(await response.json()), admin: true } });
-  });
+  // Fetched once, because the page may still reload it when the test ends.
+  const account = await (await page.request.get("/api/me")).json();
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ json: { ...account, admin: true } }),
+  );
   await page.route("**/api/admin", (route) => {
     if (route.request().method() === "POST") {
       changes.push(route.request().postDataJSON());

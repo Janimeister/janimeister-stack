@@ -40,12 +40,10 @@ test("a render error keeps the header and shows no details", async ({
       password: randomUUID(),
     },
   });
-  await page.route("**/api/me", async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({
-      json: { ...(await response.json()), sessions: null },
-    });
-  });
+  const account = await (await page.request.get("/api/me")).json();
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ json: { ...account, sessions: null } }),
+  );
   await page.goto("/settings/sessions");
   await expect(
     page.getByRole("heading", { name: "This page could not be shown" }),
