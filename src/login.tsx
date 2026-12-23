@@ -82,7 +82,6 @@ export function Login({ register }: { register: boolean }) {
       }
       if (result.error?.code === suspended) {
         setError(suspendedText());
-        setNotice("");
         setBusy(false);
         return;
       }
@@ -297,7 +296,7 @@ export function Login({ register }: { register: boolean }) {
                 )}
               </>
             )}
-            {notice && (
+            {!error && notice && (
               <p role="status" className="mt-4">
                 {notice}
               </p>
