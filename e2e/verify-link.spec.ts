@@ -65,10 +65,26 @@ test("password and passkey sign-in explain a suspension", async ({ page }) => {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(alert).toHaveText(suspended);
 
-  await page.reload();
+  await page.goto("/login?verified=1");
+  await expect(page.getByText(verified)).toBeVisible();
   await expect(alert).toHaveCount(0);
   const passkey = page.getByRole("button", { name: "Sign in with a passkey" });
   await passkey.click();
   await expect(alert).toHaveText(suspended);
+  await expect(page.getByText(verified)).toHaveCount(0);
   await expect(passkey).toBeEnabled();
+});
+
+test("a rejected password replaces the verification notice", async ({
+  page,
+}) => {
+  await page.goto("/login?verified=1");
+  await expect(page.getByText(verified)).toBeVisible();
+  await page.getByLabel("Email address").fill(randomUUID() + "@example.test");
+  await page.getByLabel("Password", { exact: true }).fill(randomUUID());
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Check your email and password and try again.",
+  );
+  await expect(page.getByText(verified)).toHaveCount(0);
 });
