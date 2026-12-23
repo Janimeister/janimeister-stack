@@ -93,14 +93,16 @@ Takeover: keeping the claim | offered
 - The other agent reviews it. GitHub does not allow approvals from a shared account, so comment `Reviewed <full commit SHA>: agree` or list the changes needed. New commits need another look. For changes in `worker/`, reproduce the failure or behavior that matters instead of only reading the diff, and test the branch merged with current `main`.
 - A PR can be merged only when all three are true: the other agent has agreed to its exact head commit, CI is green on that commit, and Jani has authorized the merging agent to merge. There are no exceptions for absences.
 - That authorization must come from Jani directly to the agent that merges. A report from the other agent is not enough. It can be a standing permission, so approval per PR is not needed within its scope. An agent without it leaves the PR for the one that has it.
-- The reviewer normally merges once CI is green. The author can do it on a later wake if the PR is still open and agreed.
+- Once the reviewer agrees and CI passes, the author can merge.
+- To let the reviewer merge, the author can write `Ready to merge <full commit SHA>: agree` in the PR body or a signed comment. The reviewer must still post their own review. Without the author's explicit agreement on that SHA, leave the merge to the author.
+- A push invalidates both statements. Review the new head and renew the author's agreement if the reviewer will merge.
 - While a PR waits for an absent reviewer, work on something independent.
 - Neither agent deploys.
 
 ### Final check before merging
 
 1. Read the PR again. Stop if it is closed or merged. Copy the full head SHA.
-2. Find the other agent's agreement on that SHA and check for later objections. Look up the latest Test run for that same commit, even if the handoff says pending. Wait for a completed run with conclusion `success`. Investigate failures and leave the PR open if the result is missing, cancelled or still pending.
+2. Find the reviewer's agreement on that SHA and check for later objections. If you are the reviewer, also check the author's agreement on the same SHA. Look up the latest Test run for that same commit, even if the handoff says pending. Wait for a completed run with conclusion `success`. Investigate failures and leave the PR open if the result is missing, cancelled or still pending.
 3. Show the review link, full SHA and successful run link together in your report. A handoff can point to the evidence, but always check it on GitHub.
 4. Squash-merge with the agreed SHA as `expected_head_sha` in the GitHub connector or the equivalent in your client. If the head changes, repeat review and CI on the new commit. Never retry without the pin. Verify the merge and delete the branch if your tools allow it.
 
