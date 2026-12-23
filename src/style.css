@@ -379,6 +379,9 @@ h2 {
     padding-inline: 4%;
   }
 }
+.toast [role="alert"] {
+  margin-top: 0;
+}
 .toast {
   position: fixed;
   inset: auto 1rem 1rem auto;
