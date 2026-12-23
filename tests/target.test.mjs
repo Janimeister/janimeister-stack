@@ -20,6 +20,22 @@ test("release checks reject stale builds, local IDs and unsafe logging", (t) => 
     assert.equal(check(), targets[mode].id);
     const other = mode === "production" ? "staging" : "production";
     assert.throws(() => checkTarget(other, context, worker), /does not match/);
+    assert.throws(
+      () => checkTarget(mode, { ...context, isPreview: true }, worker),
+      /does not match/,
+    );
+    const stale = {
+      assets: { ...worker.assets, runWorkerFirst: [] },
+      triggers: [],
+      compatibilityFlags: [],
+      compatibilityDate: "2025-01-01",
+    };
+    for (const [key, value] of Object.entries(stale)) {
+      const build = { ...worker, [key]: value };
+      assert.throws(() => checkTarget(mode, context, build), {
+        message: "Worker build differs from configuration for " + key,
+      });
+    }
     worker.observability.logs.invocationLogs = true;
     assert.throws(check, /invocation logs/);
     worker.observability.logs.invocationLogs = false;
