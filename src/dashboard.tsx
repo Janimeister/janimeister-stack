@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { avatars, profile, type Account } from "../shared/contracts";
 import { auth, accountQuery } from "./api";
+import { browserName } from "./browser";
 
 const Admin = lazy(() =>
   import("./admin").then((module) => ({ default: module.Admin })),
@@ -146,13 +147,6 @@ function Profile({ account }: { account: Account }) {
   );
 }
 
-function browserName(agent: string | null) {
-  return (
-    agent?.match(/(Edg|Firefox|Chrome|Safari)\/\d+/)?.[0] ??
-    t("Unknown browser")
-  );
-}
-
 function Sessions({ account }: { account: Account }) {
   const client = useQueryClient();
   const revoke = useMutation({
@@ -175,36 +169,40 @@ function Sessions({ account }: { account: Account }) {
   return (
     <section>
       <h2>{t("Active sessions")}</h2>
-      {account.sessions.map((session) => (
-        <div className="session" key={session.id}>
-          <Laptop aria-hidden="true" />
-          <div>
-            <strong>
-              {session.current ? t("This device") : t("Other session")}
-            </strong>
-            <p>
-              {browserName(session.agent)} {t("· Signed in")}{" "}
-              {new Date(session.created).toLocaleString(locale)}
-            </p>
-            <p>
-              {t("Expires")} {new Date(session.expires).toLocaleString(locale)}
-            </p>
-            {!session.current && (
-              <button
-                className="secondary mt-3"
-                aria-label={`${t("Sign out session")}: ${browserName(session.agent)}, ${new Date(session.created).toLocaleString(locale)}`}
-                disabled={pending}
-                onClick={() => {
-                  revoke.reset();
-                  revokeOne.mutate(session.id);
-                }}
-              >
-                {t("Sign out session")}
-              </button>
-            )}
+      {account.sessions.map((session) => {
+        const browser = browserName(session.agent) ?? t("Unknown browser");
+        return (
+          <div className="session" key={session.id}>
+            <Laptop aria-hidden="true" />
+            <div>
+              <strong>
+                {session.current ? t("This device") : t("Other session")}
+              </strong>
+              <p>
+                {browser} {t("· Signed in")}{" "}
+                {new Date(session.created).toLocaleString(locale)}
+              </p>
+              <p>
+                {t("Expires")}{" "}
+                {new Date(session.expires).toLocaleString(locale)}
+              </p>
+              {!session.current && (
+                <button
+                  className="secondary mt-3"
+                  aria-label={`${t("Sign out session")}: ${browser}, ${new Date(session.created).toLocaleString(locale)}`}
+                  disabled={pending}
+                  onClick={() => {
+                    revoke.reset();
+                    revokeOne.mutate(session.id);
+                  }}
+                >
+                  {t("Sign out session")}
+                </button>
+              )}
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
       <button
         className="secondary"
         disabled={account.sessions.length < 2 || pending}
