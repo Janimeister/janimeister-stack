@@ -18,7 +18,22 @@ test("release checks reject stale builds, local IDs and unsafe logging", (t) => 
     const check = () => checkTarget(mode, context, worker);
     assert.equal(check(), targets[mode].id);
     const other = mode === "production" ? "staging" : "production";
-    assert.throws(() => checkTarget(other, context, worker), /does not match/);
+    assert.throws(
+      () => checkTarget(mode, { ...context, mode: other }, worker),
+      /does not match/,
+    );
+    const withDatabase = (changes) => ({
+      ...worker,
+      env: { ...worker.env, DB: { ...worker.env.DB, ...changes } },
+    });
+    for (const build of [
+      { ...worker, name: targets[other].name },
+      withDatabase({ type: "kv" }),
+      withDatabase({ name: targets[other].database }),
+      withDatabase({ id: targets[other].id }),
+    ]) {
+      assert.throws(() => checkTarget(mode, context, build), /does not match/);
+    }
     assert.throws(
       () => checkTarget(mode, { ...context, isPreview: true }, worker),
       /does not match/,
@@ -50,8 +65,12 @@ test("release checks reject stale builds, local IDs and unsafe logging", (t) => 
     checkTarget("production", context, configure(context).worker);
   production.id = staging.id.toUpperCase();
   assert.throws(check, /distinct/);
-  for (const id of ["00000000-0000-0000-0000-000000000000", "invalid"]) {
-    production.id = id;
-    assert.throws(check, /database ID/);
-  }
+  const checkBuild = () =>
+    checkTarget("production", context, configure(context).worker, true);
+  production.id = "00000000-0000-0000-0000-000000000000";
+  assert.equal(checkBuild(), production.id);
+  assert.throws(check, /database ID/);
+  production.id = "invalid";
+  assert.throws(checkBuild, /database ID/);
+  assert.throws(check, /database ID/);
 });
