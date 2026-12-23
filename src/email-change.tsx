@@ -1,6 +1,7 @@
 import { t, locale } from "./i18n";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { SignInAgain } from "./sign-in-again";
 import type { Account, EmailChangeResult } from "../shared/contracts";
 
 class RequestError extends Error {
@@ -76,16 +77,19 @@ export function EmailChange({ account }: { account: Account }) {
           <button className="secondary" disabled={change.isPending}>
             {t("Change email address")}
           </button>
-          {change.isError && (
-            <p role="alert">
-              {change.error instanceof RequestError &&
-              change.error.status === 429
-                ? t("Too many attempts. Try again in an hour.")
-                : t(
-                    "Could not start the change. Check your details, or sign in again if more than five minutes have passed.",
-                  )}
-            </p>
-          )}
+          {change.isError &&
+            (change.error instanceof RequestError &&
+            change.error.status === 429 ? (
+              <p role="alert">
+                {t("Too many attempts. Try again in an hour.")}
+              </p>
+            ) : (
+              <SignInAgain>
+                {t(
+                  "Could not start the change. Check your details, or sign in again if more than five minutes have passed.",
+                )}
+              </SignInAgain>
+            ))}
         </form>
       )}
     </>

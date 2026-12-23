@@ -1,4 +1,5 @@
 import { t, locale } from "./i18n";
+import { SignInAgain } from "./sign-in-again";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
@@ -139,11 +140,11 @@ function RecoveryCodes({ password }: { password: boolean }) {
             {t("Create new recovery codes")}
           </button>
           {create.isError && (
-            <p role="alert">
+            <SignInAgain>
               {t(
                 "Check your details or sign in again before changing security settings.",
               )}
-            </p>
+            </SignInAgain>
           )}
         </form>
       )}
@@ -268,13 +269,16 @@ export function Security({ account }: { account: Account }) {
                 ? t("Disable authenticator")
                 : t("Set up authenticator")}
           </button>
-          {change.isError && (
-            <p role="alert">
-              {t(
-                "Check your details or sign in again before changing security settings.",
-              )}
-            </p>
-          )}
+          {change.isError &&
+            (setup ? (
+              <p role="alert">{t("Check the code and try again.")}</p>
+            ) : (
+              <SignInAgain>
+                {t(
+                  "Check your details or sign in again before changing security settings.",
+                )}
+              </SignInAgain>
+            ))}
         </form>
       )}
       {account.twoFactorEnabled && (
@@ -301,11 +305,11 @@ export function Security({ account }: { account: Account }) {
         {t("Add passkey")}
       </button>
       {keys.isError && (
-        <p role="alert">
+        <SignInAgain>
           {t(
             "Could not update passkeys. Check device support or sign in again.",
           )}
-        </p>
+        </SignInAgain>
       )}
       {account.providers.includes("credential") && (
         <>
@@ -347,11 +351,11 @@ export function Security({ account }: { account: Account }) {
               {t("Change password")}
             </button>
             {password.isError && (
-              <p role="alert">
+              <SignInAgain>
                 {t(
                   "Could not change your password. Check your current password or sign in again.",
                 )}
-              </p>
+              </SignInAgain>
             )}
             {password.isSuccess && <Toast>{t("Password changed")}</Toast>}
           </form>

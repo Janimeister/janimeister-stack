@@ -23,8 +23,8 @@ const fi = {
     "Poista kaksivaiheinen tunnistautuminen käytöstä tililtä ",
   "First check who is asking, outside this site. An email alone is not enough. The member is signed out everywhere.":
     "Varmista ensin pyytäjän henkilöllisyys muuta kautta kuin tällä sivustolla. Pelkkä sähköposti ei riitä. Käyttäjä kirjataan ulos kaikkialta.",
-  "Sign out, sign in again with your second factor and retry within five minutes.":
-    "Kirjaudu ulos ja uudelleen sisään kaksivaiheisesti. Yritä sitten uudelleen viiden minuutin kuluessa.",
+  "Sign in again with your second factor and retry within five minutes.":
+    "Kirjaudu uudelleen kaksivaiheisesti ja yritä sitten uudelleen viiden minuutin kuluessa.",
   "Update failed. Please refresh.": "Päivitys epäonnistui. Päivitä sivu.",
   "Update saved": "Muutos tallennettu",
   Members: "Käyttäjät",
@@ -72,6 +72,8 @@ const fi = {
   Sessions: "Istunnot",
   Security: "Tietoturva",
   "Sign out": "Kirjaudu ulos",
+  "Sign in again": "Kirjaudu uudelleen",
+  "Check the code and try again.": "Tarkista koodi ja yritä uudelleen.",
   "Sign out failed. Try again.":
     "Uloskirjautuminen epäonnistui. Yritä uudelleen.",
   "Sign-in failed. Try again with the original provider.":

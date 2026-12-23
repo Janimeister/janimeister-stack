@@ -105,6 +105,9 @@ test("administrators can search members and read activity", async ({
   });
   await off.click();
   await expect(page.getByRole("alert")).toContainText("within five minutes");
+  await expect(
+    page.getByRole("button", { name: "Sign in again" }),
+  ).toBeVisible();
   fresh = true;
   await off.click();
   await expect(off).toHaveCount(0);

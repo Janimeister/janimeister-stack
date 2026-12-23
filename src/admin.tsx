@@ -10,6 +10,7 @@ import {
 import type { z } from "zod";
 import type { AdminData, AdminMembers, adminChange } from "../shared/contracts";
 import { accountQuery } from "./api";
+import { SignInAgain } from "./sign-in-again";
 
 function auditText(value: string) {
   if (value === "mfa-reset") return t("two-factor authentication turned off");
@@ -147,15 +148,16 @@ export function Admin() {
           </button>
         ))}
       </fieldset>
-      {change.isError && (
-        <span role="alert">
-          {change.error.message === "stale"
-            ? t(
-                "Sign out, sign in again with your second factor and retry within five minutes.",
-              )
-            : t("Update failed. Please refresh.")}
-        </span>
-      )}
+      {change.isError &&
+        (change.error.message === "stale" ? (
+          <SignInAgain>
+            {t(
+              "Sign in again with your second factor and retry within five minutes.",
+            )}
+          </SignInAgain>
+        ) : (
+          <span role="alert">{t("Update failed. Please refresh.")}</span>
+        ))}
       {change.isSuccess && <Toast>{t("Update saved")}</Toast>}
       <h3 className="font-bold">{t("Members")}</h3>
       <form

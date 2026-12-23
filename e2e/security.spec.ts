@@ -49,6 +49,13 @@ test("enroll an authenticator and passkey, then verify both login paths", async 
   await button("Set up authenticator").click();
   const secret = await page.getByTestId("setup-key").innerText();
   const otp = new TOTP({ secret });
+  // Signing in again would lose the setup, so a wrong code does not offer it.
+  await page.getByLabel("Authenticator code").fill("000");
+  await button("Confirm enrollment").click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Check the code and try again.",
+  );
+  await expect(button("Sign in again")).toHaveCount(0);
   await page.getByLabel("Authenticator code").fill(otp.generate());
   await button("Confirm enrollment").click();
   await expect(button("Disable authenticator")).toBeVisible();
