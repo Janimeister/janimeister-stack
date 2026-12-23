@@ -127,3 +127,20 @@ test("blocked storage still allows a temporary theme", async ({ page }) => {
   await expect(alert).toHaveText("Could not save language.");
   await expect(theme).toHaveValue("dark");
 });
+
+test("an unknown theme follows the system until replaced", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/login");
+  await page.evaluate(() => localStorage.setItem("theme", "auto"));
+  await page.reload();
+  const theme = page.getByRole("combobox", { name: "Theme" });
+  const html = page.locator("html");
+  await expect(theme).toHaveValue("system");
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await theme.selectOption("dark");
+  await page.reload();
+  await expect(theme).toHaveValue("dark");
+  await expect(html).toHaveAttribute("data-theme", "dark");
+});
