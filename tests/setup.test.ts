@@ -5,6 +5,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -24,6 +25,10 @@ test("setup creates a fresh secret and preserves local edits", () => {
       writeFileSync(join(cwd, ".dev.vars.example"), example);
       const file = join(cwd, ".dev.vars");
       execFileSync(process.execPath, [script], { cwd });
+      // A stricter umask may also remove owner permissions.
+      if (process.platform !== "win32") {
+        expect(statSync(file).mode & 0o077).toBe(0);
+      }
       const created = readFileSync(file, "utf8");
       const secret = /^BETTER_AUTH_SECRET=([a-f0-9]{64})$/m.exec(created)?.[1];
       // Only compare booleans so failures don't print generated secrets.
