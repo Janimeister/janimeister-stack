@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { lstatSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 
 function localSettings() {
@@ -17,14 +17,21 @@ function localSettings() {
   );
 }
 
-if (existsSync(".dev.vars")) {
+function keepSettings() {
+  if (!statSync(".dev.vars", { throwIfNoEntry: false })?.isFile()) {
+    throw new Error("Expected .dev.vars to point to a regular file.");
+  }
   console.log("Keeping your existing .dev.vars.");
+}
+
+if (lstatSync(".dev.vars", { throwIfNoEntry: false })) {
+  keepSettings();
 } else {
   try {
     writeFileSync(".dev.vars", localSettings(), { flag: "wx", mode: 0o600 });
     console.log("Created .dev.vars with a random local secret.");
   } catch (error) {
     if (error.code !== "EEXIST") throw error;
-    console.log("Keeping your existing .dev.vars.");
+    keepSettings();
   }
 }
