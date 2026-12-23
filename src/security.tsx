@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
 import { auth, accountQuery } from "./api";
+import { returnPage } from "./return";
 import type { Account } from "../shared/contracts";
 import { Toast } from "./feedback";
 
@@ -14,7 +15,7 @@ export function Challenge() {
         ? await auth.twoFactor.verifyBackupCode({ code })
         : await auth.twoFactor.verifyTotp({ code });
       if (result.error) throw new Error();
-      location.replace("/dashboard");
+      location.replace(returnPage());
     },
   });
   return (

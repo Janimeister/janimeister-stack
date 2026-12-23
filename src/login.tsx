@@ -6,6 +6,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, Eye, EyeOff, MapPin, Terminal } from "lucide-react";
 import { auth, providersQuery } from "./api";
 import { profile } from "../shared/contracts";
+import { returnPage } from "./return";
 
 export function Login({ register }: { register: boolean }) {
   const providers = useQuery(providersQuery);
@@ -37,7 +38,7 @@ export function Login({ register }: { register: boolean }) {
     try {
       const result = await auth.signIn.social({
         provider,
-        callbackURL: "/dashboard",
+        callbackURL: returnPage(),
         errorCallbackURL: "/login?error=oauth",
       });
       if (result.error) throw new Error();
@@ -97,7 +98,7 @@ export function Login({ register }: { register: boolean }) {
         location.replace("/challenge");
         return;
       }
-      location.replace("/dashboard");
+      location.replace(returnPage());
     } catch {
       setError(
         register
@@ -159,7 +160,7 @@ export function Login({ register }: { register: boolean }) {
                   try {
                     const result = await auth.signIn.passkey();
                     if (result.error) throw new Error();
-                    location.replace("/dashboard");
+                    location.replace(returnPage());
                   } catch {
                     setError(t("Passkey sign-in was cancelled or failed."));
                     setBusy(false);

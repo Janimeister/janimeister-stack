@@ -27,6 +27,7 @@ import {
 import { Moon, Sun, Monitor } from "lucide-react";
 import { Information } from "./information";
 import { accountQuery } from "./api";
+import { returnPage } from "./return";
 
 import { Recovery } from "./recovery";
 import { ConfirmEmail } from "./email-change";
@@ -170,7 +171,7 @@ function Screen({
     return <Dashboard key={me.data.id} account={me.data} page={mode} />;
   }
   return me.data ? (
-    <Navigate to="/dashboard" replace />
+    <Navigate to={returnPage()} replace />
   ) : (
     <Login key={mode} register={mode === "register"} />
   );
