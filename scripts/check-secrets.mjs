@@ -54,9 +54,9 @@ export function checkSecrets(secrets) {
     );
   if (
     typeof secrets.BETTER_AUTH_SECRET !== "string" ||
-    secrets.BETTER_AUTH_SECRET.length < 32
+    secrets.BETTER_AUTH_SECRET.trim().length < 32
   )
-    throw new Error("Configure a random BETTER_AUTH_SECRET.");
+    throw new Error("Use a random BETTER_AUTH_SECRET of 32+ characters.");
   if (
     !(secrets.EMAIL_FROM && secrets.RESEND_API_KEY) &&
     !["GITHUB", "GOOGLE"].some(
