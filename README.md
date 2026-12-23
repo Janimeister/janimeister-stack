@@ -53,7 +53,7 @@ The template deliberately starts with a placeholder database ID and a manual rel
 }
 ```
 
-Use the exact origin without a trailing slash. Additional hostnames will not accept sign-in. When removing a provider, also remove its secrets from the Worker in Cloudflare. Omitting keys from a deployment may leave existing secrets in place.
+Before applying migrations, the workflow rejects the sample origin and OAuth placeholders shown above. Use the exact origin without a trailing slash. Additional hostnames will not accept sign-in. When removing a provider, also remove its secrets from the Worker in Cloudflare. Omitting keys from a deployment may leave existing secrets in place.
 
 ## HTTPS
 
