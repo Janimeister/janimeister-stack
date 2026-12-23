@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { auth, providersQuery } from "./api";
 import { EmailChange } from "./email-change";
+import { SignInAgain } from "./sign-in-again";
 import type { Account } from "../shared/contracts";
 
 export function Privacy({ account }: { account: Account }) {
@@ -84,11 +85,11 @@ export function Privacy({ account }: { account: Account }) {
         </p>
       )}
       {providerChange.isError && (
-        <p role="alert">
+        <SignInAgain>
           {t(
             "Sign in again and check that both accounts use the same verified email address.",
           )}
-        </p>
+        </SignInAgain>
       )}
       {options?.email && <EmailChange account={account} />}
       <h2>{t("Your data")}</h2>
@@ -128,9 +129,9 @@ export function Privacy({ account }: { account: Account }) {
             {t("Permanently delete my account")}
           </button>
           {remove.isError && (
-            <p role="alert">
+            <SignInAgain>
               {t("Could not delete this account. Sign in again and retry.")}
-            </p>
+            </SignInAgain>
           )}
         </form>
       </details>
