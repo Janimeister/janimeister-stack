@@ -1,9 +1,11 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -60,6 +62,35 @@ test.each([
     expect(existsSync(file)).toBe(false);
 
     writeFileSync(file, "keep");
+    execFileSync(process.execPath, [script], { cwd });
+    expect(readFileSync(file, "utf8") === "keep").toBe(true);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test("setup requires a regular settings file", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "stack-setup-"));
+  try {
+    const file = join(cwd, ".dev.vars");
+    const script = resolve("scripts/setup.mjs");
+    function reject() {
+      const result = spawnSync(process.execPath, [script], { cwd });
+      expect(result.status).toBe(1);
+      expect(result.stderr.toString()).toContain("regular file");
+    }
+
+    mkdirSync(file);
+    reject();
+    rmSync(file, { recursive: true });
+
+    // Creating file symlinks can require elevated privileges on Windows.
+    if (process.platform === "win32") return;
+    const target = join(cwd, "settings");
+    symlinkSync(target, file);
+    reject();
+    expect(existsSync(target)).toBe(false);
+    writeFileSync(target, "keep");
     execFileSync(process.execPath, [script], { cwd });
     expect(readFileSync(file, "utf8") === "keep").toBe(true);
   } finally {
