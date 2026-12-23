@@ -58,7 +58,7 @@
     "test:e2e": "playwright test",
     "deploy:check": "cf deploy --prebuilt --no-provision --dry-run",
     "deploy": "cf deploy --prebuilt --no-provision",
-    "test:worker": "node --test tests/production.test.mjs tests/target.test.mjs tests/release.test.mjs"
+    "test:worker": "node --test tests/production.test.mjs tests/target.test.mjs tests/secrets.test.mjs tests/release.test.mjs"
   },
   "allowScripts": {
     "workerd": true,
