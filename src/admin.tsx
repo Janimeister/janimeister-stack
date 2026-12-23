@@ -26,12 +26,13 @@ function auditText(value: string) {
   return key ? t(key) : value;
 }
 
-/** The Worker refused access, unlike a failure that may pass by itself. */
-class Denied extends Error {}
-
-async function read<T>(path: string, init?: RequestInit): Promise<T> {
+/**
+ * Null when the Worker refuses access. As a result instead of an error, it
+ * replaces what was loaded before, so a later failure cannot show that again.
+ */
+async function read<T>(path: string, init?: RequestInit): Promise<T | null> {
   const response = await fetch(path, init);
-  if ([401, 403].includes(response.status)) throw new Denied();
+  if ([401, 403].includes(response.status)) return null;
   if (!response.ok) throw new Error();
   return response.json();
 }
@@ -76,11 +77,7 @@ export function Admin() {
       ]),
   });
   // If a later refresh fails, the page stays, but not after access was refused.
-  if (
-    info.isLoadingError ||
-    info.error instanceof Denied ||
-    members.error instanceof Denied
-  )
+  if (info.isLoadingError || info.data === null || members.data === null)
     return (
       <section className="grid gap-4">
         <p role="alert">

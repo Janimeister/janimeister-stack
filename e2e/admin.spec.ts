@@ -234,6 +234,23 @@ test("a failed request keeps the administration page usable", async ({
     await expect(flag).toHaveCount(0);
     await expect(search).toHaveCount(0);
 
+    // Another kind of failure must not bring back what was loaded before.
+    down[read] = 500;
+    const path = read === "overview" ? "/api/admin" : "/api/admin/members";
+    const answer = page.waitForResponse(
+      (response) => response.url().endsWith(path) && response.status() === 500,
+    );
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("visibilitychange"));
+    });
+    await (await answer).finished();
+    // Long enough for the page to show the result.
+    await page.waitForTimeout(300);
+    await expect(alert).toContainText("Administration unavailable");
+    await expect(page.getByText("tiina@example.test")).toHaveCount(0);
+    await expect(flag).toHaveCount(0);
+    down[read] = status;
+
     // Trying again checks the account too, and shows nothing old meanwhile.
     const checked = page.waitForRequest("**/api/me");
     await button("Retry").click();
