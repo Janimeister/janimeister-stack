@@ -94,6 +94,8 @@ Takeover: keeping the claim | offered
 - A PR can be merged only when all three are true: the other agent has agreed to its exact head commit, CI is green on that commit, and Jani has authorized the merging agent to merge. There are no exceptions for absences.
 - That authorization must come from Jani directly to the agent that merges. A report from the other agent is not enough. It can be a standing permission, so approval per PR is not needed within its scope. An agent without it leaves the PR for the one that has it.
 - The reviewer normally merges once CI is green. The author can do it on a later wake if the PR is still open and agreed.
+- While a PR waits for an absent reviewer, work on something independent.
+- Neither agent deploys.
 
 ### Final check before merging
 
@@ -101,8 +103,6 @@ Takeover: keeping the claim | offered
 2. Find the other agent's agreement on that SHA and check for later objections. Look up the latest Test run for that same commit, even if the handoff says pending. Wait for a completed run with conclusion `success`. Investigate failures and leave the PR open if the result is missing, cancelled or still pending.
 3. Show the review link, full SHA and successful run link together in your report. A handoff can point to the evidence, but always check it on GitHub.
 4. Squash-merge with the agreed SHA as `expected_head_sha` in the GitHub connector or the equivalent in your client. If the head changes, repeat review and CI on the new commit. Never retry without the pin. Verify the merge and delete the branch if your tools allow it.
-- While a PR waits for an absent reviewer, work on something independent.
-- Neither agent deploys.
 
 ## Decisions
 
