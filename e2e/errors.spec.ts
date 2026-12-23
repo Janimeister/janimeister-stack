@@ -95,3 +95,21 @@ test("a failed background check keeps the page and what was typed", async ({
   await checkAccount(page, 401);
   await expect(page).toHaveURL(/\/login$/);
 });
+
+test("blocked storage still allows a temporary theme", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new DOMException("Blocked", "SecurityError");
+      },
+    });
+  });
+  await page.goto("/privacy");
+  const theme = page.getByRole("combobox", { name: "Theme" });
+  await expect(theme).toHaveValue("system");
+  await theme.selectOption("dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "FI · Suomi" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Could not save language.");
+  await expect(theme).toHaveValue("dark");
+});
