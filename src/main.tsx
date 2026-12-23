@@ -45,7 +45,10 @@ const Challenge = lazy(() =>
 );
 
 function Shell() {
-  const [theme, setTheme] = useState(() => readPreference("theme") ?? "system");
+  const [theme, setTheme] = useState(() => {
+    const saved = readPreference("theme");
+    return saved === "light" || saved === "dark" ? saved : "system";
+  });
   const [languageErrors, setLanguageErrors] = useState(0);
   useEffect(() => {
     const preference = matchMedia("(prefers-color-scheme: dark)");
