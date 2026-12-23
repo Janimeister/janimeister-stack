@@ -71,19 +71,40 @@ export function Admin() {
         client.invalidateQueries(accountQuery),
       ]),
   });
-  if (info.isError || members.isError)
+  // Only when nothing has loaded yet. If a later refresh fails, the page stays.
+  if (info.isLoadingError)
     return (
-      <section role="alert">
-        {t("Administration unavailable. Check your access and sign in again.")}
+      <section className="grid gap-4">
+        <p role="alert">
+          {t(
+            "Administration unavailable. Check your access and sign in again.",
+          )}
+        </p>
+        <button className="secondary" onClick={() => info.refetch()}>
+          {t("Retry")}
+        </button>
       </section>
     );
-  if (!info.data || !members.data)
+  if (!info.data)
     return <section role="status">{t("Loading administration…")}</section>;
   const { stats, events, flags } = info.data;
-  const { users, total } = members.data;
+  const { users, total } = members.data ?? { users: [], total: 0 };
   return (
     <section className="grid gap-6 min-w-0">
       <h2>{t("Administration")}</h2>
+      {(info.isRefetchError || members.isRefetchError) && (
+        <div className="grid gap-3">
+          <p role="alert">
+            {t("Could not refresh. This information may be out of date.")}
+          </p>
+          <button
+            className="secondary"
+            onClick={() => client.refetchQueries({ queryKey: ["admin"] })}
+          >
+            {t("Retry")}
+          </button>
+        </div>
+      )}
       <dl className="flex flex-wrap gap-6">
         {Object.entries({
           [t("Members")]: stats.members,
@@ -143,10 +164,21 @@ export function Admin() {
         <button className="secondary">{t("Search")}</button>
       </form>
       <p role="status">
-        {!total
-          ? t("No members found.")
-          : query.search && `${t("Members found:")} ${total}`}
+        {members.isPending
+          ? t("Loading members…")
+          : members.data &&
+            (!total
+              ? t("No members found.")
+              : query.search && `${t("Members found:")} ${total}`)}
       </p>
+      {members.isLoadingError && (
+        <div className="grid gap-3">
+          <p role="alert">{t("Could not load members.")}</p>
+          <button className="secondary" onClick={() => members.refetch()}>
+            {t("Retry")}
+          </button>
+        </div>
+      )}
       <ul aria-busy={members.isPlaceholderData}>
         {users.map((u) => (
           <li key={u.id} className="admin-row">
