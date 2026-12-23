@@ -5,6 +5,10 @@ const fi = {
   "Administration unavailable. Check your access and sign in again.":
     "Hallinta ei ole käytettävissä. Tarkista käyttöoikeutesi ja kirjaudu uudelleen.",
   "Loading administration…": "Ladataan hallintaa…",
+  "Could not refresh. This information may be out of date.":
+    "Päivitys epäonnistui. Tiedot voivat olla vanhentuneita.",
+  "Loading members…": "Ladataan käyttäjiä…",
+  "Could not load members.": "Käyttäjiä ei voitu ladata.",
   Administration: "Hallinta",
   "Active sessions": "Aktiiviset istunnot",
   "Feature flags": "Toimintojen hallinta",

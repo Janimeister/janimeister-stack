@@ -116,3 +116,151 @@ test("administrators can search members and read activity", async ({
   await expect(page.getByRole("button", { name: "Next" })).toBeDisabled();
   expect(requests.at(-1)).toEqual({ search: "nobody", page: 0 });
 });
+
+test("a failed request keeps the administration page usable", async ({
+  page,
+}) => {
+  await page.request.post("/api/auth/sign-up/email", {
+    headers: { origin: "http://localhost:5173" },
+    data: {
+      name: "Boss",
+      email: randomUUID() + "@example.test",
+      password: randomUUID(),
+    },
+  });
+  const account = await (await page.request.get("/api/me")).json();
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ json: { ...account, admin: true } }),
+  );
+  // The status to fail with, or 0.
+  const down = { overview: 500, members: 500 };
+  await page.route("**/api/admin", (route) =>
+    down.overview
+      ? route.fulfill({ status: down.overview, json: {} })
+      : route.fulfill({
+          json: {
+            stats: { members: 45, activeSessions: 1, suspended: 0 },
+            flags: { registration: true, preview: false },
+            events: [],
+          } satisfies AdminData,
+        }),
+  );
+  await page.route("**/api/admin/members", (route) => {
+    const { search, page } = route.request().postDataJSON();
+    return down.members
+      ? route.fulfill({ status: down.members, json: {} })
+      : route.fulfill({
+          json: {
+            total: 45,
+            users: [
+              {
+                id: "u1",
+                name: `Member ${search} ${page}`,
+                email: "tiina@example.test",
+                suspended: false,
+                admin: false,
+                mfaReset: false,
+              },
+            ],
+          } satisfies AdminMembers,
+        });
+  });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const alert = page.getByRole("alert");
+  const flag = button("New registrations · On");
+
+  // Nothing has loaded yet.
+  await page.goto("/admin");
+  await expect(alert).toContainText("Administration unavailable");
+  down.overview = 0;
+  await button("Retry").click();
+  await expect(flag).toBeVisible();
+  await expect(alert).toHaveText("Could not load members.");
+  down.members = 0;
+  await button("Retry").click();
+  await expect(page.getByText("Member  0")).toBeVisible();
+  await expect(alert).toHaveCount(0);
+
+  // A page and a search fail.
+  down.members = 500;
+  await button("Next").click();
+  await expect(alert).toHaveText("Could not load members.");
+  await expect(flag).toBeVisible();
+  await expect(button("Previous")).toBeEnabled();
+  const search = page.getByLabel("Search by name, email or username");
+  await search.fill("tiina");
+  await search.press("Enter");
+  await expect(alert).toHaveText("Could not load members.");
+  await expect(search).toHaveValue("tiina");
+  expect(
+    (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
+  ).toEqual([]);
+  down.members = 0;
+  await button("Retry").click();
+  await expect(page.getByText("Member tiina 0")).toBeVisible();
+
+  // A background refresh fails.
+  down.overview = down.members = 500;
+  const failed = ["/api/admin", "/api/admin/members"].map((path) =>
+    page.waitForResponse(
+      (response) => response.url().endsWith(path) && response.status() === 500,
+    ),
+  );
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("visibilitychange"));
+  });
+  await Promise.all(failed);
+  await expect(alert).toContainText("Could not refresh.");
+  await expect(page.getByText("Member tiina 0")).toBeVisible();
+  await expect(flag).toBeVisible();
+  down.overview = down.members = 0;
+  await button("Retry").click();
+  await expect(alert).toHaveCount(0);
+  await expect(page.getByText("Member tiina 0")).toBeVisible();
+
+  // Access is refused, while the account check still says administrator.
+  for (const [read, status] of [
+    ["overview", 403],
+    ["members", 403],
+    ["members", 401],
+  ] as const) {
+    down[read] = status;
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("visibilitychange"));
+    });
+    await expect(alert).toContainText("Administration unavailable");
+    await expect(page.getByText("tiina@example.test")).toHaveCount(0);
+    await expect(flag).toHaveCount(0);
+    await expect(search).toHaveCount(0);
+
+    // Another kind of failure must not bring back what was loaded before.
+    down[read] = 500;
+    const path = read === "overview" ? "/api/admin" : "/api/admin/members";
+    const answer = page.waitForResponse(
+      (response) => response.url().endsWith(path) && response.status() === 500,
+    );
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("visibilitychange"));
+    });
+    await (await answer).finished();
+    // Long enough for the page to show the result.
+    await page.waitForTimeout(300);
+    await expect(alert).toContainText("Administration unavailable");
+    await expect(page.getByText("tiina@example.test")).toHaveCount(0);
+    await expect(flag).toHaveCount(0);
+    down[read] = status;
+
+    // Trying again checks the account too, and shows nothing old meanwhile.
+    const checked = page.waitForRequest("**/api/me");
+    await button("Retry").click();
+    await checked;
+    await expect(alert).toContainText("Administration unavailable");
+    await expect(page.getByText("tiina@example.test")).toHaveCount(0);
+    down[read] = 0;
+    await button("Retry").click();
+    await expect(page.getByText("Member tiina 0")).toBeVisible();
+    await expect(search).toHaveValue("tiina");
+    await expect(alert).toHaveCount(0);
+  }
+});
