@@ -104,12 +104,25 @@ test("blocked storage still allows a temporary theme", async ({ page }) => {
       },
     });
   });
-  await page.goto("/privacy");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/login");
   const theme = page.getByRole("combobox", { name: "Theme" });
   await expect(theme).toHaveValue("system");
   await theme.selectOption("dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.getByRole("button", { name: "FI · Suomi" }).click();
-  await expect(page.getByRole("alert")).toHaveText("Could not save language.");
+  const language = page.getByRole("button", { name: "FI · Suomi" });
+  const alert = page.getByRole("alert");
+  const register = page.getByRole("link", { name: "Create account" });
+  await expect(register).toBeVisible();
+  const top = await page.getByRole("main").evaluate((el) => el.offsetTop);
+  await language.click();
+  await expect(alert).toHaveText("Could not save language.");
+  await expect(alert).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("main")).toHaveJSProperty("offsetTop", top);
+  await page.getByRole("button", { name: "Dismiss" }).click();
+  await expect(alert).toBeHidden();
+  await register.click({ trial: true });
+  await language.click();
+  await expect(alert).toHaveText("Could not save language.");
   await expect(theme).toHaveValue("dark");
 });

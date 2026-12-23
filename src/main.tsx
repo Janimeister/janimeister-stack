@@ -30,6 +30,7 @@ import { accountQuery } from "./api";
 
 import { Recovery } from "./recovery";
 import { ConfirmEmail } from "./email-change";
+import { Toast } from "./feedback";
 import { Login } from "./login";
 
 import "@fontsource-variable/manrope";
@@ -45,7 +46,7 @@ const Challenge = lazy(() =>
 
 function Shell() {
   const [theme, setTheme] = useState(() => readPreference("theme") ?? "system");
-  const [languageError, setLanguageError] = useState(false);
+  const [languageErrors, setLanguageErrors] = useState(0);
   useEffect(() => {
     const preference = matchMedia("(prefers-color-scheme: dark)");
     const apply = () => {
@@ -71,7 +72,7 @@ function Shell() {
               if (savePreference("language", locale === "fi" ? "en" : "fi")) {
                 location.reload();
               } else {
-                setLanguageError(true);
+                setLanguageErrors((count) => count + 1);
               }
             }}
           >
@@ -100,7 +101,11 @@ function Shell() {
           </div>
         </div>
       </header>
-      {languageError && <p role="alert">{t("Could not save language.")}</p>}
+      {languageErrors > 0 && (
+        <Toast key={languageErrors} role="alert">
+          {t("Could not save language.")}
+        </Toast>
+      )}
       <Suspense
         fallback={
           <main className="notice" role="status">
