@@ -133,7 +133,9 @@ function Screen({
         {t("Loading account…")}
       </main>
     );
-  if (me.isError)
+  // Only when nothing has loaded yet. If a later check fails, the page stays,
+  // because it can hold typed text or recovery codes that are shown once.
+  if (me.isLoadingError)
     return (
       <main className="notice">
         <h1>{t("Account unavailable")}</h1>

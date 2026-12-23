@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { TOTP } from "otpauth";
+import { checkAccount } from "./check-account";
 
 test("enroll an authenticator and passkey, then verify both login paths", async ({
   page,
@@ -53,6 +54,13 @@ test("enroll an authenticator and passkey, then verify both login paths", async 
   expect(
     (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
   ).toEqual([]);
+  // The codes are shown once, so a failed check must not remove them.
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ status: 500, json: {} }),
+  );
+  await checkAccount(page, 500);
+  await page.unroute("**/api/me");
+  await checkAccount(page, 200);
   const recovery = await page
     .getByTestId("codes")
     .locator("li")

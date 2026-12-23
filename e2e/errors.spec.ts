@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { randomUUID } from "node:crypto";
+import { checkAccount } from "./check-account";
 
 test("a missing file shows a translated page that recovers on reload", async ({
   page,
@@ -50,4 +51,47 @@ test("a render error keeps the header and shows no details", async ({
   ).toBeVisible();
   await expect(page.getByRole("banner")).toBeVisible();
   await expect(page.getByRole("main")).not.toContainText(/null|TypeError/);
+});
+
+test("a failed background check keeps the page and what was typed", async ({
+  page,
+}) => {
+  const origin = "http://localhost:5173";
+  await page.request.post("/api/auth/sign-up/email", {
+    headers: { origin },
+    data: {
+      name: "Member",
+      email: randomUUID() + "@example.test",
+      password: randomUUID(),
+    },
+  });
+  const fail = () =>
+    page.route("**/api/me", (route) =>
+      route.fulfill({ status: 500, json: {} }),
+    );
+
+  // There is nothing to keep when the first load fails.
+  await fail();
+  await page.goto("/dashboard");
+  await expect(
+    page.getByRole("heading", { name: "Account unavailable" }),
+  ).toBeVisible();
+  await page.unroute("**/api/me");
+  await page.getByRole("button", { name: "Retry" }).click();
+
+  const name = page.getByLabel("Display name");
+  await name.fill("Half typed");
+  await fail();
+  await checkAccount(page, 500);
+  await page.unroute("**/api/me");
+  await checkAccount(page, 200);
+  await expect(name).toHaveValue("Half typed");
+
+  // A session that has ended still leads to the sign-in page.
+  await page.request.post("/api/auth/sign-out", {
+    headers: { origin },
+    data: {},
+  });
+  await checkAccount(page, 401);
+  await expect(page).toHaveURL(/\/login$/);
 });
