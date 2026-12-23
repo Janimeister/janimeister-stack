@@ -1411,6 +1411,8 @@ test("using a session renews its cookie as well as the database", async (t) => {
         Date.now()) /
         day,
     );
+  const signedInAt = Date.now() - 3 * day;
+  await db.prepare("UPDATE session SET created_at = ?").bind(signedInAt).run();
   const age = () =>
     db
       .prepare("UPDATE session SET expires_at = expires_at - ?")
@@ -1429,6 +1431,18 @@ test("using a session renews its cookie as well as the database", async (t) => {
       renewed.headers.getSetCookie().join("\n"),
       /session_token=.*Max-Age=604800;.*HttpOnly; Secure/,
     );
+    // Rolling expiry must not reopen the five-minute password change window.
+    assert.equal(
+      await db.prepare("SELECT created_at FROM session").first("created_at"),
+      signedInAt,
+    );
+    const change = await request("auth/change-password", cookie, {
+      currentPassword: password,
+      newPassword: password + "1",
+    });
+    assert.equal(change.status, 403);
+    assert.deepEqual(await change.json(), { error: "Sign in again" });
+
     const again = await request(path, cookie);
     assert.equal(again.status, 200);
     assert.deepEqual(again.headers.getSetCookie(), []);
