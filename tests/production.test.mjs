@@ -1453,3 +1453,66 @@ test("using a session renews its cookie as well as the database", async (t) => {
   assert.equal(ended.status, 401);
   assert.deepEqual(ended.headers.getSetCookie(), []);
 });
+
+test("suspended members learn why only after a correct sign-in", async (t) => {
+  const github = { id: 7, name: "M", login: "m", email: "old@example.test" };
+  const { db, request, password } = await emailSetup(t, ({ url }) => {
+    if (url === "https://github.com/login/oauth/access_token")
+      return Response.json({ access_token: "test", token_type: "bearer" });
+    if (!url.startsWith("https://api.github.com/user")) return;
+    return Response.json(
+      url.endsWith("/user")
+        ? github
+        : [{ email: github.email, primary: true, verified: true }],
+    );
+  });
+  await db
+    .prepare(
+      "INSERT INTO account(id,user_id,account_id,provider_id,created_at,updated_at) VALUES ('g','m','7','github',0,0)",
+    )
+    .run();
+  const attempt = async (email, password) => {
+    const response = await request("auth/sign-in/email", "", {
+      email,
+      password,
+    });
+    assert.deepEqual(response.headers.getSetCookie(), []);
+    return [response.status, await response.text()];
+  };
+  const wrong = await attempt("old@example.test", "not-the-password");
+  await db.prepare("UPDATE user SET suspended = 1").run();
+
+  // The same answer as before the suspension and for an unknown address.
+  assert.equal(wrong[0], 401);
+  assert.deepEqual(
+    await attempt("old@example.test", "not-the-password"),
+    wrong,
+  );
+  assert.deepEqual(await attempt("nobody@example.test", password), wrong);
+  const [status, body] = await attempt("old@example.test", password);
+  assert.equal(status, 403);
+  assert.equal(JSON.parse(body).code, "ACCOUNT_SUSPENDED");
+
+  // The same addresses as in src/login.tsx.
+  const started = await request("auth/sign-in/social", "", {
+    provider: "github",
+    callbackURL: "/dashboard",
+    errorCallbackURL: "/login?error=oauth",
+    disableRedirect: true,
+  });
+  const state = new URL((await started.json()).url).searchParams.get("state");
+  const callback = await request(
+    "auth/callback/github?code=test&state=" + encodeURIComponent(state),
+    started.headers
+      .getSetCookie()
+      .map((s) => s.split(";")[0])
+      .join("; "),
+  );
+  assert.equal(callback.status, 302);
+  const target = new URL(callback.headers.get("location"), origin);
+  assert.equal(target.origin + target.pathname, origin + "/login");
+  assert.ok(target.searchParams.getAll("error").includes("ACCOUNT_SUSPENDED"));
+  assert.equal(sessionCookie(callback), undefined);
+  const { n } = await db.prepare("SELECT count(*) AS n FROM session").first();
+  assert.equal(n, 0);
+});

@@ -1,20 +1,74 @@
 import { expect, test } from "@playwright/test";
+import { randomUUID } from "node:crypto";
 
 const verified = "Email verified. You can now sign in.";
 const invalid =
   "This verification link is invalid or has expired. Sign in with your password to get a new one.";
 const failed = "Sign-in failed. Try again with the original provider.";
+const suspended =
+  "This account is suspended. Contact the administrator of this site.";
 
 // tests/production.test.mjs checks that the Worker redirects to these addresses.
 for (const [query, message] of [
   ["verified=1", verified],
   ["verified=1&error=TOKEN_EXPIRED", invalid],
   ["error=oauth", failed],
+  ["error=oauth&error=ACCOUNT_SUSPENDED", suspended],
 ])
   test(`sign-in explains ?${query}`, async ({ page }) => {
     await page.goto("/login?" + query);
     await expect(page.getByText(message, { exact: true })).toBeVisible();
-    for (const other of [verified, invalid, failed])
+    for (const other of [verified, invalid, failed, suspended])
       if (other !== message)
         await expect(page.getByText(other, { exact: true })).toHaveCount(0);
   });
+
+// The Worker's answer is simulated, because only an administrator can suspend.
+test("password and passkey sign-in explain a suspension", async ({ page }) => {
+  const origin = "http://localhost:5173";
+  const email = randomUUID() + "@example.test";
+  const password = randomUUID();
+  const session = await page.context().newCDPSession(page);
+  await session.send("WebAuthn.enable");
+  await session.send("WebAuthn.addVirtualAuthenticator", {
+    options: {
+      protocol: "ctap2",
+      transport: "internal",
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
+  });
+  await page.request.post("/api/auth/sign-up/email", {
+    headers: { origin },
+    data: { name: "Member", email, password },
+  });
+  await page.goto("/settings/security");
+  await page.getByRole("button", { name: "Add passkey" }).click();
+  await expect(
+    page.getByRole("button", { name: "Remove passkey" }),
+  ).toBeVisible();
+  await page.context().clearCookies();
+  for (const path of ["sign-in/email", "passkey/verify-authentication"])
+    await page.route("**/api/auth/" + path, (route) =>
+      route.fulfill({
+        status: 403,
+        json: { code: "ACCOUNT_SUSPENDED", message: "Account suspended" },
+      }),
+    );
+  const alert = page.getByRole("alert");
+
+  await page.goto("/login");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(alert).toHaveText(suspended);
+
+  await page.reload();
+  await expect(alert).toHaveCount(0);
+  const passkey = page.getByRole("button", { name: "Sign in with a passkey" });
+  await passkey.click();
+  await expect(alert).toHaveText(suspended);
+  await expect(passkey).toBeEnabled();
+});
