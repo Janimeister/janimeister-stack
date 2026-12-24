@@ -67,6 +67,40 @@ test("second factor", async ({ page }) => {
   await check(page, "two-factor/verify-backup-code", "Verify", wrong);
 });
 
+test("cancelling the second factor", async ({ page }) => {
+  let failing = true;
+  let status = 500;
+  // The session waits for its second factor until it is signed out.
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ status: failing ? 403 : 401, json: {} }),
+  );
+  await page.route("**/api/auth/sign-out", (route) =>
+    failing && !status
+      ? route.abort("internetdisconnected")
+      : route.fulfill({
+          status: failing ? status : 200,
+          json: { success: !failing },
+        }),
+  );
+  await page.goto("/challenge");
+  const cancel = page.getByRole("button", { name: "Cancel" });
+  const alert = page.getByRole("alert");
+  await page.getByLabel("Authenticator code").fill("123456");
+  for (status of [500, 0]) {
+    await cancel.click();
+    await expect(alert).toHaveText("Sign out failed. Try again.");
+    await expect(cancel).toBeEnabled();
+    // A new page would have emptied the field.
+    await expect(page.getByLabel("Authenticator code")).toHaveValue("123456");
+  }
+  failing = false;
+  await cancel.click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Welcome back",
+  );
+});
+
 test("password recovery", async ({ page }) => {
   await page.goto("/forgot-password");
   await page.getByLabel("Email address").fill("member@example.test");
