@@ -66,6 +66,45 @@ test("removes rate limits that were last used more than a day ago", async () => 
   expect(await list("rate_limit")).toEqual(["b-exact", "c-active"]);
 });
 
+test("clears each kind of provider data and nothing else", async () => {
+  const columns = [
+    "access_token",
+    "refresh_token",
+    "id_token",
+    "access_token_expires_at",
+    "refresh_token_expires_at",
+  ];
+  await DB.batch([
+    DB.prepare("UPDATE user SET image = 'p', avatar = 'moon'"),
+    // Each row has only one of them, so every condition matters.
+    ...columns.map((column) =>
+      DB.prepare(
+        `INSERT INTO account(id,user_id,account_id,provider_id,scope,password,${column},created_at,updated_at) VALUES (?1,'u',?1,'github','s','hash',1,5,6)`,
+      ).bind(column),
+    ),
+  ]);
+  await cleanup({ DB }, now);
+  const { results } = await DB.prepare(
+    "SELECT * FROM account ORDER BY id",
+  ).all();
+  expect(results).toEqual(
+    columns.toSorted().map((id) => ({
+      ...Object.fromEntries(columns.map((column) => [column, null])),
+      id,
+      user_id: "u",
+      account_id: id,
+      provider_id: "github",
+      scope: "s",
+      password: "hash",
+      created_at: 5,
+      updated_at: 6,
+    })),
+  );
+  expect(
+    await DB.prepare("SELECT image, avatar, name FROM user").first(),
+  ).toEqual({ image: null, avatar: "moon", name: "U" });
+});
+
 test("removes audit records older than the retention period", async () => {
   await addAudit("a-older", at - 30 * day - 1);
   await addAudit("b-exact", at - 30 * day);

@@ -1,6 +1,7 @@
 import { drizzle } from "drizzle-orm/d1";
 import { lt } from "drizzle-orm";
 import type { Bindings } from "./auth";
+import { clearProviderData } from "./provider-data";
 import { audit, rateLimit, session, verification } from "./db/schema";
 
 const day = 86_400_000;
@@ -25,6 +26,7 @@ export async function cleanup(
     // Better Auth deletes these only when an address repeats the same request.
     // Every limit is much shorter than a day.
     db.delete(rateLimit).where(lt(rateLimit.lastRequest, now.getTime() - day)),
+    ...clearProviderData(db),
     ...(days === null
       ? []
       : [

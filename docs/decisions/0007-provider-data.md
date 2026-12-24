@@ -10,7 +10,7 @@ The template uses GitHub and Google to identify members. It makes no calls on th
 
 - Use the provider response to complete sign-in or linking. Discard access, refresh and ID tokens, their expiration times and the picture URL before saving the account or profile. Apply this to first sign-in, returning sign-in and explicit linking.
 - Keep the provider name, provider account ID and date linked. Leave password hashes, application sessions and preset avatars alone.
-- Clear existing values without breaking the previous Worker. Migrations run before the new Worker takes traffic, so the old version can write those values again. So the daily cleanup clears them instead of a migration. It takes one pass over the user and account tables each day.
+- Clear existing values without breaking the previous Worker. Migrations run before the new Worker takes traffic, so the old version could write those values again. The daily cleanup therefore clears them, not a migration. It takes one pass over the user and account tables each day.
 - Remove the picture URL from the download and the English and Finnish privacy drafts. Update the README sections on exports and secret retention.
 
 ## Consequences
