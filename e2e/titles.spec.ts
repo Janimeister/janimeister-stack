@@ -1,4 +1,6 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { randomUUID } from "node:crypto";
 import { appName } from "../shared/app";
 
 test("page titles follow navigation and the selected language", async ({
@@ -14,4 +16,54 @@ test("page titles follow navigation and the selected language", async ({
   await expect(page).toHaveTitle(`Tietosuoja · ${appName}`);
   await page.goBack();
   await expect(page).toHaveTitle(`Käyttöehdot · ${appName}`);
+});
+
+test("a link moves focus to the new page", async ({ page }) => {
+  await page.request.post("/api/auth/sign-up/email", {
+    headers: { origin: "http://localhost:5173" },
+    data: {
+      name: "Member",
+      email: randomUUID() + "@example.test",
+      password: randomUUID(),
+    },
+  });
+  await page.setViewportSize({ width: 360, height: 640 });
+  const follow = async (link: string, name = link) => {
+    await page.getByRole("link", { name: link, exact: true }).focus();
+    await page.keyboard.press("Enter");
+    const focused = page.locator(":focus");
+    await expect(focused).toHaveText(name);
+    await expect(focused).toHaveAttribute("id", "page-name");
+  };
+  // The first page keeps the browser's own starting point.
+  await page.goto("/privacy");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator(":focus")).toHaveCount(0);
+  await follow("Terms");
+  // Here the account and the page's code load first, after a redirect.
+  await follow(appName, "Profile");
+  await expect(page.getByRole("heading", { name: "Member" })).toBeVisible();
+  await expect(page.locator(":focus")).toHaveText("Profile");
+  await page.goto("/settings/security");
+  await follow("Account");
+  await page.keyboard.press("Tab");
+  expect(
+    await page.evaluate(() => document.activeElement?.closest("main") !== null),
+  ).toBe(true);
+  expect(
+    (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
+  ).toEqual([]);
+
+  // Going back returns to the same place on the page.
+  await follow("Security");
+  await page.evaluate(() => scrollTo(0, 400));
+  await follow("Privacy");
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await page.goBack();
+  await expect(page.locator(":focus")).toHaveText("Security");
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+
+  await page.getByRole("button", { name: "FI · Suomi" }).click();
+  await expect(page.getByRole("link", { name: "Käyttöehdot" })).toBeVisible();
+  await follow("Käyttöehdot");
 });
