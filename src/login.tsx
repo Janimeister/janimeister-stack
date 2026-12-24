@@ -4,7 +4,7 @@ import { useState, type SubmitEventHandler } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Eye, EyeOff, MapPin, Terminal } from "lucide-react";
-import { auth, providersQuery } from "./api";
+import { auth, failureText, providersQuery, RequestError } from "./api";
 import { profile } from "../shared/contracts";
 import { returnPage } from "./return";
 
@@ -48,9 +48,11 @@ export function Login({ register }: { register: boolean }) {
         callbackURL: returnPage(),
         errorCallbackURL: "/login?error=oauth",
       });
-      if (result.error) throw new Error();
-    } catch {
-      setError(t("Could not start sign-in. Please try again."));
+      if (result.error) throw new RequestError(result.error);
+    } catch (error) {
+      setError(
+        failureText(error, t("Could not start sign-in. Please try again.")),
+      );
       setBusy(false);
     }
   }
@@ -101,7 +103,7 @@ export function Login({ register }: { register: boolean }) {
         setBusy(false);
         return;
       }
-      if (result.error) throw new Error();
+      if (result.error) throw new RequestError(result.error);
       if (
         result.data &&
         "twoFactorRedirect" in result.data &&
@@ -111,11 +113,14 @@ export function Login({ register }: { register: boolean }) {
         return;
       }
       location.replace(returnPage());
-    } catch {
+    } catch (error) {
       setError(
-        register
-          ? t("Could not create this account. Try another email.")
-          : t("Check your email and password and try again."),
+        failureText(
+          error,
+          register
+            ? t("Could not create this account. Try another email.")
+            : t("Check your email and password and try again."),
+        ),
       );
       setBusy(false);
     } finally {

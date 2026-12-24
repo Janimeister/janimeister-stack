@@ -1,7 +1,7 @@
 import { createAuthClient } from "better-auth/react";
 import { queryOptions } from "@tanstack/react-query";
 import type { Account, LoginOptions } from "../shared/contracts";
-import { locale } from "./i18n";
+import { locale, t } from "./i18n";
 import { rememberPage } from "./return";
 
 import { passkeyClient } from "@better-auth/passkey/client";
@@ -29,6 +29,15 @@ export async function refused(response: Response) {
     .json<{ error?: unknown } | null>()
     .catch(() => null);
   return new RequestError({ status: response.status, error: body?.error });
+}
+
+/** Uses `refusal` only if the Worker looked at the input and refused it. */
+export function failureText(error: unknown, refusal: string) {
+  if (!(error instanceof RequestError) || error.status >= 500)
+    return t("Request failed. Please try again later.");
+  return error.status === 429
+    ? t("Too many attempts. Try again later.")
+    : refusal;
 }
 
 export const accountQuery = queryOptions({
