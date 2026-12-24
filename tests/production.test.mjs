@@ -1894,6 +1894,18 @@ test("the export has what is stored about the member and nothing secret", async 
     ),
   );
 
+  // An older Worker may have written these before the first daily cleanup.
+  const picture = "https://avatars.example.test/legacy";
+  const tokens = ["legacy-access", "legacy-refresh", "legacy-id"];
+  await db.batch([
+    db.prepare("UPDATE user SET image = ?1 WHERE id = ?2").bind(picture, id),
+    db
+      .prepare(
+        "UPDATE account SET access_token = ?1, refresh_token = ?2, id_token = ?3 WHERE user_id = ?4",
+      )
+      .bind(...tokens, id),
+  ]);
+
   const load = async (path, session) => (await request(path, session)).json();
   const exported = await load("me/export", cookie);
   const { signInMethods, sessions, ...rest } = exported;
@@ -1931,9 +1943,11 @@ test("the export has what is stored about the member and nothing secret", async 
     .flatMap((row) => Object.values(row))
     .filter((value) => value !== null);
   assert.equal(secrets.length, 3);
-  for (const answer of [exported, theirs])
-    for (const secret of secrets)
+  for (const answer of [exported, theirs]) {
+    assert.ok(!Object.hasOwn(answer, "image"));
+    for (const secret of [...secrets, picture, ...tokens])
       assert.ok(!JSON.stringify(answer).includes(secret));
+  }
 });
 
 test("tokens and pictures from a provider are never kept", async (t) => {
