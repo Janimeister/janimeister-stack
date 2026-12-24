@@ -1782,6 +1782,12 @@ test("wrong codes count the same after every kind of sign-in", async (t) => {
   const answers = await Promise.all(
     Array.from({ length: 20 }, () => answer(mine.cookie, "wrong")),
   );
-  assert.equal(answers.filter(([status]) => status === 401).length, 10);
+  assert.deepEqual(
+    answers.sort(([a], [b]) => a - b),
+    [...Array(10).fill(invalid), ...Array(10).fill(locked)],
+  );
+  const final = await state("m");
+  assert.equal(final.count, 10);
+  assert.ok(final.until > Date.now());
   await receive(notice("old"));
 });
