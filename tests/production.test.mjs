@@ -1564,13 +1564,19 @@ test("sensitive changes name an old sign-in as the reason", async (t) => {
 });
 
 test("a rate limit refuses even the right password with 429", async (t) => {
-  const { request, password } = await emailSetup(t);
+  const { mf, request, password } = await emailSetup(t);
+  const worker = await mf.getWorker();
   const attempts = async (path, data, right) => {
+    const send = async (body) =>
+      (await request("auth/" + path, "", body, "203.0.113.7")).status;
     const statuses = [];
-    for (const body of [data, data, data, right])
-      statuses.push(
-        (await request("auth/" + path, "", body, "203.0.113.7")).status,
-      );
+    for (let i = 0; i < 3; i++) statuses.push(await send(data));
+    // Cleanup must preserve counters written by Better Auth itself.
+    assert.equal(
+      (await worker.scheduled({ cron: "23 3 * * *" })).outcome,
+      "ok",
+    );
+    statuses.push(await send(right));
     return statuses;
   };
   const email = "old@example.test";
