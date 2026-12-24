@@ -64,6 +64,8 @@ test("account, profile persistence, session revocation and logout", async ({
     await third.dispose();
     await page.getByRole("button", { name: "Sign out other sessions" }).click();
     await expect(page.getByText("Other sessions signed out.")).toBeVisible();
+    // Check immediately so the old toast cannot time out during a retry.
+    expect(await page.locator(".toast").count()).toBe(1);
     expect((await other.request.get("/api/me")).status()).toBe(401);
     expect((await page.request.get("/api/me")).status()).toBe(200);
   } finally {
