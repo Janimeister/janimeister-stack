@@ -67,6 +67,14 @@ test("administrators can search members and read activity", async ({
                 admin: false,
                 mfaReset: !reset,
               },
+              {
+                id: "u2",
+                name: "Away",
+                email: "away@example.test",
+                suspended: true,
+                admin: false,
+                mfaReset: false,
+              },
             ],
       } satisfies AdminMembers,
     });
@@ -93,6 +101,11 @@ test("administrators can search members and read activity", async ({
     { search: "tiina", page: 0 },
   ]);
   requests.length = 0;
+  for (const name of [
+    "Suspend: tiina@example.test",
+    "Reactivate: away@example.test",
+  ])
+    await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
   const off = page.getByRole("button", {
     name: "Turn off two-factor: tiina@example.test",
   });

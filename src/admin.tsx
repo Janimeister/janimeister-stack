@@ -234,6 +234,11 @@ export function Admin() {
                 <button
                   className="secondary"
                   disabled={change.isPending}
+                  aria-label={
+                    (u.suspended ? t("Reactivate") : t("Suspend")) +
+                    ": " +
+                    u.email
+                  }
                   onClick={() => {
                     if (
                       window.confirm(

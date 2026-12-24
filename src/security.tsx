@@ -177,6 +177,7 @@ export function Security({ account }: { account: Account }) {
     backupCodes: string[];
   } | null>(null);
   const client = useQueryClient();
+  // Each change answers with the message to show, if anything has changed yet.
   const keys = useMutation({
     mutationFn: async (id?: string) => {
       const result = id
@@ -185,6 +186,7 @@ export function Security({ account }: { account: Account }) {
             name: browserName(navigator.userAgent) ?? undefined,
           });
       if (result.error) throw new RequestError(result.error);
+      return id ? t("Passkey removed") : t("Passkey added");
     },
     onSuccess: () => client.invalidateQueries(accountQuery),
   });
@@ -195,35 +197,41 @@ export function Security({ account }: { account: Account }) {
         newPassword: String(form.get("new")),
       });
       if (result.error) throw new RequestError(result.error);
+      return t("Password changed");
     },
     onSuccess: () => client.invalidateQueries(accountQuery),
   });
   const change = useMutation({
     mutationFn: async (form: FormData) => {
       if (setup) {
-        const response = await auth.twoFactor.verifyTotp({
+        const { error } = await auth.twoFactor.verifyTotp({
           code: String(form.get("code")).trim(),
         });
-        if (response.error) throw new RequestError(response.error);
+        if (error) throw new RequestError(error);
         setSetup(null);
-      } else {
-        const password = String(form.get("password") ?? "");
-        if (account.twoFactorEnabled) {
-          const { error } = await auth.twoFactor.disable({ password });
-          if (error) throw new RequestError(error);
-        } else {
-          const result = await auth.twoFactor.enable({ password });
-          if (result.error) throw new RequestError(result.error);
-          if (result.data.method !== "totp") throw new Error();
-          setSetup(result.data);
-          return;
-        }
+        await client.invalidateQueries(accountQuery);
+        return t("Two-factor authentication turned on");
       }
-      await client.invalidateQueries(accountQuery);
+      const password = String(form.get("password") ?? "");
+      if (account.twoFactorEnabled) {
+        const { error } = await auth.twoFactor.disable({ password });
+        if (error) throw new RequestError(error);
+        await client.invalidateQueries(accountQuery);
+        return t("Two-factor authentication turned off");
+      }
+      const result = await auth.twoFactor.enable({ password });
+      if (result.error) throw new RequestError(result.error);
+      if (result.data.method !== "totp") throw new Error();
+      setSetup(result.data);
     },
   });
+  // Messages share one place on the screen, so only the latest is shown.
+  const latest = [keys, password, change].reduce((a, b) =>
+    b.submittedAt > a.submittedAt ? b : a,
+  );
   return (
     <section className="grid gap-5">
+      {latest.data && <Toast key={latest.submittedAt}>{latest.data}</Toast>}
       <h2>{t("Two-factor authentication")}</h2>
       <p>
         {account.twoFactorEnabled
@@ -395,7 +403,6 @@ export function Security({ account }: { account: Account }) {
                 )}
               </ChangeError>
             )}
-            {password.isSuccess && <Toast>{t("Password changed")}</Toast>}
           </form>
         </>
       )}
