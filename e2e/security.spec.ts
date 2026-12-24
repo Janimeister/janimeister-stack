@@ -30,7 +30,10 @@ test("enroll an authenticator and passkey, then verify both login paths", async 
   await page.goto("/settings/security");
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
+  const message = (text: string) =>
+    expect(page.getByRole("status").filter({ hasText: text })).toHaveText(text);
   await button("Add passkey").click();
+  await message("Passkey added");
   // The virtual authenticator is unknown, so the browser and time identify it.
   const remove = page.getByRole("button", {
     name: /^Remove passkey: Passkey, Added .+ · Chrome \d+/,
@@ -52,6 +55,8 @@ test("enroll an authenticator and passkey, then verify both login paths", async 
     .fill(password);
   await button("Set up authenticator").click();
   const secret = await page.getByTestId("setup-key").innerText();
+  // Nothing is on yet.
+  await expect(page.locator(".toast")).toHaveCount(0);
   const otp = new TOTP({ secret });
   // Signing in again would lose the setup, so a wrong code does not offer it.
   await page.getByLabel("Authenticator code").fill("000");
@@ -63,6 +68,7 @@ test("enroll an authenticator and passkey, then verify both login paths", async 
   await page.getByLabel("Authenticator code").fill(otp.generate());
   await button("Confirm enrollment").click();
   await expect(button("Disable authenticator")).toBeVisible();
+  await message("Two-factor authentication turned on");
   const codes = page.getByRole("form", { name: "Recovery codes" });
   await codes.getByLabel("Current password").fill("not-the-password");
   await button("Create new recovery codes").click();
@@ -128,6 +134,16 @@ test("enroll an authenticator and passkey, then verify both login paths", async 
   await expect(page).toHaveURL(/\/settings\/security$/);
   await remove.click();
   await expect(remove).toHaveCount(0);
+  await message("Passkey removed");
+  await page
+    .getByRole("form", { name: "Two-factor authentication" })
+    .getByLabel("Current password")
+    .fill(password);
+  await button("Disable authenticator").click();
+  await message("Two-factor authentication turned off");
+  // Only the latest message is shown, because they would cover each other.
+  await expect(page.locator(".toast")).toHaveCount(1);
+  await expect(button("Set up authenticator")).toBeVisible();
 });
 
 test("change a password and sign out other devices", async ({

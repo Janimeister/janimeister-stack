@@ -213,6 +213,12 @@ const fi = {
   Passkeys: "Pääsyavaimet",
   Passkey: "Pääsyavain",
   "Remove passkey": "Poista pääsyavain",
+  "Passkey added": "Pääsyavain lisätty",
+  "Passkey removed": "Pääsyavain poistettu",
+  "Two-factor authentication turned on":
+    "Kaksivaiheinen tunnistautuminen otettu käyttöön",
+  "Two-factor authentication turned off":
+    "Kaksivaiheinen tunnistautuminen poistettu käytöstä",
   "Add passkey": "Lisää pääsyavain",
   "Could not update passkeys. Check device support and try again.":
     "Pääsyavainten päivitys ei onnistunut. Tarkista laitteen tuki ja yritä uudelleen.",
