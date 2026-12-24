@@ -51,6 +51,21 @@ test("removes sessions and verification records only after they expire", async (
   expect(await list("user")).toEqual(["u"]);
 });
 
+test("removes rate limits that were last used more than a day ago", async () => {
+  for (const [id, last] of [
+    ["a-older", at - day - 1],
+    ["b-exact", at - day],
+    ["c-active", at - 1],
+  ])
+    await DB.prepare(
+      "INSERT INTO rate_limit(id,key,count,last_request) VALUES (?1,?1,3,?2)",
+    )
+      .bind(id, last)
+      .run();
+  await cleanup({ DB }, now);
+  expect(await list("rate_limit")).toEqual(["b-exact", "c-active"]);
+});
+
 test("removes audit records older than the retention period", async () => {
   await addAudit("a-older", at - 30 * day - 1);
   await addAudit("b-exact", at - 30 * day);

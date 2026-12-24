@@ -455,6 +455,12 @@ test("the scheduled handler removes only expired rows", async (t) => {
       )
       .bind(id, expires, now)
       .run();
+    await db
+      .prepare(
+        "INSERT INTO rate_limit(id,key,count,last_request) VALUES (?1,?1,1,?2)",
+      )
+      .bind(id, id === "expired" ? now - 2 * 86_400_000 : now)
+      .run();
   }
   await db
     .prepare(
@@ -469,6 +475,7 @@ test("the scheduled handler removes only expired rows", async (t) => {
     );
   assert.deepEqual(await ids("session"), ["active"]);
   assert.deepEqual(await ids("verification"), ["active"]);
+  assert.deepEqual(await ids("rate_limit"), ["active"]);
   assert.equal((await ids("admin_audit")).length, 1);
 });
 

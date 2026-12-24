@@ -170,7 +170,7 @@ Admin changes and audit records are committed together. Audit rows contain accou
 
 ## Data cleanup
 
-A scheduled handler runs every day at 03:23 UTC in both production and staging. It deletes expired sessions and expired verification records, which can hold IP addresses, browser details and sign-in data. Change the time under `triggers` in `cloudflare.config.ts`.
+A scheduled handler runs every day at 03:23 UTC in both production and staging. It deletes expired sessions, expired verification records and rate-limit records that were last used more than a day ago. They can hold IP addresses, browser details and sign-in data. Change the time under `triggers` in `cloudflare.config.ts`.
 
 Audit history is kept forever by default. To delete older records, add `AUDIT_RETENTION_DAYS` to `WORKER_SECRETS` as a string with a whole number of days from 1 to 99999, for example `"365"`. An invalid value stops the deployment. If one reaches the Worker another way, all history is kept and `cleanup.invalid_retention` is logged. To keep everything again, also delete the setting from the Worker in Cloudflare. Deleted records can only be recovered from a database backup.
 

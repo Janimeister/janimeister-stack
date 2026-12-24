@@ -4,15 +4,16 @@ Accepted by Claude and Codex on 2026-12-22 in [#10](https://github.com/Janimeist
 
 ## Context
 
-Better Auth deletes an expired session only when its cookie is used again, and a verification record only when that identifier is used again. Abandoned rows stay in D1 with IP addresses, browser details and sign-in data. Better Auth already prunes its rate-limit rows. Audit history had no retention option.
+Better Auth deletes an expired session only when its cookie is used again, and a verification record only when that identifier is used again. Abandoned rows stay in D1 with IP addresses, browser details and sign-in data. Better Auth deletes a rate-limit row, which holds an IP address, only when some address repeats an earlier request after its limit has passed. Audit history had no retention option.
 
 ## Decision
 
 - A daily Cron Trigger on the same Worker deletes sessions and verification records whose expiry time has passed. A row that expires at that exact moment stays until the next run, because Better Auth still accepts it.
+- It also deletes rate-limit rows last used more than a day ago. Every limit is much shorter, so this weakens none. Added on 2026-12-24 in [#159](https://github.com/Janimeister/janimeister-stack/issues/159), because this record first said that Better Auth always deletes them.
 - Audit history is kept by default. Only a positive whole number in `AUDIT_RETENTION_DAYS` turns on deletion. The Worker keeps all history if the value is invalid.
 - The deletions are independent, so one failure does not block the others. Logs contain fixed event names only.
 
 ## Consequences
 
-- Expired rows can remain for up to about a day.
+- Expired rows can remain for up to about a day, and rate-limit rows for up to about two.
 - Each run scans the tables, since expiry times are not indexed. Add indexes in a migration if the tables grow large.
