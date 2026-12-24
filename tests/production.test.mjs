@@ -4,6 +4,7 @@ import { URI } from "otpauth";
 import { setTimeout } from "node:timers";
 import { Response, Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { readFileSync, readdirSync } from "node:fs";
+import { Buffer } from "node:buffer";
 import { randomBytes } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -2035,4 +2036,53 @@ test("tokens and pictures from a provider are never kept", async (t) => {
   assert.equal((await worker.scheduled({ cron: "23 3 * * *" })).outcome, "ok");
   assert.deepEqual(await kept(), ["7", "8"]);
   assert.equal((await signIn()).status, 200);
+});
+
+test("each link works for as long as its message says", async (t) => {
+  const mail = [];
+  const mf = await setup(t, mail);
+  const db = await mf.getD1Database("DB");
+  const request = client(mf);
+  const password = randomBytes(16).toString("hex");
+  const email = "member@example.test";
+  await addMember(db, "m", email, password);
+  // Returns the only new message after comparing its promise with the expiry.
+  const check = async (expiry) => {
+    for (let i = 0; i < 100 && !mail.length; i++)
+      await new Promise((r) => setTimeout(r, 20));
+    const [message, ...others] = mail.splice(0);
+    assert.deepEqual(others, []);
+    const [, minutes] = message.text.match(/The link works for (\d+) minutes/);
+    const token = message.searchParams.get("token");
+    const left = (await expiry(token)) - Date.now();
+    assert.equal(Math.round(left / 60_000), Number(minutes));
+    return token;
+  };
+  const stored = (identifier) => () =>
+    db
+      .prepare("SELECT expires_at FROM verification WHERE identifier LIKE ?1")
+      .bind(identifier)
+      .first("expires_at");
+
+  const guest = { email: "guest@example.test", password };
+  await request("auth/sign-up/email", "", { name: "Guest", ...guest });
+  await check((token) => {
+    const payload = Buffer.from(token.split(".")[1], "base64url");
+    return JSON.parse(payload).exp * 1000;
+  });
+  await request("auth/request-password-reset", "", { email });
+  await check(stored("reset-password:%"));
+
+  const cookie = sessionCookie(
+    await request("auth/sign-in/email", "", { email, password }),
+  );
+  await request("me/email", cookie, { email: "new@example.test", password });
+  const token = await check(stored("email-change:%"));
+  // The second link gets its own time.
+  await db
+    .prepare("UPDATE verification SET expires_at = expires_at / 2 + ?1 / 2")
+    .bind(Date.now())
+    .run();
+  await request("me/email/confirm", cookie, { token });
+  await check(stored("email-change:%"));
 });

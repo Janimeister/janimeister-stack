@@ -67,21 +67,26 @@ test("a provider rejection fails without retrying", async () => {
 });
 
 test.each([
-  ["en", "verify", "Verify your email address", "If you did not"],
-  ["en", "reset", "Reset your password", "If you did not"],
-  ["fi", "verify", "Vahvista sähköpostiosoitteesi", "Jos et pyytänyt"],
-  ["fi", "reset", "Vaihda salasanasi", "Jos et pyytänyt"],
+  ["en", "verify", "Verify your email address", 60, "If you did not"],
+  ["en", "reset", "Reset your password", 15, "If you did not"],
+  ["fi", "verify", "Vahvista sähköpostiosoitteesi", 60, "Jos et pyytänyt"],
+  ["fi", "reset", "Vaihda salasanasi", 15, "Jos et pyytänyt"],
 ] as const)(
   "%s %s mail is fully translated",
-  async (language, kind, subject, ignore) => {
+  async (language, kind, subject, minutes, ignore) => {
     const request = vi.fn().mockResolvedValue(new Response(null));
     vi.stubGlobal("fetch", request);
     await sendMail(env, "recipient@example.test", "sample", kind, language);
     const mail = JSON.parse(request.mock.calls[0][1].body);
     expect(mail.subject).toBe(`${subject} · ${appName}`);
-    const [heading, link, footer] = mail.text.split("\n\n");
+    const [heading, link, time, footer] = mail.text.split("\n\n");
     expect(heading).toBe(subject);
     expect(new URL(link).searchParams.get("token")).toBe("sample");
+    expect(time).toBe(
+      language === "en"
+        ? `The link works for ${minutes} minutes.`
+        : `Linkki toimii ${minutes} minuuttia.`,
+    );
     expect(footer).toContain(ignore);
   },
 );
