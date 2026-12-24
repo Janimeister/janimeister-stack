@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
 import { auth, accountQuery, failureText, RequestError } from "./api";
+import { browserName } from "./browser";
 import { returnPage } from "./return";
 import type { Account } from "../shared/contracts";
 import { Toast } from "./feedback";
@@ -181,7 +182,7 @@ export function Security({ account }: { account: Account }) {
       const result = id
         ? await auth.passkey.deletePasskey({ id })
         : await auth.passkey.addPasskey({
-            name: t("Passkey ") + new Date().toLocaleDateString(locale),
+            name: browserName(navigator.userAgent) ?? undefined,
           });
       if (result.error) throw new RequestError(result.error);
     },
@@ -306,18 +307,36 @@ export function Security({ account }: { account: Account }) {
         <RecoveryCodes password={account.providers.includes("credential")} />
       )}
       <h2>{t("Passkeys")}</h2>
-      {account.passkeys.map((key) => (
-        <div key={key.id} className="flex items-center justify-between gap-2">
-          <span className="break-all">{key.name ?? t("Passkey")}</span>
-          <button
-            className="secondary"
-            disabled={keys.isPending}
-            onClick={() => keys.mutate(key.id)}
-          >
-            {t("Remove passkey")}
-          </button>
-        </div>
-      ))}
+      {account.passkeys.map((key) => {
+        const title = key.provider ?? t("Passkey");
+        const details = [
+          key.created &&
+            t("Added") + " " + new Date(key.created).toLocaleString(locale),
+          key.name,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        return (
+          <div key={key.id} className="flex flex-wrap items-center gap-3">
+            <div className="grow basis-56 wrap-anywhere">
+              <strong>{title}</strong>
+              <p className="text-sm">{details}</p>
+            </div>
+            <button
+              className="secondary"
+              aria-label={
+                t("Remove passkey") +
+                ": " +
+                [title, details].filter(Boolean).join(", ")
+              }
+              disabled={keys.isPending}
+              onClick={() => keys.mutate(key.id)}
+            >
+              {t("Remove passkey")}
+            </button>
+          </div>
+        );
+      })}
       <button
         className="secondary"
         onClick={() => keys.mutate(undefined)}

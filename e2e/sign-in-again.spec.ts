@@ -73,7 +73,9 @@ test("a failed change offers a new sign-in only if the old one is the problem", 
             providers: ["credential", "google"],
             providerIds: { google: "google-id" },
             twoFactorEnabled: enrolled,
-            passkeys: [{ id: "key", name: "Key" }],
+            passkeys: [
+              { id: "key", name: "Key", provider: null, created: null },
+            ],
           },
         }),
   );
@@ -141,7 +143,7 @@ test("a failed change offers a new sign-in only if the old one is the problem", 
     submit("Two-factor authentication", "Disable authenticator"),
   );
   await check(details, submit("Recovery codes", "Create new recovery codes"));
-  await check(passkeys, click("Remove passkey"));
+  await check(passkeys, click("Remove passkey: Passkey, Key"));
   await check(
     "Could not change your password. Check your current password and try again.",
     submit("Change password", "Change password"),

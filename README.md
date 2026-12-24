@@ -156,7 +156,7 @@ Open **Security** within five minutes of sign-in. Scan the locally generated QR 
 - **Lost or used up your recovery codes?** Sign in with your authenticator. Within five minutes of sign-in, open **Security** and choose **Create new recovery codes**. Save the new set offline. This also works for administrators and invalidates all previous codes.
 - **Lost both?** A password reset leaves two-factor authentication enabled. Without an authenticator or an unused recovery code, you cannot complete a new sign-in. An administrator can turn it off for a member only if the site owner has allowed that, see [Administration](#administration). Administrators have no way back in inside the application.
 
-Passkeys require a compatible authenticator and a stable HTTPS host (or localhost in development). The configured origin determines the relying party ID. Changing domains can require enrolling new passkeys. The browser test uses a virtual WebAuthn authenticator with user verification. It exercises enrollment, sign-in, a second-factor challenge and removal.
+Passkeys require a compatible authenticator and a stable HTTPS host (or localhost in development). The configured origin determines the relying party ID. Changing domains can require enrolling new passkeys. The browser test uses a virtual WebAuthn authenticator with user verification. It exercises enrollment, sign-in, a second-factor challenge and removal. New passkeys carry the account's email address, which phones and password managers show at sign-in. They keep the old address after an email change. **Security** lists each passkey with its password manager, if known, and the time and browser it was added with.
 
 ## Administration
 

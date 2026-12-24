@@ -43,7 +43,12 @@ export type Account = {
   admin: boolean;
   preview: boolean;
   twoFactorEnabled: boolean;
-  passkeys: { id: string; name: string | null }[];
+  passkeys: {
+    id: string;
+    name: string | null;
+    provider: string | null;
+    created: string | null;
+  }[];
   providerIds: Record<string, string>;
   joined: string;
   sessions: {

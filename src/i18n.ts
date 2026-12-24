@@ -185,7 +185,7 @@ const fi = {
   "Use authenticator": "Käytä tunnistussovellusta",
   "Use recovery code": "Käytä palautuskoodia",
   Cancel: "Peruuta",
-  "Passkey ": "Pääsyavain ",
+  Added: "Lisätty",
   "Two-factor authentication": "Kaksivaiheinen tunnistautuminen",
   "An authenticator code is required at sign-in.":
     "Kirjautumiseen tarvitaan vahvistuskoodi.",

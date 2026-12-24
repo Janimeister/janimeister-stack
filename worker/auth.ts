@@ -160,6 +160,12 @@ export function createAuth(
               message: "Too many wrong codes. Try again later.",
             });
         }
+        // Password managers show this name when signing in, so it has to be the
+        // account. The name from the page is for the list of passkeys.
+        if (ctx.path === "/passkey/generate-register-options") {
+          const name = (await signedIn(ctx))?.user.email;
+          return { context: { query: { ...ctx.query, name } } };
+        }
         // Always sign out other devices, whatever the client asks for.
         if (ctx.path === "/change-password")
           return {

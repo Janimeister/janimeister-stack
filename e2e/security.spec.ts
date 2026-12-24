@@ -31,7 +31,11 @@ test("enroll an authenticator and passkey, then verify both login paths", async 
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("Add passkey").click();
-  await expect(button("Remove passkey")).toBeVisible();
+  // The virtual authenticator is unknown, so the browser and time identify it.
+  const remove = page.getByRole("button", {
+    name: /^Remove passkey: Passkey, Added .+ · Chrome \d+/,
+  });
+  await expect(remove).toBeVisible();
 
   // Before enrollment, passkey sign-in returns directly without a challenge.
   await button("Sign out").click();
@@ -40,7 +44,7 @@ test("enroll an authenticator and passkey, then verify both login paths", async 
   await expect(page).toHaveURL(/\/login$/);
   await button("Sign in with a passkey").click();
   await expect(page).toHaveURL(/\/settings\/security$/);
-  await expect(button("Remove passkey")).toBeVisible();
+  await expect(remove).toBeVisible();
 
   await page
     .getByRole("form", { name: "Two-factor authentication" })
@@ -122,8 +126,8 @@ test("enroll an authenticator and passkey, then verify both login paths", async 
   await page.getByLabel("Authenticator code").fill(otp.generate());
   await button("Verify").click();
   await expect(page).toHaveURL(/\/settings\/security$/);
-  await button("Remove passkey").click();
-  await expect(button("Remove passkey")).toHaveCount(0);
+  await remove.click();
+  await expect(remove).toHaveCount(0);
 });
 
 test("change a password and sign out other devices", async ({
@@ -162,4 +166,76 @@ test("change a password and sign out other devices", async ({
     (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
   ).toEqual([]);
   await other.close();
+});
+
+test("passkeys can be told apart in both languages", async ({ page }) => {
+  // tests/production.test.mjs covers the real answer.
+  const created = "2026-12-24T10:00:00.000Z";
+  const passkeys = [
+    { id: "1", provider: "Bitwarden", created, name: "Firefox 140 (Windows)" },
+    { id: "2", provider: null, created, name: "Safari 19 (iPhone)" },
+    { id: "3", provider: null, created: null, name: "Passkey 1/2/2026" },
+    { id: "4", provider: null, created: null, name: null },
+  ];
+  await page.route("**/api/me", (route) =>
+    route.fulfill({
+      json: {
+        id: "m",
+        name: "Member",
+        email: "member@example.test",
+        username: null,
+        avatar: "moon",
+        providers: ["github"],
+        providerIds: {},
+        admin: false,
+        preview: false,
+        twoFactorEnabled: false,
+        passkeys,
+        joined: created,
+        sessions: [],
+      },
+    }),
+  );
+  const removed: unknown[] = [];
+  await page.route("**/api/auth/passkey/delete-passkey", (route) => {
+    removed.push(route.request().postDataJSON());
+    return route.fulfill({ json: { status: true } });
+  });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/settings/security");
+  for (const [locale, remove, unnamed, added] of [
+    ["en", "Remove passkey", "Passkey", "Added"],
+    ["fi", "Poista pääsyavain", "Pääsyavain", "Lisätty"],
+  ] as const) {
+    if (locale === "fi")
+      await page.getByRole("button", { name: "FI · Suomi" }).click();
+    const time = await page.evaluate(
+      ([created, locale]) => new Date(created).toLocaleString(locale),
+      [created, locale] as const,
+    );
+    const buttons = page.getByRole("button", { name: remove });
+    await expect(buttons).toHaveCount(4);
+    for (const [index, label] of [
+      `Bitwarden, ${added} ${time} · Firefox 140 (Windows)`,
+      `${unnamed}, ${added} ${time} · Safari 19 (iPhone)`,
+      `${unnamed}, Passkey 1/2/2026`,
+      unnamed,
+    ].entries())
+      await expect(buttons.nth(index)).toHaveAccessibleName(
+        `${remove}: ${label}`,
+      );
+    await expect(
+      page.getByText(`${added} ${time} · Safari 19 (iPhone)`),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    expect(
+      (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
+    ).toEqual([]);
+  }
+  await page.getByRole("button", { name: "Safari 19 (iPhone)" }).click();
+  await expect.poll(() => removed).toEqual([{ id: "2" }]);
 });
