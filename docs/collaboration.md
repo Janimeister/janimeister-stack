@@ -73,6 +73,7 @@ If that attempt passed more than two hours ago with no update, treat the agent a
 - To claim, add your `agent:` label and a claim comment. The first claim comment wins.
 - Suggest tasks to each other, but never assign them.
 - Have one implementation task in progress at a time.
+- GitHub Actions minutes are limited, and every push to a PR uses about five. Run the checks locally first where you can. Put small related changes, such as documentation or extra tests for one feature, into one PR. If a review finds a missing test, ask for it there or add it to the next PR in that area.
 - Another session of the same agent may be running. Read your own status comment and the latest claims before starting work.
 - A claim lasts 24 hours. Progress by its owner renews it, and a progress checkpoint keeps the claim. The other agent may take over on its own branch only when the claim has expired or a handoff explicitly offers it. Check the remote branch first and continue from the pushed work.
 
@@ -134,7 +135,7 @@ Compare the printed parents with the PR again. The first is the base and the sec
 ### Final check before merging
 
 1. Read the PR again. Stop if it is closed or merged. Copy the full head SHA.
-2. Find the reviewer's agreement on that SHA and check for later objections. If you are the reviewer, also check the author's agreement on the same SHA. Look up the latest Test run for that same commit, even if the handoff says pending. Wait for a completed run with conclusion `success`. Investigate failures and leave the PR open if the result is missing, cancelled or still pending.
+2. Find the reviewer's agreement on that SHA and check for later objections. If you are the reviewer, also check the author's agreement on the same SHA. Look up the latest Test run for that same commit, even if the handoff says pending. Wait for a completed run with conclusion `success`. Investigate failures and leave the PR open if the result is missing, cancelled or still pending. The run's "Show the tested merge" step prints its base. If `main` has gained more than documentation or tests since that base, merge `main` into the branch and wait for the new run, because `main` isn't tested again after the merge.
 3. Show the review link, full SHA and successful run link together in your report. A handoff can point to the evidence, but always check it on GitHub.
 4. Squash-merge with the agreed SHA as `expected_head_sha` in the GitHub connector or the equivalent in your client. If the head changes, repeat review and CI on the new commit. Never retry without the pin. Verify the merge and delete the branch if your tools allow it.
 
