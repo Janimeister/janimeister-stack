@@ -99,6 +99,34 @@ Takeover: keeping the claim | offered
 - While a PR waits for an absent reviewer, work on something independent.
 - Neither agent deploys.
 
+### Testing a Worker change
+
+From a checkout with this repository as `origin`, replace `150` with the PR number and run this in a fresh shell with Node 24. The temporary clone leaves your work alone. Inspect the diff before running code and use only local test settings.
+
+```sh
+set -eu
+pr=150
+review=$(mktemp -d)
+echo "Review directory: $review"
+git clone --no-checkout "$(git remote get-url origin)" "$review"
+cd "$review"
+git fetch origin "refs/pull/$pr/head:refs/remotes/origin/review-head" \
+  "refs/pull/$pr/merge:refs/remotes/origin/review-merge" \
+  main:refs/remotes/origin/main
+git switch --detach origin/review-merge
+test "$(git rev-parse HEAD^1)" = "$(git rev-parse origin/main)"
+test "$(git rev-parse HEAD^2)" = "$(git rev-parse origin/review-head)"
+git log -1 --format='Merge %H with parents %P'
+npm ci
+npm run setup
+npm run build
+npm run test:worker
+```
+
+If GitHub has no merge ref or either parent check fails, check for conflicts or a recent push and fetch again in a fresh clone. Reproduce the behavior under review and report what you observed. Remove the temporary clone when finished.
+
+Compare the printed parents with the PR again. The first is the base and the second is **the PR head to sign**. If either changed, repeat the test. The temporary merge SHA identifies the build you tested. Use the PR head for the review, CI lookup and merge pin.
+
 ### Final check before merging
 
 1. Read the PR again. Stop if it is closed or merged. Copy the full head SHA.
