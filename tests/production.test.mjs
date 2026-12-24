@@ -1583,6 +1583,19 @@ test("a rate limit refuses even the right password with 429", async (t) => {
   );
 });
 
+/** Moves the end of a lock, and of the mark that it was reported, to the past. */
+function endLock(db) {
+  const past = Date.now() - 1;
+  return db.batch([
+    db.prepare("UPDATE two_factor SET locked_until = ?").bind(past),
+    db
+      .prepare(
+        "UPDATE verification SET expires_at = ? WHERE id LIKE 'lock-notice:%'",
+      )
+      .bind(past),
+  ]);
+}
+
 test("ten wrong codes lock the second factor for 15 minutes and tell the owner once", async (t) => {
   const { db, request, password, signIn, receive } = await emailSetup(t);
   const { totpURI, backupCodes } = await (
@@ -1633,18 +1646,7 @@ test("ten wrong codes lock the second factor for 15 minutes and tell the owner o
   await receive();
 
   // Once the time is up, the right code works again.
-  const expire = () => {
-    const past = Date.now() - 1;
-    return db.batch([
-      db.prepare("UPDATE two_factor SET locked_until = ?").bind(past),
-      db
-        .prepare(
-          "UPDATE verification SET expires_at = ? WHERE id LIKE 'lock-notice:%'",
-        )
-        .bind(past),
-    ]);
-  };
-  await expire();
+  await endLock(db);
   assert.equal((await verify(cookie, right()))[0], 200);
 
   // Recovery codes count too, and a later lock gets a message of its own.
@@ -1663,4 +1665,123 @@ test("ten wrong codes lock the second factor for 15 minutes and tell the owner o
   await db.prepare(ninth + ", id = 'new'").run();
   await wrong();
   await receive(notice);
+});
+
+test("wrong codes count the same after every kind of sign-in", async (t) => {
+  const { db, request, password, signIn, receive } = await emailSetup(t);
+  await addMember(db, "other", "other@example.test", password);
+  const answer = async (cookie, code, kind = "totp") => {
+    const response = await request("auth/two-factor/verify-" + kind, cookie, {
+      code,
+    });
+    return [response.status, (await response.json()).code];
+  };
+  // Turns it on and leaves a session as a provider or passkey sign-in does.
+  const enroll = async (email, mistakes = 0) => {
+    const cookie = await signIn(email);
+    const { totpURI, backupCodes } = await (
+      await request("auth/two-factor/enable", cookie, { password })
+    ).json();
+    for (let i = 0; i < mistakes; i++)
+      assert.deepEqual(await answer(cookie, "wrong"), [401, "INVALID_CODE"]);
+    const right = () => URI.parse(totpURI).generate();
+    const response = await request("auth/two-factor/verify-totp", cookie, {
+      code: right(),
+    });
+    assert.equal(response.status, 200);
+    await receive(
+      email.split("@")[0] + ": Two-factor authentication was turned on",
+    );
+    await db.prepare("UPDATE session SET verified_at = NULL").run();
+    return { cookie: sessionCookie(response), right, backupCodes };
+  };
+  const challenge = async (email) => {
+    const response = await request("auth/sign-in/email", "", {
+      email,
+      password,
+    });
+    return response.headers
+      .getSetCookie()
+      .map((s) => s.split(";")[0])
+      .join("; ");
+  };
+  const state = (id) =>
+    db
+      .prepare(
+        "SELECT failed_verification_count AS count, locked_until AS until FROM two_factor WHERE user_id = ?",
+      )
+      .bind(id)
+      .first();
+  const clean = { count: 0, until: null };
+  const invalid = [401, "INVALID_CODE"];
+  const invalidBackup = [401, "INVALID_BACKUP_CODE"];
+  const locked = [429, "ACCOUNT_TEMPORARILY_LOCKED"];
+  const notice = (name) =>
+    name +
+    ": Too many wrong codes were entered for your account / Tilillesi syötettiin liian monta väärää koodia";
+
+  // Mistyped codes while turning it on are not counted.
+  const mine = await enroll("old@example.test", 12);
+  assert.deepEqual(await state("m"), clean);
+  const other = await enroll("other@example.test");
+  assert.equal((await request("me", mine.cookie)).status, 403);
+
+  // A right code clears the count, even as the tenth.
+  for (let i = 0; i < 9; i++)
+    assert.deepEqual(await answer(mine.cookie, "wrong"), invalid);
+  assert.equal((await answer(mine.cookie, mine.right()))[0], 200);
+  assert.deepEqual(await state("m"), clean);
+  assert.equal((await request("me", mine.cookie)).status, 200);
+  await receive();
+
+  // Codes from both kinds of sign-in add up. A challenge for someone else in
+  // the same browser changes nothing for them.
+  await db.prepare("UPDATE session SET verified_at = NULL").run();
+  const mixed = mine.cookie + "; " + (await challenge("other@example.test"));
+  for (let i = 0; i < 3; i++) {
+    const cookie = await challenge("old@example.test");
+    assert.deepEqual(await answer(cookie, "wrong"), invalid);
+    assert.deepEqual(await answer(mixed, "wrong"), invalid);
+    assert.deepEqual(
+      await answer(mixed, "wrong", "backup-code"),
+      invalidBackup,
+    );
+  }
+  assert.equal((await state("m")).count, 9);
+  assert.equal((await state("m")).until, null);
+  await receive();
+  assert.deepEqual(await answer(mixed, "wrong"), invalid);
+  await receive(notice("old"));
+  const { until } = await state("m");
+  const left = until - Date.now();
+  assert.ok(left > 14 * 60_000 && left <= 15 * 60_000);
+  assert.deepEqual(await state("other"), clean);
+
+  // Nothing works during the lock, and trying does not extend it.
+  const [backup] = mine.backupCodes;
+  for (const cookie of [mixed, await challenge("old@example.test")]) {
+    assert.deepEqual(await answer(cookie, mine.right()), locked);
+    assert.deepEqual(await answer(cookie, backup, "backup-code"), locked);
+  }
+  assert.equal((await state("m")).until, until);
+  assert.equal((await request("me", mine.cookie)).status, 403);
+  assert.equal((await answer(other.cookie, other.right()))[0], 200);
+  await receive();
+
+  // Afterwards the count starts again, and the refused recovery code still works.
+  await endLock(db);
+  assert.deepEqual(await answer(mine.cookie, "wrong"), invalid);
+  assert.deepEqual(await state("m"), { count: 1, until: null });
+  assert.equal((await answer(mine.cookie, backup, "backup-code"))[0], 200);
+  assert.deepEqual(await state("m"), clean);
+  assert.equal((await request("me", mine.cookie)).status, 200);
+  await receive();
+
+  // Codes sent together cannot get past the limit.
+  await db.prepare("UPDATE session SET verified_at = NULL").run();
+  const answers = await Promise.all(
+    Array.from({ length: 20 }, () => answer(mine.cookie, "wrong")),
+  );
+  assert.equal(answers.filter(([status]) => status === 401).length, 10);
+  await receive(notice("old"));
 });
