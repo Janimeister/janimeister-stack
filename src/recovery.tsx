@@ -9,7 +9,6 @@ import { auth, failureText, providersQuery, RequestError } from "./api";
 export function Recovery({ reset }: { reset: boolean }) {
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState("");
   const providers = useQuery({ ...providersQuery, enabled: !reset });
   const challenge = useChallenge(
     reset || done ? undefined : providers.data?.turnstile,
@@ -18,6 +17,9 @@ export function Recovery({ reset }: { reset: boolean }) {
   const pending =
     !reset && (providers.isPending || providers.isError || challenge.pending);
   const token = new URLSearchParams(location.search).get("token");
+  const expired = t("Invalid or expired link.");
+  // Some apps cut long links short, so the token can be missing.
+  const [failed, setFailed] = useState(reset && !token ? expired : "");
   const submit: SubmitEventHandler<HTMLFormElement> = async (event) => {
     event.preventDefault();
     if (pending) return;
@@ -34,9 +36,7 @@ export function Recovery({ reset }: { reset: boolean }) {
       setFailed(
         failureText(
           error,
-          reset
-            ? t("Invalid or expired link. Request a new one.")
-            : t("Request failed. Please try again later."),
+          reset ? expired : t("Request failed. Please try again later."),
         ),
       );
       if (!reset) challenge.reset();
@@ -55,7 +55,7 @@ export function Recovery({ reset }: { reset: boolean }) {
               ? t("Password changed. Sign in again.")
               : t("If your account has a password, check your inbox.")}
           </p>
-        ) : (
+        ) : reset && !token ? null : (
           <form onSubmit={submit} className="grid gap-5 mt-7">
             {reset ? (
               <PasswordField
@@ -89,7 +89,17 @@ export function Recovery({ reset }: { reset: boolean }) {
             </button>
           </form>
         )}
-        {failed && <p role="alert">{failed}</p>}
+        {failed && (
+          <p role="alert">
+            {failed}
+            {failed === expired && (
+              <>
+                {" "}
+                <Link to="/forgot-password">{t("Request a new link")}</Link>
+              </>
+            )}
+          </p>
+        )}
         <p className="mt-6">
           <Link to="/login">{t("Back to sign in")}</Link>
         </p>

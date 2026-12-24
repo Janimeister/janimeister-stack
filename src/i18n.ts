@@ -165,6 +165,8 @@ const fi = {
     "Uusi salasana (vähintään 12 merkkiä)",
   "Save password": "Tallenna salasana",
   "Send reset link": "Lähetä palautuslinkki",
+  "Invalid or expired link.": "Linkki on virheellinen tai vanhentunut.",
+  "Request a new link": "Pyydä uusi linkki",
   "Invalid or expired link. Request a new one.":
     "Linkki on virheellinen tai vanhentunut. Pyydä uusi linkki.",
   "Request failed. Please try again later.":
