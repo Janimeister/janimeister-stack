@@ -53,9 +53,10 @@ test("the password change names its account for password managers", async ({
   page,
 }) => {
   const email = randomUUID() + "@example.test";
+  const password = randomUUID();
   await page.request.post("/api/auth/sign-up/email", {
     headers: { origin: "http://localhost:5173" },
-    data: { name: "Member", email, password: randomUUID() },
+    data: { name: "Member", email, password },
   });
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/settings/security");
@@ -70,4 +71,15 @@ test("the password change names its account for password managers", async ({
   const username = form.locator("[autocomplete=username]");
   await expect(username).toHaveValue(email);
   await expect(username).toBeHidden();
+
+  const current = form.getByLabel("Current password", { exact: true });
+  await current.fill(password);
+  const show = form.getByRole("button", { name: "Show password" });
+  await show.click();
+  await expect(field).toHaveAttribute("type", "text");
+  await form.getByRole("button", { name: "Change password" }).click();
+  await expect(current).toHaveValue("");
+  await expect(field).toHaveValue("");
+  await expect(field).toHaveAttribute("type", "password");
+  await expect(show).toBeVisible();
 });
