@@ -10,7 +10,7 @@ import {
 import { recent } from "./access";
 import { account, session, twoFactor, user, verification } from "./db/schema";
 import type { AppEnv } from "./index";
-import { mailLanguage, sendMail } from "./mail";
+import { linkMinutes, mailLanguage, sendMail } from "./mail";
 import { sendNotice } from "./notices";
 
 const hour = 3_600_000;
@@ -86,10 +86,10 @@ async function allowed(env: AppEnv["Bindings"], userId: string) {
   return Number(row.count) <= 5;
 }
 
-async function newLink() {
+async function newLink(kind: "leave" | "join") {
   const token = hex(crypto.getRandomValues(new Uint8Array(32)));
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + hour);
+  const expiresAt = new Date(now.getTime() + linkMinutes[kind] * 60_000);
   return { token, hash: await digest(token), now, expiresAt };
 }
 
@@ -162,7 +162,9 @@ emailChange.post("/", async (c) => {
     .where(eq(session.id, sessionId))
     .get();
   const step = factor && skipsOldAddress(factor, Date.now()) ? "new" : "old";
-  const { token, hash, now, expiresAt } = await newLink();
+  const { token, hash, now, expiresAt } = await newLink(
+    step === "old" ? "leave" : "join",
+  );
   const to = input.data.email;
   const pending: Pending = { step, from: me.email, to, hash };
   const id = pendingId(me.id);
@@ -223,7 +225,7 @@ emailChange.post("/confirm", async (c) => {
       ),
     );
 
-  const link = await newLink();
+  const link = await newLink("join");
   const advanced = await db
     .update(verification)
     .set({

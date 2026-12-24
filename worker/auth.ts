@@ -1,6 +1,6 @@
 import { active, flags } from "./access";
 import { clearAttempts, countAttempt, lockout } from "./attempts";
-import { mailLanguage, sendMail, type Language } from "./mail";
+import { linkMinutes, mailLanguage, sendMail, type Language } from "./mail";
 import { cancelEmailChange } from "./email-change";
 import { reportLock } from "./lock-notice";
 import { sendNotice } from "./notices";
@@ -238,7 +238,7 @@ export function createAuth(
       maxPasswordLength: 128,
       requireEmailVerification: options.email,
       revokeSessionsOnPasswordReset: true,
-      resetPasswordTokenExpiresIn: 900,
+      resetPasswordTokenExpiresIn: linkMinutes.reset * 60,
       // The page tells everyone to check their inbox, so this address needs a
       // message too. Unverified ones get it as well, as they would on sign-up.
       // It has no link, because someone else may have registered the address.
@@ -297,6 +297,7 @@ export function createAuth(
       ? {
           sendOnSignUp: true,
           sendOnSignIn: true,
+          expiresIn: linkMinutes.verify * 60,
           sendVerificationEmail: ({ user, token }, request) =>
             sendMail(env, user.email, token, "verify", mailLanguage(request)),
         }

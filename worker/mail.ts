@@ -7,6 +7,7 @@ const copy = {
     reset: "Reset your password",
     leave: "Confirm that you want to change your email address",
     join: "Confirm your new email address",
+    minutes: (n: number) => `The link works for ${n} minutes.`,
     ignore: "If you did not request this, ignore this message.",
     refuse:
       "If you did not request this, do not confirm it. Sign in, check your security settings and sign out your other sessions.",
@@ -16,6 +17,7 @@ const copy = {
     reset: "Vaihda salasanasi",
     leave: "Vahvista, että haluat vaihtaa sähköpostiosoitteesi",
     join: "Vahvista uusi sähköpostiosoitteesi",
+    minutes: (n: number) => `Linkki toimii ${n} minuuttia.`,
     ignore: "Jos et pyytänyt tätä viestiä, voit jättää sen huomiotta.",
     refuse:
       "Jos et pyytänyt tätä, älä vahvista muutosta. Kirjaudu sisään, tarkista tietoturva-asetuksesi ja kirjaudu ulos muista istunnoista.",
@@ -37,6 +39,9 @@ const paths = {
   join: "/confirm-email",
 };
 
+/** How many minutes each link works. The message says so. */
+export const linkMinutes = { verify: 60, reset: 15, leave: 60, join: 60 };
+
 export async function sendMail(
   env: Bindings,
   email: string,
@@ -48,7 +53,7 @@ export async function sendMail(
   link.searchParams.set("token", token);
   if (kind === "verify")
     link.searchParams.set("callbackURL", "/login?verified=1");
-  const { [kind]: subject, ignore, refuse } = copy[language];
+  const { [kind]: subject, minutes, ignore, refuse } = copy[language];
   await deliver(
     env,
     email,
@@ -56,6 +61,8 @@ export async function sendMail(
     subject +
       "\n\n" +
       link.href +
+      "\n\n" +
+      minutes(linkMinutes[kind]) +
       "\n\n" +
       (kind === "leave" ? refuse : ignore),
   );
