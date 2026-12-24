@@ -1,15 +1,17 @@
 import { active, flags } from "./access";
+import { clearAttempts, countAttempt, lockout } from "./attempts";
 import { mailLanguage, sendMail, type Language } from "./mail";
 import { cancelEmailChange } from "./email-change";
 import { reportLock } from "./lock-notice";
 import { sendNotice } from "./notices";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import {
   APIError,
   addOAuthServerContext,
   createAuthMiddleware,
   getOAuthState,
+  getSessionFromCtx,
 } from "better-auth/api";
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
@@ -59,6 +61,14 @@ export function loginOptions(
     google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
   };
 }
+
+const secondFactor = [
+  "/two-factor/verify-totp",
+  "/two-factor/verify-backup-code",
+];
+// Better Auth also prefers the session over a challenge that is still around.
+const signedIn = (ctx: Parameters<typeof getSessionFromCtx>[0]) =>
+  getSessionFromCtx(ctx, { disableCookieCache: true, disableRefresh: true });
 
 export function createAuth(
   env: Bindings,
@@ -125,7 +135,7 @@ export function createAuth(
     },
     appName,
     plugins: [
-      twoFactor({ allowPasswordless: true }),
+      twoFactor({ allowPasswordless: true, accountLockout: lockout }),
       passkey({
         rpName: appName,
         rpID: new URL(env.BETTER_AUTH_URL).hostname,
@@ -141,6 +151,15 @@ export function createAuth(
         // The provider's redirect back does not include the language.
         if (ctx.path === "/link-social")
           await addOAuthServerContext({ language: mailLanguage(ctx.request) });
+        if (secondFactor.includes(ctx.path)) {
+          const user = (await signedIn(ctx))?.user;
+          // Codes entered while turning it on are not guesses.
+          if (user?.twoFactorEnabled && !(await countAttempt(env.DB, user.id)))
+            throw new APIError("TOO_MANY_REQUESTS", {
+              code: "ACCOUNT_TEMPORARILY_LOCKED",
+              message: "Too many wrong codes. Try again later.",
+            });
+        }
         // Always sign out other devices, whatever the client asks for.
         if (ctx.path === "/change-password")
           return {
@@ -149,20 +168,16 @@ export function createAuth(
       }),
       after: createAuthMiddleware(async (ctx) => {
         // Better Auth may rotate the session on enrollment or create one after a challenge.
-        if (
-          ![
-            "/two-factor/verify-totp",
-            "/two-factor/verify-backup-code",
-          ].includes(ctx.path)
-        )
-          return;
+        if (!secondFactor.includes(ctx.path)) return;
         const result = ctx.context.returned;
         // A wrong code can be the one that locks the second factor.
         if (options.email && result instanceof APIError) {
           if (result.statusCode === 401)
             await background(
               reportLock(env, async () => {
-                // Without a session, the challenge from the first step names the user.
+                const session = await signedIn(ctx);
+                if (session) return session.user.id;
+                // Without one, the challenge from the first step names the user.
                 const challenge = await ctx.getSignedCookie(
                   ctx.context.createAuthCookie("two_factor").name,
                   ctx.context.secret,
@@ -183,10 +198,13 @@ export function createAuth(
         )
           return;
         const token = ctx.context.newSession?.session.token ?? result.token;
-        await drizzle(env.DB)
+        const [verified] = await drizzle(env.DB)
           .update(schema.session)
           .set({ verifiedAt: new Date() })
-          .where(eq(schema.session.token, token));
+          .where(eq(schema.session.token, token))
+          .returning({ userId: schema.session.userId });
+        if (!verified) return;
+        await clearAttempts(env.DB, verified.userId);
         // Turning it off removes the row, so this is when it was turned on.
         if (ctx.path === "/two-factor/verify-totp")
           await drizzle(env.DB)
@@ -195,13 +213,7 @@ export function createAuth(
             .where(
               and(
                 isNull(schema.twoFactor.enabledAt),
-                inArray(
-                  schema.twoFactor.userId,
-                  drizzle(env.DB)
-                    .select({ id: schema.session.userId })
-                    .from(schema.session)
-                    .where(eq(schema.session.token, token)),
-                ),
+                eq(schema.twoFactor.userId, verified.userId),
               ),
             );
       }),
