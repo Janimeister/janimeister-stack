@@ -1,3 +1,4 @@
+import { Button } from "./button";
 import { useMutation } from "@tanstack/react-query";
 import { auth, RequestError } from "./api";
 import { t } from "./i18n";
@@ -15,14 +16,14 @@ export function SignInAgain({ children }: { children: string }) {
   return (
     <div className="grid gap-3">
       <p role="alert">{children}</p>
-      <button
+      <Button
         type="button"
         className="secondary"
         disabled={leave.isPending}
         onClick={() => leave.mutate()}
       >
         {t("Sign in again")}
-      </button>
+      </Button>
       {leave.isError && <p role="alert">{t("Sign out failed. Try again.")}</p>}
     </div>
   );

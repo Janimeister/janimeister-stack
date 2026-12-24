@@ -1,3 +1,4 @@
+import { Button } from "./button";
 import { locale, t } from "./i18n";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -63,7 +64,7 @@ export function Privacy({ account }: { account: Account }) {
         if (!options?.[provider]) return null;
         const connected = account.providers.includes(provider);
         return (
-          <button
+          <Button
             key={provider}
             disabled={
               providerChange.isPending ||
@@ -74,7 +75,7 @@ export function Privacy({ account }: { account: Account }) {
           >
             {connected ? t("Disconnect") : t("Connect")}{" "}
             {provider === "github" ? "GitHub" : "Google"}
-          </button>
+          </Button>
         );
       })}
       {failed && providerChange.isIdle && (
@@ -120,12 +121,12 @@ export function Privacy({ account }: { account: Account }) {
               onChange={(event) => setConfirm(event.target.value)}
             />
           </label>
-          <button
+          <Button
             className="secondary danger"
             disabled={confirm !== account.email || remove.isPending}
           >
             {t("Permanently delete my account")}
-          </button>
+          </Button>
           {remove.isError && (
             <ChangeError error={remove.error}>
               {t("Could not delete this account. Try again.")}

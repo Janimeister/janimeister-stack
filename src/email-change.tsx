@@ -1,3 +1,4 @@
+import { Button } from "./button";
 import { t, locale } from "./i18n";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -69,9 +70,9 @@ export function EmailChange({ account }: { account: Account }) {
               />
             </label>
           )}
-          <button className="secondary" disabled={change.isPending}>
+          <Button className="secondary" disabled={change.isPending}>
             {t("Change email address")}
-          </button>
+          </Button>
           {change.isError &&
             (change.error instanceof RequestError &&
             change.error.status === 429 ? (
@@ -120,13 +121,13 @@ export function ConfirmEmail() {
                 "Continue only if you asked to change the email address of your account.",
               )}
             </p>
-            <button
+            <Button
               className="primary"
               disabled={confirm.isPending}
               onClick={() => confirm.mutate()}
             >
               {t("Confirm the change")}
-            </button>
+            </Button>
           </div>
         )}
         {confirm.isError && (

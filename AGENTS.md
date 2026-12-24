@@ -6,7 +6,7 @@ In the original janimeister-stack repository, Claude and Codex share this work. 
 
 ## Layout
 
-- `src/`: React app. UI text goes through the dictionary in `src/i18n.ts`, in English and Finnish.
+- `src/`: React app. UI text goes through the dictionary in `src/i18n.ts`, in English and Finnish. For a button that can be unavailable, use `Button` from `src/button.tsx`, so it keeps keyboard focus.
 - `worker/`: Hono API and Better Auth setup. The database schema is `worker/db/schema.ts`.
 - `shared/contracts.ts`: Zod schemas and types used on both sides.
 - `migrations/`: generated SQL and metadata, committed together.
