@@ -6,11 +6,16 @@ import { sendNotice } from "./notices";
 
 /**
  * Emails the owner if wrong codes have just locked their second factor. Never
- * throws, because the wrong code has its own answer.
+ * throws, because the wrong code has its own answer. That includes `find`,
+ * which looks up the user who was signing in.
  */
-export async function reportLock(env: Bindings, userId: string) {
+export async function reportLock(
+  env: Bindings,
+  find: () => Promise<string | undefined>,
+) {
   try {
-    const owner = await claim(env.DB, userId);
+    const userId = await find();
+    const owner = userId && (await claim(env.DB, userId));
     // Someone else may have entered the codes, in a language of their own.
     if (owner) await sendNotice(env, owner, "locked", "both");
   } catch {

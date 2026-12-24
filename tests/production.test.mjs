@@ -1608,8 +1608,11 @@ test("ten wrong codes lock the second factor for 15 minutes and tell the owner o
       .map((s) => s.split(";")[0])
       .join("; ");
   };
-  const wrong = async (kind) =>
-    assert.equal((await verify(await challenge(), "wrong", kind))[0], 401);
+  const wrong = async (kind = "totp") =>
+    assert.deepEqual(await verify(await challenge(), "wrong", kind), [
+      401,
+      kind === "totp" ? "INVALID_CODE" : "INVALID_BACKUP_CODE",
+    ]);
   for (let i = 0; i < 9; i++) await wrong();
   await receive();
   // The tenth one is enough, so stopping there does not hide it.
