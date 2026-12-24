@@ -94,3 +94,34 @@ test("authenticator setup", async ({ page }) => {
   await check(page, "two-factor/verify-totp", "Confirm enrollment", wrong);
   await expect(page.getByTestId("setup-key")).toBeVisible();
 });
+
+test("retry after failed and empty provider lookups", async ({ page }) => {
+  let answer = 503;
+  await page.route("**/api/providers", (route) =>
+    route.fulfill({
+      status: answer,
+      json: { local: false, email: false, github: false, google: false },
+    }),
+  );
+  await page.goto("/login");
+  const advice = page.getByText(
+    "Ask the site owner to configure a sign-in provider.",
+  );
+  const retry = page.getByRole("button", { name: "Retry" });
+  await expect(page.getByRole("alert")).toHaveText(broken);
+  await expect(advice).toHaveCount(0);
+
+  answer = 200;
+  await retry.click();
+  await expect(advice).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+
+  await page.route("**/api/providers", (route) =>
+    route.fulfill({
+      json: { local: true, email: true, github: false, google: false },
+    }),
+  );
+  await retry.click();
+  await expect(page.getByLabel("Email address")).toBeVisible();
+  await expect(advice).toHaveCount(0);
+});
