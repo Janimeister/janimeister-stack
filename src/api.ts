@@ -12,6 +12,25 @@ export const auth = createAuthClient({
   fetchOptions: { headers: { "x-language": locale } },
 });
 
+/** A refused request, with the reason that the Worker gave. */
+export class RequestError extends Error {
+  readonly status: number;
+  /** The Worker wants a new sign-in before it does this. */
+  readonly signIn: boolean;
+  constructor(answer: { status: number; error?: unknown }) {
+    super();
+    this.status = answer.status;
+    this.signIn = answer.status === 401 || answer.error === "Sign in again";
+  }
+}
+
+export async function refused(response: Response) {
+  const body = await response
+    .json<{ error?: unknown } | null>()
+    .catch(() => null);
+  return new RequestError({ status: response.status, error: body?.error });
+}
+
 export const accountQuery = queryOptions({
   queryKey: ["account"],
   queryFn: async ({ signal }): Promise<Account | null> => {

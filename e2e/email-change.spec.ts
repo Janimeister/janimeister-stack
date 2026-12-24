@@ -49,7 +49,9 @@ test("change an email address and explain the next step", async ({ page }) => {
   await expect(page.getByRole("alert")).toContainText("Too many attempts");
   answer.status = 403;
   await submit.click();
-  await expect(page.getByRole("alert")).toContainText("sign in again");
+  await expect(page.getByRole("alert")).toHaveText(
+    "Could not start the change. Check your details and try again.",
+  );
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations).toEqual([]);
   expect(

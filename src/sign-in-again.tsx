@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { auth } from "./api";
+import { auth, RequestError } from "./api";
 import { t } from "./i18n";
 import { rememberPage } from "./return";
 
@@ -25,5 +25,22 @@ export function SignInAgain({ children }: { children: string }) {
       </button>
       {leave.isError && <p role="alert">{t("Sign out failed. Try again.")}</p>}
     </div>
+  );
+}
+
+/** Offers a new sign-in only if that is what the Worker asked for. */
+export function ChangeError({
+  error,
+  children,
+}: {
+  error: Error;
+  children: string;
+}) {
+  return error instanceof RequestError && error.signIn ? (
+    <SignInAgain>
+      {t("For security, sign in again before this change.")}
+    </SignInAgain>
+  ) : (
+    <p role="alert">{children}</p>
   );
 }

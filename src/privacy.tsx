@@ -1,9 +1,9 @@
 import { locale, t } from "./i18n";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { auth, providersQuery } from "./api";
+import { auth, providersQuery, refused, RequestError } from "./api";
 import { EmailChange } from "./email-change";
-import { SignInAgain } from "./sign-in-again";
+import { ChangeError } from "./sign-in-again";
 import type { Account } from "../shared/contracts";
 
 export function Privacy({ account }: { account: Account }) {
@@ -20,7 +20,7 @@ export function Privacy({ account }: { account: Account }) {
         headers: { "Content-Type": "application/json", "X-Language": locale },
         body: JSON.stringify({ confirm }),
       });
-      if (!result.ok) throw new Error();
+      if (!result.ok) throw await refused(result);
       location.replace("/login");
     },
   });
@@ -31,7 +31,7 @@ export function Privacy({ account }: { account: Account }) {
         const result = await auth.unlinkAccount({
           accountId: account.providerIds[provider],
         });
-        if (result.error) throw new Error();
+        if (result.error) throw new RequestError(result.error);
         // Not a reload, because that would keep an earlier error.
         location.replace("/settings/account");
       } else {
@@ -40,7 +40,7 @@ export function Privacy({ account }: { account: Account }) {
           callbackURL: "/settings/account",
           errorCallbackURL: "/settings/account",
         });
-        if (result.error) throw new Error();
+        if (result.error) throw new RequestError(result.error);
       }
     },
   });
@@ -85,11 +85,9 @@ export function Privacy({ account }: { account: Account }) {
         </p>
       )}
       {providerChange.isError && (
-        <SignInAgain>
-          {t(
-            "Sign in again and check that both accounts use the same verified email address.",
-          )}
-        </SignInAgain>
+        <ChangeError error={providerChange.error}>
+          {t("Could not update connected accounts. Try again.")}
+        </ChangeError>
       )}
       {options?.email && <EmailChange account={account} />}
       <h2>{t("Your data")}</h2>
@@ -129,9 +127,9 @@ export function Privacy({ account }: { account: Account }) {
             {t("Permanently delete my account")}
           </button>
           {remove.isError && (
-            <SignInAgain>
-              {t("Could not delete this account. Sign in again and retry.")}
-            </SignInAgain>
+            <ChangeError error={remove.error}>
+              {t("Could not delete this account. Try again.")}
+            </ChangeError>
           )}
         </form>
       </details>

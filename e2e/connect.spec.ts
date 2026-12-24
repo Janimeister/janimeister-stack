@@ -37,7 +37,9 @@ test("a failed connection is explained on the account page", async ({
 
   // A new attempt replaces the message.
   await page.getByRole("button", { name: "Connect GitHub" }).click();
-  await expect(page.getByRole("alert")).toContainText("Sign in again");
+  await expect(page.getByRole("alert")).toHaveText(
+    "Could not update connected accounts. Try again.",
+  );
   await expect(message).toHaveCount(0);
   expect(started).toMatchObject([
     {

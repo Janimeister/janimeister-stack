@@ -1,9 +1,9 @@
 import { t, locale } from "./i18n";
-import { SignInAgain } from "./sign-in-again";
+import { ChangeError } from "./sign-in-again";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
-import { auth, accountQuery } from "./api";
+import { auth, accountQuery, RequestError } from "./api";
 import { returnPage } from "./return";
 import type { Account } from "../shared/contracts";
 import { Toast } from "./feedback";
@@ -97,7 +97,7 @@ function RecoveryCodes({ password }: { password: boolean }) {
       const result = await auth.twoFactor.generateBackupCodes(
         password ? { password: String(form.get("password")) } : {},
       );
-      if (result.error) throw new Error();
+      if (result.error) throw new RequestError(result.error);
       return result.data.backupCodes;
     },
     // Keep the codes only while they are on screen.
@@ -140,11 +140,11 @@ function RecoveryCodes({ password }: { password: boolean }) {
             {t("Create new recovery codes")}
           </button>
           {create.isError && (
-            <SignInAgain>
+            <ChangeError error={create.error}>
               {t(
-                "Check your details or sign in again before changing security settings.",
+                "Could not save the change. Check your details and try again.",
               )}
-            </SignInAgain>
+            </ChangeError>
           )}
         </form>
       )}
@@ -165,7 +165,7 @@ export function Security({ account }: { account: Account }) {
         : await auth.passkey.addPasskey({
             name: t("Passkey ") + new Date().toLocaleDateString(locale),
           });
-      if (result.error) throw new Error();
+      if (result.error) throw new RequestError(result.error);
     },
     onSuccess: () => client.invalidateQueries(accountQuery),
   });
@@ -175,7 +175,7 @@ export function Security({ account }: { account: Account }) {
         currentPassword: String(form.get("current")),
         newPassword: String(form.get("new")),
       });
-      if (result.error) throw new Error();
+      if (result.error) throw new RequestError(result.error);
     },
     onSuccess: () => client.invalidateQueries(accountQuery),
   });
@@ -190,11 +190,12 @@ export function Security({ account }: { account: Account }) {
       } else {
         const password = String(form.get("password") ?? "");
         if (account.twoFactorEnabled) {
-          if ((await auth.twoFactor.disable({ password })).error)
-            throw new Error();
+          const { error } = await auth.twoFactor.disable({ password });
+          if (error) throw new RequestError(error);
         } else {
           const result = await auth.twoFactor.enable({ password });
-          if (result.data?.method !== "totp") throw new Error();
+          if (result.error) throw new RequestError(result.error);
+          if (result.data.method !== "totp") throw new Error();
           setSetup(result.data);
           return;
         }
@@ -273,11 +274,11 @@ export function Security({ account }: { account: Account }) {
             (setup ? (
               <p role="alert">{t("Check the code and try again.")}</p>
             ) : (
-              <SignInAgain>
+              <ChangeError error={change.error}>
                 {t(
-                  "Check your details or sign in again before changing security settings.",
+                  "Could not save the change. Check your details and try again.",
                 )}
-              </SignInAgain>
+              </ChangeError>
             ))}
         </form>
       )}
@@ -305,11 +306,9 @@ export function Security({ account }: { account: Account }) {
         {t("Add passkey")}
       </button>
       {keys.isError && (
-        <SignInAgain>
-          {t(
-            "Could not update passkeys. Check device support or sign in again.",
-          )}
-        </SignInAgain>
+        <ChangeError error={keys.error}>
+          {t("Could not update passkeys. Check device support and try again.")}
+        </ChangeError>
       )}
       {account.providers.includes("credential") && (
         <>
@@ -351,11 +350,11 @@ export function Security({ account }: { account: Account }) {
               {t("Change password")}
             </button>
             {password.isError && (
-              <SignInAgain>
+              <ChangeError error={password.error}>
                 {t(
-                  "Could not change your password. Check your current password or sign in again.",
+                  "Could not change your password. Check your current password and try again.",
                 )}
-              </SignInAgain>
+              </ChangeError>
             )}
             {password.isSuccess && <Toast>{t("Password changed")}</Toast>}
           </form>

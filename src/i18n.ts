@@ -73,6 +73,8 @@ const fi = {
   Security: "Tietoturva",
   "Sign out": "Kirjaudu ulos",
   "Sign in again": "Kirjaudu uudelleen",
+  "For security, sign in again before this change.":
+    "Kirjaudu turvallisuussyistä uudelleen ennen tätä muutosta.",
   "This account is suspended. Contact the administrator of this site.":
     "Tämä tili on jäädytetty. Ota yhteyttä sivuston ylläpitäjään.",
   "Check the code and try again.": "Tarkista koodi ja yritä uudelleen.",
@@ -143,8 +145,8 @@ const fi = {
   Connect: "Yhdistä",
   "The account was not connected. Check that it uses the same verified email address as this one and is not connected to another user.":
     "Tiliä ei yhdistetty. Tarkista, että sillä on sama vahvistettu sähköpostiosoite kuin tällä tilillä ja ettei sitä ole yhdistetty toiseen käyttäjään.",
-  "Sign in again and check that both accounts use the same verified email address.":
-    "Kirjaudu uudelleen ja tarkista, että tileillä on sama vahvistettu sähköpostiosoite.",
+  "Could not update connected accounts. Try again.":
+    "Yhdistettyjen tilien päivitys epäonnistui. Yritä uudelleen.",
   "Your data": "Omat tiedot",
   "Download my account data (JSON)": "Lataa tilin tiedot (JSON)",
   "Delete account": "Poista tili",
@@ -152,8 +154,8 @@ const fi = {
     "Poistaminen hävittää profiilin, tilien yhteydet ja istunnot pysyvästi. Kirjaudu uudelleen, jos kirjautumisesta on yli viisi minuuttia.",
   "Type your email to confirm": "Vahvista kirjoittamalla sähköpostiosoitteesi",
   "Permanently delete my account": "Poista tilini pysyvästi",
-  "Could not delete this account. Sign in again and retry.":
-    "Tilin poisto epäonnistui. Kirjaudu uudelleen ja yritä uudestaan.",
+  "Could not delete this account. Try again.":
+    "Tilin poisto epäonnistui. Yritä uudelleen.",
   "Choose a password": "Valitse salasana",
   "Reset password": "Vaihda salasana",
   "Password changed. Sign in again.": "Salasana vaihdettu. Kirjaudu uudelleen.",
@@ -201,19 +203,19 @@ const fi = {
   "Password changed": "Salasana vaihdettu",
   "Changing your password signs out your other devices.":
     "Salasanan vaihtaminen kirjaa ulos muut laitteesi.",
-  "Could not change your password. Check your current password or sign in again.":
-    "Salasanan vaihto epäonnistui. Tarkista nykyinen salasana tai kirjaudu uudelleen.",
+  "Could not change your password. Check your current password and try again.":
+    "Salasanan vaihto epäonnistui. Tarkista nykyinen salasana ja yritä uudelleen.",
   "Confirm enrollment": "Vahvista käyttöönotto",
   "Disable authenticator": "Poista tunnistussovellus käytöstä",
   "Set up authenticator": "Ota tunnistussovellus käyttöön",
-  "Check your details or sign in again before changing security settings.":
-    "Tarkista tietosi tai kirjaudu uudelleen ennen tietoturva-asetusten muuttamista.",
+  "Could not save the change. Check your details and try again.":
+    "Muutosta ei voitu tallentaa. Tarkista tietosi ja yritä uudelleen.",
   Passkeys: "Pääsyavaimet",
   Passkey: "Pääsyavain",
   "Remove passkey": "Poista pääsyavain",
   "Add passkey": "Lisää pääsyavain",
-  "Could not update passkeys. Check device support or sign in again.":
-    "Pääsyavainten päivitys ei onnistunut. Tarkista laitteen tuki tai kirjaudu uudelleen.",
+  "Could not update passkeys. Check device support and try again.":
+    "Pääsyavainten päivitys ei onnistunut. Tarkista laitteen tuki ja yritä uudelleen.",
   "For security, sign in again before making changes if five minutes have passed.":
     "Kirjaudu turvallisuussyistä uudelleen ennen muutoksia, jos kirjautumisesta on yli viisi minuuttia.",
   "Verification failed. Please try again.":
@@ -226,8 +228,8 @@ const fi = {
     "Viimeistele vaihto avaamalla uuteen osoitteeseen lähetetty linkki.",
   "Too many attempts. Try again in an hour.":
     "Liian monta yritystä. Yritä uudelleen tunnin kuluttua.",
-  "Could not start the change. Check your details, or sign in again if more than five minutes have passed.":
-    "Vaihtoa ei voitu aloittaa. Tarkista tietosi tai kirjaudu uudelleen, jos kirjautumisesta on yli viisi minuuttia.",
+  "Could not start the change. Check your details and try again.":
+    "Vaihtoa ei voitu aloittaa. Tarkista tietosi ja yritä uudelleen.",
   "Thank you. Now open the link we sent to the new address to finish the change.":
     "Kiitos. Viimeistele vaihto avaamalla uuteen osoitteeseen lähetetty linkki.",
   "Your email address was changed.": "Sähköpostiosoitteesi vaihdettiin.",
