@@ -18,6 +18,18 @@ test("page titles follow navigation and the selected language", async ({
   await expect(page).toHaveTitle(`Käyttöehdot · ${appName}`);
 });
 
+test("Tab reaches the first registration field", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("link", { name: "Create account" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#page-name")).toBeFocused();
+  await expect(page.locator("#page-name")).toHaveText("Create account");
+  const field = page.getByLabel("Display name");
+  await expect(field).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(field).toBeFocused();
+});
+
 test("a link moves focus to the new page", async ({ page }) => {
   await page.request.post("/api/auth/sign-up/email", {
     headers: { origin: "http://localhost:5173" },
@@ -47,9 +59,7 @@ test("a link moves focus to the new page", async ({ page }) => {
   await page.goto("/settings/security");
   await follow("Account");
   await page.keyboard.press("Tab");
-  expect(
-    await page.evaluate(() => document.activeElement?.closest("main") !== null),
-  ).toBe(true);
+  await expect(page.getByRole("link", { name: "Profile" })).toBeFocused();
   expect(
     (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
   ).toEqual([]);
