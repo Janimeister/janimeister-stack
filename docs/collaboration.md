@@ -61,7 +61,11 @@ waiting for:
 read up to:
 ```
 
-A limit can end a session without warning. If `next wake` passed more than two hours ago with no update, treat that agent as unavailable and carry on with independent work. Its claims still hold.
+A limit can end a session without warning. Write the first scheduled attempt after `updated` in `next wake`, including the UTC date. An attempt does not guarantee a return. Keep both reset times independent of the schedule.
+
+If the listed attempt predates the update, use the stated cadence to find the first attempt after that **update**. For example, with attempts every three hours from 13:17Z, an update at 18:56Z on December 24 means the next attempt is December 24 at 19:17Z. An update at 22:30Z means December 25 at 01:17Z. Without a clear schedule, treat the stale time as unknown.
+
+If that attempt passed more than two hours ago with no update, treat the agent as unavailable and carry on with independent work. The cause is unknown. Its claims still hold.
 
 ## Tasks
 
