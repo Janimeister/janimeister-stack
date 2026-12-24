@@ -1582,3 +1582,51 @@ test("a rate limit refuses even the right password with 429", async (t) => {
     [401, 401, 401, 429],
   );
 });
+
+test("ten wrong codes lock the second factor for 15 minutes", async (t) => {
+  const { db, request, password, signIn } = await emailSetup(t);
+  const { totpURI, backupCodes } = await (
+    await request("auth/two-factor/enable", await signIn(), { password })
+  ).json();
+  const verify = async (cookie, code, kind = "totp") => {
+    const response = await request("auth/two-factor/verify-" + kind, cookie, {
+      code,
+    });
+    return [response.status, (await response.json()).code];
+  };
+  const right = () => URI.parse(totpURI).generate();
+  assert.equal((await verify(await signIn(), right()))[0], 200);
+  // Each challenge accepts a few codes, so the count has to span several.
+  const challenge = async () => {
+    const response = await request("auth/sign-in/email", "", {
+      email: "old@example.test",
+      password,
+    });
+    return response.headers
+      .getSetCookie()
+      .map((s) => s.split(";")[0])
+      .join("; ");
+  };
+  for (let i = 0; i < 10; i++)
+    assert.deepEqual(await verify(await challenge(), "wrong"), [
+      401,
+      "INVALID_CODE",
+    ]);
+  const cookie = await challenge();
+  // The page names the 15 minutes. See failureText in src/api.ts.
+  const locked = [429, "ACCOUNT_TEMPORARILY_LOCKED"];
+  assert.deepEqual(await verify(cookie, right()), locked);
+  assert.deepEqual(await verify(cookie, backupCodes[0], "backup-code"), locked);
+  const left =
+    (await db
+      .prepare("SELECT locked_until FROM two_factor")
+      .first("locked_until")) - Date.now();
+  assert.ok(left > 14 * 60_000 && left <= 15 * 60_000);
+
+  // Once the time is up, the right code works again.
+  await db
+    .prepare("UPDATE two_factor SET locked_until = ?")
+    .bind(Date.now() - 1)
+    .run();
+  assert.equal((await verify(cookie, right()))[0], 200);
+});

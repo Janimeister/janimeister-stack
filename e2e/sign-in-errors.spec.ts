@@ -109,6 +109,22 @@ test("second factor", async ({ page }) => {
   await page.getByRole("button", { name: "Use recovery code" }).click();
   await page.getByLabel("Recovery code").fill("a-code");
   await check(page, "two-factor/verify-backup-code", "Verify", wrong);
+
+  // tests/production.test.mjs checks when the Worker answers this.
+  await page.route("**/api/auth/two-factor/*", (route) =>
+    route.fulfill({
+      status: 429,
+      json: { code: "ACCOUNT_TEMPORARILY_LOCKED", message: "Locked" },
+    }),
+  );
+  const locked = "Too many wrong codes. Wait 15 minutes, then try again.";
+  const verify = page.getByRole("button", { name: "Verify", exact: true });
+  await verify.click();
+  await expect(page.getByRole("alert")).toHaveText(locked);
+  await page.getByRole("button", { name: "Use authenticator" }).click();
+  await page.getByLabel("Authenticator code").fill("123456");
+  await verify.click();
+  await expect(page.getByRole("alert")).toHaveText(locked);
 });
 
 test("second-factor actions wait for each other", async ({ page }) => {

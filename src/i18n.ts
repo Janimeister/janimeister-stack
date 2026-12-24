@@ -226,6 +226,8 @@ const fi = {
     "Avaa nykyiseen osoitteeseesi lähetetty linkki. Sen jälkeen lähetämme toisen linkin uuteen osoitteeseen.",
   "Open the link we sent to the new address to finish the change.":
     "Viimeistele vaihto avaamalla uuteen osoitteeseen lähetetty linkki.",
+  "Too many wrong codes. Wait 15 minutes, then try again.":
+    "Liian monta väärää koodia. Odota 15 minuuttia ja yritä sitten uudelleen.",
   "Too many attempts. Try again later.":
     "Liian monta yritystä. Yritä myöhemmin uudelleen.",
   "Too many attempts. Try again in an hour.":
