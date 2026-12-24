@@ -4,6 +4,7 @@ import { mailLanguage, sendMail, type Language } from "./mail";
 import { cancelEmailChange } from "./email-change";
 import { reportLock } from "./lock-notice";
 import { sendNotice } from "./notices";
+import { noPicture, noTokens } from "./provider-data";
 import { and, eq, isNull } from "drizzle-orm";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import {
@@ -96,11 +97,15 @@ export function createAuth(
         create: {
           before: async () => {
             if (!(await flags(env.DB)).registration) return false;
+            return { data: noPicture };
           },
         },
       },
       account: {
+        // Runs at every later sign-in with the provider.
+        update: { before: async () => ({ data: noTokens }) },
         create: {
+          before: async () => ({ data: noTokens }),
           after: async ({ userId }) => {
             // Only set when a signed-in user links another sign-in method.
             const state = await getOAuthState();

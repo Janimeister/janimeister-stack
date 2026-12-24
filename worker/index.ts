@@ -255,7 +255,6 @@ app.on("GET", ["/api/me", "/api/me/export"], async (c) => {
     .select({
       username: user.username,
       avatar: user.avatar,
-      image: user.image,
       twoFactorEnabled: user.twoFactorEnabled,
     })
     .from(user)
@@ -323,7 +322,6 @@ app.on("GET", ["/api/me", "/api/me/export"], async (c) => {
   c.header("Content-Disposition", 'attachment; filename="account.json"');
   return c.json({
     ...answer,
-    image: details.image,
     signInMethods: providers.map((p) => ({
       provider: p.provider,
       accountId: p.accountId,

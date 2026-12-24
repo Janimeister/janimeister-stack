@@ -1853,7 +1853,6 @@ test("passkeys carry the account's address and are listed with their origin", as
 });
 
 test("the export has what is stored about the member and nothing secret", async (t) => {
-  const image = "https://avatars.example.test/7";
   const mf = await setup(t, [], false, ({ url }) => {
     if (url === "https://github.com/login/oauth/access_token")
       return Response.json({ access_token: "gh-token", token_type: "bearer" });
@@ -1861,7 +1860,7 @@ test("the export has what is stored about the member and nothing secret", async 
     const email = "member@example.test";
     return Response.json(
       url.endsWith("/user")
-        ? { id: 7, login: "member", name: "Member", email, avatar_url: image }
+        ? { id: 7, login: "member", name: "Member", email }
         : [{ email, primary: true, verified: true }],
     );
   });
@@ -1897,8 +1896,7 @@ test("the export has what is stored about the member and nothing secret", async 
 
   const load = async (path, session) => (await request(path, session)).json();
   const exported = await load("me/export", cookie);
-  const { image: picture, signInMethods, sessions, ...rest } = exported;
-  assert.equal(picture, image);
+  const { signInMethods, sessions, ...rest } = exported;
   const { created_at: linked } = await db
     .prepare("SELECT created_at FROM account WHERE user_id = ?1")
     .bind(id)
@@ -1916,7 +1914,6 @@ test("the export has what is stored about the member and nothing secret", async 
   assert.deepEqual(await load("me", cookie), { ...rest, sessions });
 
   const theirs = await load("me/export", other);
-  assert.equal(theirs.image, null);
   assert.deepEqual(
     theirs.signInMethods.map((m) => m.provider),
     ["credential"],
@@ -1927,14 +1924,101 @@ test("the export has what is stored about the member and nothing secret", async 
   );
   const { results } = await db
     .prepare(
-      "SELECT s.token, a.access_token, a.password FROM session s JOIN account a ON a.user_id = s.user_id",
+      "SELECT s.token, a.password FROM session s JOIN account a ON a.user_id = s.user_id",
     )
     .all();
   const secrets = results
     .flatMap((row) => Object.values(row))
     .filter((value) => value !== null);
-  assert.equal(secrets.length, 4);
+  assert.equal(secrets.length, 3);
   for (const answer of [exported, theirs])
-    for (const secret of [...secrets, "gh-token"])
+    for (const secret of secrets)
       assert.ok(!JSON.stringify(answer).includes(secret));
+});
+
+test("tokens and pictures from a provider are never kept", async (t) => {
+  let github;
+  const mf = await setup(t, [], false, ({ url }) => {
+    if (url === "https://github.com/login/oauth/access_token")
+      return Response.json({
+        access_token: "access",
+        refresh_token: "refresh",
+        id_token: "id",
+        token_type: "bearer",
+        expires_in: 3600,
+        refresh_token_expires_in: 7200,
+      });
+    if (!url.startsWith("https://api.github.com/user")) return;
+    return Response.json(
+      url.endsWith("/user")
+        ? { ...github, avatar_url: "https://avatars.example.test/7" }
+        : [{ email: github.email, primary: true, verified: true }],
+    );
+  });
+  const db = await mf.getD1Database("DB");
+  const request = client(mf);
+  const authorize = async (path, session) => {
+    const started = await request("auth/" + path, session, {
+      provider: "github",
+      callbackURL: "/dashboard",
+      disableRedirect: true,
+    });
+    const state = new URL((await started.json()).url).searchParams.get("state");
+    const callback = await request(
+      "auth/callback/github?code=test&state=" + encodeURIComponent(state),
+      started.headers
+        .getSetCookie()
+        .map((s) => s.split(";")[0])
+        .join("; "),
+    );
+    assert.equal(callback.headers.get("location"), "/dashboard");
+    return sessionCookie(callback);
+  };
+  const kept = async () => {
+    const { results } = await db
+      .prepare(
+        "SELECT a.account_id, u.image, a.access_token, a.refresh_token, a.id_token, a.access_token_expires_at, a.refresh_token_expires_at FROM account a JOIN user u ON u.id = a.user_id WHERE a.provider_id = 'github' ORDER BY a.account_id",
+      )
+      .all();
+    return results.map((row) =>
+      Object.values(row)
+        .filter((value) => value !== null)
+        .join(),
+    );
+  };
+  // A Worker from before this rule can still run while a new one is released.
+  const before = () =>
+    db.batch([
+      db.prepare(
+        "UPDATE account SET access_token = 'a', refresh_token = 'r', id_token = 'i', access_token_expires_at = 1, refresh_token_expires_at = 1",
+      ),
+      db.prepare("UPDATE user SET image = 'https://avatars.example.test/7'"),
+    ]);
+
+  github = { id: 7, login: "new", name: "New", email: "new@example.test" };
+  assert.ok(await authorize("sign-in/social", ""));
+  assert.deepEqual(await kept(), ["7"]);
+
+  // Signing in again finds the same member and clears the old tokens.
+  await before();
+  assert.ok(await authorize("sign-in/social", ""));
+  assert.equal(
+    await db.prepare("SELECT count(*) AS n FROM user").first("n"),
+    1,
+  );
+  assert.deepEqual(await kept(), ["7,https://avatars.example.test/7"]);
+
+  const password = randomBytes(16).toString("hex");
+  const email = "linked@example.test";
+  await addMember(db, "linked", email, password);
+  const signIn = () => request("auth/sign-in/email", "", { email, password });
+  github = { id: 8, login: "linked", name: "Linked", email };
+  await authorize("link-social", sessionCookie(await signIn()));
+  assert.deepEqual(await kept(), ["7,https://avatars.example.test/7", "8"]);
+
+  await before();
+  const worker = await mf.getWorker();
+  assert.equal((await worker.scheduled({ cron: "23 3 * * *" })).outcome, "ok");
+  assert.deepEqual(await kept(), ["7", "8"]);
+  assert.equal((await signIn()).status, 200);
 });
