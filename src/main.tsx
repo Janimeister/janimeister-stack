@@ -28,6 +28,7 @@ import { Moon, Sun, Monitor } from "lucide-react";
 import { Information } from "./information";
 import { accountQuery } from "./api";
 import { returnPage } from "./return";
+import { keepPlace } from "./lost-focus";
 
 import { Recovery } from "./recovery";
 import { ConfirmEmail } from "./email-change";
@@ -308,7 +309,9 @@ declare module "@tanstack/react-router" {
   }
 }
 const client = new QueryClient();
-createRoot(document.getElementById("root")!).render(
+const page = document.getElementById("root")!;
+keepPlace(page);
+createRoot(page).render(
   <StrictMode>
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />

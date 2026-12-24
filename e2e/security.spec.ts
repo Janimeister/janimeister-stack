@@ -135,6 +135,7 @@ test("enroll an authenticator and passkey, then verify both login paths", async 
   await remove.click();
   await expect(remove).toHaveCount(0);
   await message("Passkey removed");
+  await expect(page.getByRole("heading", { name: "Passkeys" })).toBeFocused();
   await page
     .getByRole("form", { name: "Two-factor authentication" })
     .getByLabel("Current password")
