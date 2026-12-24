@@ -67,6 +67,47 @@ test("second factor", async ({ page }) => {
   await check(page, "two-factor/verify-backup-code", "Verify", wrong);
 });
 
+test("second-factor actions wait for each other", async ({ page }) => {
+  await page.goto("/challenge");
+  await page.getByLabel("Authenticator code").fill("123456");
+  const verify = page.getByRole("button", { name: "Verify" });
+  const cancel = page.getByRole("button", { name: "Cancel" });
+  const toggle = page.getByRole("button", { name: "Use recovery code" });
+  const alert = page.getByRole("alert");
+
+  for (const [action, path, message] of [
+    [verify, "two-factor/verify-totp", broken],
+    [cancel, "sign-out", "Sign out failed. Try again."],
+    [verify, "two-factor/verify-totp", broken],
+  ] as const) {
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(
+      "**/api/auth/" + path,
+      async (route) => {
+        await pending;
+        await route.fulfill({ status: 500, json: { message: "Failed" } });
+      },
+      { times: 1 },
+    );
+    await action.click();
+    try {
+      await expect(alert).toHaveCount(0);
+      for (const button of [verify, cancel, toggle]) {
+        await expect(button).toBeDisabled();
+      }
+    } finally {
+      release();
+    }
+    await expect(alert).toHaveText(message);
+    for (const button of [verify, cancel, toggle]) {
+      await expect(button).toBeEnabled();
+    }
+  }
+});
+
 test("cancelling the second factor", async ({ page }) => {
   let failing = true;
   let status = 500;
