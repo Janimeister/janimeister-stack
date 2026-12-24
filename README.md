@@ -152,6 +152,7 @@ Accounts with a password can change it under **Security** within five minutes of
 Open **Security** within five minutes of sign-in. Scan the locally generated QR code with a TOTP app, save your recovery codes offline and confirm one code. Password sign-ins use Better Auth's challenge. OAuth and passkey sessions must also complete a second factor before protected data or session management is available if enrolled. Store your recovery codes separately from your authenticator.
 
 - **Lost your authenticator?** Sign in as usual, choose **Use recovery code** at the second-factor prompt and enter one unused code. Each code works once. Members can then use **Disable authenticator** under **Security** and set up a replacement. Administrators must keep two-factor authentication enabled while assigned.
+- **Entered ten wrong codes in a row?** The second factor is locked for 15 minutes. During that time, the right code and recovery codes don't work either.
 - **Lost or used up your recovery codes?** Sign in with your authenticator. Within five minutes of sign-in, open **Security** and choose **Create new recovery codes**. Save the new set offline. This also works for administrators and invalidates all previous codes.
 - **Lost both?** A password reset leaves two-factor authentication enabled. Without an authenticator or an unused recovery code, you cannot complete a new sign-in. An administrator can turn it off for a member only if the site owner has allowed that, see [Administration](#administration). Administrators have no way back in inside the application.
 

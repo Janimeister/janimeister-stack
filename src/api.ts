@@ -17,10 +17,13 @@ export class RequestError extends Error {
   readonly status: number;
   /** The Worker wants a new sign-in before it does this. */
   readonly signIn: boolean;
-  constructor(answer: { status: number; error?: unknown }) {
+  /** Ten wrong codes stop the second factor, even for the right code. */
+  readonly locked: boolean;
+  constructor(answer: { status: number; error?: unknown; code?: string }) {
     super();
     this.status = answer.status;
     this.signIn = answer.status === 401 || answer.error === "Sign in again";
+    this.locked = answer.code === "ACCOUNT_TEMPORARILY_LOCKED";
   }
 }
 
@@ -35,6 +38,8 @@ export async function refused(response: Response) {
 export function failureText(error: unknown, refusal: string) {
   if (!(error instanceof RequestError) || error.status >= 500)
     return t("Request failed. Please try again later.");
+  if (error.locked)
+    return t("Too many wrong codes. Wait 15 minutes, then try again.");
   return error.status === 429
     ? t("Too many attempts. Try again later.")
     : refusal;
