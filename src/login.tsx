@@ -40,8 +40,13 @@ export function Login({ register }: { register: boolean }) {
     options?.turnstile,
     register ? "signup" : "signin",
   );
-  async function social(provider: "google" | "github") {
+  function beginAttempt() {
+    setError("");
+    setNotice("");
     setBusy(true);
+  }
+  async function social(provider: "google" | "github") {
+    beginAttempt();
     try {
       const result = await auth.signIn.social({
         provider,
@@ -69,7 +74,7 @@ export function Login({ register }: { register: boolean }) {
       setError(t("Please enter a display name."));
       return;
     }
-    setBusy(true);
+    beginAttempt();
     try {
       const result = register
         ? await auth.signUp.email(
@@ -177,7 +182,7 @@ export function Login({ register }: { register: boolean }) {
                 className="secondary mt-5 w-full"
                 disabled={busy}
                 onClick={async () => {
-                  setBusy(true);
+                  beginAttempt();
                   try {
                     const { error } = await auth.signIn.passkey();
                     if (error)

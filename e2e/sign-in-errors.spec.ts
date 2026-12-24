@@ -57,6 +57,50 @@ test("sign-in and registration", async ({ page }) => {
   await check(page, "sign-up/email", "Create account", taken);
 });
 
+test("a new sign-in attempt clears previous feedback", async ({ page }) => {
+  await page.route("**/api/providers", (route) =>
+    route.fulfill({
+      json: { local: true, email: true, github: true, google: false },
+    }),
+  );
+  await page.goto("/login?verified=1");
+  const notice = page.getByText("Email verified. You can now sign in.");
+  const alert = page.getByRole("alert");
+  await expect(notice).toBeVisible();
+  await page.getByLabel("Email address").fill("member@example.test");
+  await page.getByLabel("Password", { exact: true }).fill(randomUUID());
+
+  for (const [method, name, message] of [
+    ["email", "Sign in", "Check your email and password and try again."],
+    [
+      "social",
+      "Continue with GitHub",
+      "Could not start sign-in. Please try again.",
+    ],
+  ] as const) {
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/api/auth/sign-in/" + method, async (route) => {
+      await pending;
+      await route.fulfill({ status: 401, json: { message: "Refused" } });
+    });
+    const button = page.getByRole("button", { name, exact: true });
+    await button.click();
+    try {
+      const busy = page.getByRole("button", { name: "Please wait…" });
+      await expect(busy).toBeDisabled();
+      await expect(notice).toHaveCount(0);
+      await expect(alert).toHaveCount(0);
+    } finally {
+      release();
+    }
+    await expect(alert).toHaveText(message);
+    await expect(button).toBeEnabled();
+  }
+});
+
 test("second factor", async ({ page }) => {
   const wrong = "Invalid or expired code. Try again or restart sign-in.";
   await page.goto("/challenge");
