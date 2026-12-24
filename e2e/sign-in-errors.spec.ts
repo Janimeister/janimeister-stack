@@ -70,19 +70,28 @@ test("a new sign-in attempt clears previous feedback", async ({ page }) => {
   await page.getByLabel("Email address").fill("member@example.test");
   await page.getByLabel("Password", { exact: true }).fill(randomUUID());
 
-  for (const [method, name, message] of [
-    ["email", "Sign in", "Check your email and password and try again."],
+  for (const [path, name, message] of [
     [
-      "social",
+      "sign-in/email",
+      "Sign in",
+      "Check your email and password and try again.",
+    ],
+    [
+      "sign-in/social",
       "Continue with GitHub",
       "Could not start sign-in. Please try again.",
+    ],
+    [
+      "passkey/generate-authenticate-options",
+      "Sign in with a passkey",
+      "Passkey sign-in was cancelled or failed.",
     ],
   ] as const) {
     let release!: () => void;
     const pending = new Promise<void>((resolve) => {
       release = resolve;
     });
-    await page.route("**/api/auth/sign-in/" + method, async (route) => {
+    await page.route("**/api/auth/" + path + "**", async (route) => {
       await pending;
       await route.fulfill({ status: 401, json: { message: "Refused" } });
     });
