@@ -25,6 +25,7 @@ export function Challenge() {
       location.replace("/login");
     },
   });
+  const busy = verify.isPending || cancel.isPending;
   return (
     <main className="entrance">
       <div className="landscape" aria-hidden="true" />
@@ -34,6 +35,8 @@ export function Challenge() {
           className="grid gap-4"
           onSubmit={(event) => {
             event.preventDefault();
+            if (busy) return;
+            cancel.reset();
             verify.mutate(
               String(new FormData(event.currentTarget).get("code")).trim(),
             );
@@ -49,7 +52,7 @@ export function Challenge() {
               inputMode={backup ? "text" : "numeric"}
             />
           </label>
-          <button disabled={verify.isPending} className="primary">
+          <button disabled={busy} className="primary">
             {t("Verify")}
           </button>
           {verify.isError && (
@@ -63,8 +66,10 @@ export function Challenge() {
           <button
             type="button"
             className="secondary"
+            disabled={busy}
             onClick={() => {
               verify.reset();
+              cancel.reset();
               setBackup(!backup);
             }}
           >
@@ -72,8 +77,11 @@ export function Challenge() {
           </button>
           <button
             type="button"
-            disabled={cancel.isPending}
-            onClick={() => cancel.mutate()}
+            disabled={busy}
+            onClick={() => {
+              verify.reset();
+              cancel.mutate();
+            }}
           >
             {t("Cancel")}
           </button>
