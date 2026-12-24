@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
 import { auth, accountQuery, failureText, RequestError } from "./api";
 import { browserName } from "./browser";
+import { PasswordField } from "./password-field";
 import { returnPage } from "./return";
 import type { Account } from "../shared/contracts";
 import { Toast } from "./feedback";
@@ -372,6 +373,14 @@ export function Security({ account }: { account: Account }) {
             }}
           >
             <p>{t("Changing your password signs out your other devices.")}</p>
+            {/* Tells password managers which entry to update. */}
+            <input
+              hidden
+              readOnly
+              name="username"
+              autoComplete="username"
+              value={account.email}
+            />
             <label>
               {t("Current password")}
               <input
@@ -382,17 +391,11 @@ export function Security({ account }: { account: Account }) {
                 required
               />
             </label>
-            <label>
-              {t("New password (at least 12 characters)")}
-              <input
-                name="new"
-                type="password"
-                autoComplete="new-password"
-                minLength={12}
-                maxLength={128}
-                required
-              />
-            </label>
+            <PasswordField
+              label={t("New password (at least 12 characters)")}
+              name="new"
+              autoComplete="new-password"
+            />
             <button className="primary" disabled={password.isPending}>
               {t("Change password")}
             </button>
