@@ -50,6 +50,10 @@ test("every notice is translated and has no link", async () => {
       en: "turn it on again",
       fi: "ota se uudelleen käyttöön",
     },
+    locked: {
+      en: "change your password if you have one",
+      fi: "vaihda salasanasi, jos sinulla on sellainen",
+    },
   };
   const notices = Object.keys(advice) as Notice[];
   const headings = new Set<string>();

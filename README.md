@@ -69,7 +69,7 @@ Sign-in requires verification when mail is enabled. Signing in again with valid 
 
 When mail is enabled, users can change their address under **Account**. Both the old and the new mailbox confirm it, unless the user has just completed a second factor that has been on for at least seven days. Test both paths with real mailboxes before launch. See [the decision record](docs/decisions/0004-email-changes.md).
 
-Users with a verified address also get a message when their password, authenticator, recovery codes, passkeys, linked sign-in methods or email address change, or their account is deleted. It is sent after the change and never blocks it. A failed delivery logs `mail.notice_failed` without details and is not retried. Edit the text in `worker/notices.ts`. See [the decision record](docs/decisions/0003-security-emails.md).
+Users with a verified address also get a message when their password, authenticator, recovery codes, passkeys, linked sign-in methods or email address change, or their account is deleted. It is sent after the change and never blocks it. They also get one, in both languages, when ten wrong codes lock their second factor, because only someone who completed the first step of a sign-in can do that. A failed delivery logs `mail.notice_failed` without details and is not retried. Edit the text in `worker/notices.ts`. See [the decision record](docs/decisions/0003-security-emails.md).
 
 Test deliverability and Worker CPU usage on your chosen plan before launch.
 
@@ -152,7 +152,7 @@ Accounts with a password can change it under **Security** within five minutes of
 Open **Security** within five minutes of sign-in. Scan the locally generated QR code with a TOTP app, save your recovery codes offline and confirm one code. Password sign-ins use Better Auth's challenge. OAuth and passkey sessions must also complete a second factor before protected data or session management is available if enrolled. Store your recovery codes separately from your authenticator.
 
 - **Lost your authenticator?** Sign in as usual, choose **Use recovery code** at the second-factor prompt and enter one unused code. Each code works once. Members can then use **Disable authenticator** under **Security** and set up a replacement. Administrators must keep two-factor authentication enabled while assigned.
-- **Entered ten wrong codes in a row?** The second factor is locked for 15 minutes. During that time, the right code and recovery codes don't work either.
+- **Entered ten wrong codes in a row?** The second factor is locked for 15 minutes. During that time, the right code and recovery codes don't work either. If mail is enabled, users with a verified address get a message about it.
 - **Lost or used up your recovery codes?** Sign in with your authenticator. Within five minutes of sign-in, open **Security** and choose **Create new recovery codes**. Save the new set offline. This also works for administrators and invalidates all previous codes.
 - **Lost both?** A password reset leaves two-factor authentication enabled. Without an authenticator or an unused recovery code, you cannot complete a new sign-in. An administrator can turn it off for a member only if the site owner has allowed that, see [Administration](#administration). Administrators have no way back in inside the application.
 
