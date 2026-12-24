@@ -104,6 +104,7 @@ function Shell() {
             </select>
           </div>
         </div>
+        <p id="page-name" className="sr-only" tabIndex={-1} />
       </header>
       {languageErrors > 0 && (
         <Toast key={languageErrors} role="alert">
@@ -177,9 +178,21 @@ function Screen({
   );
 }
 
+/**
+ * A link inside the app doesn't load a new document, so the browser leaves
+ * focus where it was and a screen reader says nothing. This moves focus to a
+ * hidden name just before the page. It stays in place while the page loads.
+ */
 function usePageTitle(label: Parameters<typeof t>[0]) {
   useEffect(() => {
-    document.title = `${t(label)} · ${appName}`;
+    const title = `${t(label)} · ${appName}`;
+    // The document starts with only the app's name, until its first page is set.
+    const moved = document.title !== appName && document.title !== title;
+    document.title = title;
+    const name = document.getElementById("page-name");
+    if (!moved || !name) return;
+    name.textContent = t(label);
+    name.focus();
   }, [label]);
 }
 
