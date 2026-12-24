@@ -7,6 +7,7 @@ import { noticeFor, sendNotice } from "./notices";
 import { active, administrator, flags, recent } from "./access";
 import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
+import { getAuthenticatorName } from "@better-auth/passkey";
 import { and, desc, eq, gt } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import {
@@ -274,6 +275,15 @@ app.on("GET", ["/api/me", "/api/me/export"], async (c) => {
     .from(session)
     .where(and(eq(session.userId, me.id), gt(session.expiresAt, new Date())))
     .orderBy(desc(session.createdAt));
+  const passkeys = await db
+    .select({
+      id: passkey.id,
+      name: passkey.name,
+      aaguid: passkey.aaguid,
+      createdAt: passkey.createdAt,
+    })
+    .from(passkey)
+    .where(eq(passkey.userId, me.id));
   if (c.req.path === "/api/me/export") {
     c.header("Content-Disposition", 'attachment; filename="account.json"');
   }
@@ -281,10 +291,13 @@ app.on("GET", ["/api/me", "/api/me/export"], async (c) => {
     admin: c.get("identity").admin,
     preview: (await flags(c.env.DB)).preview,
     twoFactorEnabled: details.twoFactorEnabled,
-    passkeys: await db
-      .select({ id: passkey.id, name: passkey.name })
-      .from(passkey)
-      .where(eq(passkey.userId, me.id)),
+    passkeys: passkeys.map((key) => ({
+      id: key.id,
+      name: key.name,
+      // Apple devices, among others, do not say which one made the passkey.
+      provider: getAuthenticatorName(key.aaguid) ?? null,
+      created: key.createdAt?.toISOString() ?? null,
+    })),
     username: details.username,
     avatar: avatars.find((a) => a === details.avatar) ?? "mountains",
     providers: providers.map((p) => p.provider),
