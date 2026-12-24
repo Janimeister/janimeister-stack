@@ -19,6 +19,12 @@ export function Challenge() {
       location.replace(returnPage());
     },
   });
+  const cancel = useMutation({
+    mutationFn: async () => {
+      if ((await auth.signOut()).error) throw new Error();
+      location.replace("/login");
+    },
+  });
   return (
     <main className="entrance">
       <div className="landscape" aria-hidden="true" />
@@ -66,13 +72,14 @@ export function Challenge() {
           </button>
           <button
             type="button"
-            onClick={async () => {
-              await auth.signOut();
-              location.replace("/login");
-            }}
+            disabled={cancel.isPending}
+            onClick={() => cancel.mutate()}
           >
             {t("Cancel")}
           </button>
+          {cancel.isError && (
+            <p role="alert">{t("Sign out failed. Try again.")}</p>
+          )}
         </form>
       </section>
     </main>
