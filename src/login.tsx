@@ -147,7 +147,11 @@ export function Login({ register }: { register: boolean }) {
           ) ? (
           <>
             <h1>{t("Sign-in unavailable")}</h1>
-            <p>{t("Ask the site owner to configure a sign-in provider.")}</p>
+            {providers.isError ? (
+              <p role="alert">{t("Request failed. Please try again later.")}</p>
+            ) : (
+              <p>{t("Ask the site owner to configure a sign-in provider.")}</p>
+            )}
             <button className="primary" onClick={() => providers.refetch()}>
               {t("Retry")}
             </button>
