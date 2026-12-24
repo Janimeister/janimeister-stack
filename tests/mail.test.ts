@@ -69,11 +69,33 @@ test("a provider rejection fails without retrying", async () => {
 test.each([
   ["en", "verify", "Verify your email address", 60, "If you did not"],
   ["en", "reset", "Reset your password", 15, "If you did not"],
+  [
+    "en",
+    "leave",
+    "Confirm that you want to change your email address",
+    60,
+    "do not confirm it",
+  ],
+  ["en", "join", "Confirm your new email address", 60, "ignore this message"],
   ["fi", "verify", "Vahvista sähköpostiosoitteesi", 60, "Jos et pyytänyt"],
   ["fi", "reset", "Vaihda salasanasi", 15, "Jos et pyytänyt"],
+  [
+    "fi",
+    "leave",
+    "Vahvista, että haluat vaihtaa sähköpostiosoitteesi",
+    60,
+    "älä vahvista muutosta",
+  ],
+  [
+    "fi",
+    "join",
+    "Vahvista uusi sähköpostiosoitteesi",
+    60,
+    "jättää sen huomiotta",
+  ],
 ] as const)(
   "%s %s mail is fully translated",
-  async (language, kind, subject, minutes, ignore) => {
+  async (language, kind, subject, minutes, warning) => {
     const request = vi.fn().mockResolvedValue(new Response(null));
     vi.stubGlobal("fetch", request);
     await sendMail(env, "recipient@example.test", "sample", kind, language);
@@ -81,13 +103,16 @@ test.each([
     expect(mail.subject).toBe(`${subject} · ${appName}`);
     const [heading, link, time, footer] = mail.text.split("\n\n");
     expect(heading).toBe(subject);
-    expect(new URL(link).searchParams.get("token")).toBe("sample");
+    const url = new URL(link);
+    if (kind === "leave" || kind === "join")
+      expect(url.pathname).toBe("/confirm-email");
+    expect(url.searchParams.get("token")).toBe("sample");
     expect(time).toBe(
       language === "en"
         ? `The link works for ${minutes} minutes.`
         : `Linkki toimii ${minutes} minuuttia.`,
     );
-    expect(footer).toContain(ignore);
+    expect(footer).toContain(warning);
   },
 );
 
