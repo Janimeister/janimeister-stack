@@ -3,7 +3,7 @@ import { ChangeError } from "./sign-in-again";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
-import { auth, accountQuery, RequestError } from "./api";
+import { auth, accountQuery, failureText, RequestError } from "./api";
 import { returnPage } from "./return";
 import type { Account } from "../shared/contracts";
 import { Toast } from "./feedback";
@@ -15,7 +15,7 @@ export function Challenge() {
       const result = backup
         ? await auth.twoFactor.verifyBackupCode({ code })
         : await auth.twoFactor.verifyTotp({ code });
-      if (result.error) throw new Error();
+      if (result.error) throw new RequestError(result.error);
       location.replace(returnPage());
     },
   });
@@ -48,7 +48,10 @@ export function Challenge() {
           </button>
           {verify.isError && (
             <p role="alert">
-              {t("Invalid or expired code. Try again or restart sign-in.")}
+              {failureText(
+                verify.error,
+                t("Invalid or expired code. Try again or restart sign-in."),
+              )}
             </p>
           )}
           <button
@@ -185,7 +188,7 @@ export function Security({ account }: { account: Account }) {
         const response = await auth.twoFactor.verifyTotp({
           code: String(form.get("code")).trim(),
         });
-        if (response.error) throw new Error();
+        if (response.error) throw new RequestError(response.error);
         setSetup(null);
       } else {
         const password = String(form.get("password") ?? "");
@@ -272,7 +275,9 @@ export function Security({ account }: { account: Account }) {
           </button>
           {change.isError &&
             (setup ? (
-              <p role="alert">{t("Check the code and try again.")}</p>
+              <p role="alert">
+                {failureText(change.error, t("Check the code and try again."))}
+              </p>
             ) : (
               <ChangeError error={change.error}>
                 {t(

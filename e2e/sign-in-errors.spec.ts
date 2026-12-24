@@ -1,0 +1,96 @@
+import { expect, test, type Page } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+
+const limited = "Too many attempts. Try again later.";
+const broken = "Request failed. Please try again later.";
+
+/** Only a refusal by the Worker may blame what the user typed. */
+async function check(
+  page: Page,
+  path: string,
+  button: string,
+  refusal: string,
+) {
+  let status = 0;
+  await page.route("**/api/auth/" + path, (route) =>
+    status
+      ? route.fulfill({ status, json: { message: "Refused" } })
+      : route.abort("internetdisconnected"),
+  );
+  const submit = page.getByRole("button", { name: button, exact: true });
+  for (const [next, message] of [
+    [401, refusal],
+    [429, limited],
+    [400, refusal],
+    [500, broken],
+    [403, refusal],
+    [0, broken],
+  ] as const) {
+    status = next;
+    await submit.click();
+    await expect(page.getByRole("alert")).toHaveText(message);
+    await expect(submit).toBeEnabled();
+  }
+}
+
+test("sign-in and registration", async ({ page }) => {
+  await page.route("**/api/providers", (route) =>
+    route.fulfill({
+      json: { local: true, email: true, github: true, google: false },
+    }),
+  );
+  const fill = async () => {
+    await page.getByLabel("Email address").fill("member@example.test");
+    await page.getByLabel("Password", { exact: true }).fill(randomUUID());
+  };
+  await page.goto("/login");
+  await fill();
+  const wrong = "Check your email and password and try again.";
+  await check(page, "sign-in/email", "Sign in", wrong);
+  const start = "Could not start sign-in. Please try again.";
+  await check(page, "sign-in/social", "Continue with GitHub", start);
+
+  await page.goto("/register");
+  await page.getByLabel("Display name").fill("Member");
+  await fill();
+  const taken = "Could not create this account. Try another email.";
+  await check(page, "sign-up/email", "Create account", taken);
+});
+
+test("second factor", async ({ page }) => {
+  const wrong = "Invalid or expired code. Try again or restart sign-in.";
+  await page.goto("/challenge");
+  await page.getByLabel("Authenticator code").fill("123456");
+  await check(page, "two-factor/verify-totp", "Verify", wrong);
+  await page.getByRole("button", { name: "Use recovery code" }).click();
+  await page.getByLabel("Recovery code").fill("a-code");
+  await check(page, "two-factor/verify-backup-code", "Verify", wrong);
+});
+
+test("password recovery", async ({ page }) => {
+  await page.goto("/forgot-password");
+  await page.getByLabel("Email address").fill("member@example.test");
+  await check(page, "request-password-reset", "Send reset link", broken);
+  await page.goto("/reset-password?token=test");
+  await page.getByLabel("New password").fill(randomUUID());
+  const expired = "Invalid or expired link. Request a new one.";
+  await check(page, "reset-password", "Save password", expired);
+});
+
+test("authenticator setup", async ({ page }) => {
+  const password = randomUUID();
+  await page.request.post("/api/auth/sign-up/email", {
+    headers: { origin: "http://localhost:5173" },
+    data: { name: "Member", email: randomUUID() + "@example.test", password },
+  });
+  await page.goto("/settings/security");
+  await page
+    .getByRole("form", { name: "Two-factor authentication" })
+    .getByLabel("Current password")
+    .fill(password);
+  await page.getByRole("button", { name: "Set up authenticator" }).click();
+  await page.getByLabel("Authenticator code").fill("123456");
+  const wrong = "Check the code and try again.";
+  await check(page, "two-factor/verify-totp", "Confirm enrollment", wrong);
+  await expect(page.getByTestId("setup-key")).toBeVisible();
+});

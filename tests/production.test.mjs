@@ -1555,3 +1555,30 @@ test("sensitive changes name an old sign-in as the reason", async (t) => {
       path,
     );
 });
+
+test("a rate limit refuses even the right password with 429", async (t) => {
+  const { request, password } = await emailSetup(t);
+  const attempts = async (path, data, right) => {
+    const statuses = [];
+    for (const body of [data, data, data, right])
+      statuses.push(
+        (await request("auth/" + path, "", body, "203.0.113.7")).status,
+      );
+    return statuses;
+  };
+  const email = "old@example.test";
+  // The page tells 429 apart from a wrong password. See failureText in src/api.ts.
+  assert.deepEqual(
+    await attempts(
+      "sign-in/email",
+      { email, password: "wrong" },
+      { email, password },
+    ),
+    [401, 401, 401, 429],
+  );
+  const code = { code: "000000" };
+  assert.deepEqual(
+    await attempts("two-factor/verify-totp", code, code),
+    [401, 401, 401, 429],
+  );
+});

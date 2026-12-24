@@ -3,12 +3,12 @@ import { useState, type SubmitEventHandler } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useChallenge } from "./turnstile";
-import { auth, providersQuery } from "./api";
+import { auth, failureText, providersQuery, RequestError } from "./api";
 
 export function Recovery({ reset }: { reset: boolean }) {
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState("");
   const providers = useQuery({ ...providersQuery, enabled: !reset });
   const challenge = useChallenge(
     reset || done ? undefined : providers.data?.turnstile,
@@ -22,15 +22,22 @@ export function Recovery({ reset }: { reset: boolean }) {
     if (pending) return;
     const value = String(new FormData(event.currentTarget).get("value"));
     setBusy(true);
-    setFailed(false);
+    setFailed("");
     try {
       const result = reset
         ? await auth.resetPassword({ token: token ?? "", newPassword: value })
         : await auth.requestPasswordReset({ email: value }, challenge.request);
-      if (result.error) throw new Error();
+      if (result.error) throw new RequestError(result.error);
       setDone(true);
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailed(
+        failureText(
+          error,
+          reset
+            ? t("Invalid or expired link. Request a new one.")
+            : t("Request failed. Please try again later."),
+        ),
+      );
       if (!reset) challenge.reset();
     } finally {
       setBusy(false);
@@ -76,13 +83,7 @@ export function Recovery({ reset }: { reset: boolean }) {
             </button>
           </form>
         )}
-        {failed && (
-          <p role="alert">
-            {reset
-              ? t("Invalid or expired link. Request a new one.")
-              : t("Request failed. Please try again later.")}
-          </p>
-        )}
+        {failed && <p role="alert">{failed}</p>}
         <p className="mt-6">
           <Link to="/login">{t("Back to sign in")}</Link>
         </p>
