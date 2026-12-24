@@ -87,3 +87,39 @@ test("a refused sign-in keeps focus on the button", async ({ page }) => {
   await expect(submit).toBeEnabled();
   expect(requests.sent()).toBe(1);
 });
+
+test("a refused password change keeps focus on the button", async ({
+  page,
+}) => {
+  const signup = await page.request.post("/api/auth/sign-up/email", {
+    headers: { origin: "http://localhost:5173" },
+    data: {
+      name: "Member",
+      email: randomUUID() + "@example.test",
+      password: randomUUID(),
+    },
+  });
+  expect(signup.ok()).toBe(true);
+  await page.goto("/settings/security");
+  const form = page.getByRole("form", { name: "Change password" });
+  await form.getByLabel("Current password").fill(randomUUID());
+  await form
+    .getByLabel("New password (at least 12 characters)", { exact: true })
+    .fill(randomUUID());
+  const submit = form.getByRole("button", { name: "Change password" });
+  const requests = await hold(page, "**/api/auth/change-password", "POST");
+  requests.next();
+  await submit.focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(requests.sent).toBe(1);
+  await expect(submit).toBeDisabled();
+  await expect(submit).toBeFocused();
+  await page.keyboard.press("Enter");
+  requests.release();
+  await expect(form.getByRole("alert")).toContainText(
+    "Check your current password",
+  );
+  await expect(submit).toBeEnabled();
+  await expect(submit).toBeFocused();
+  expect(requests.sent()).toBe(1);
+});
