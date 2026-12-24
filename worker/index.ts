@@ -255,6 +255,7 @@ app.on("GET", ["/api/me", "/api/me/export"], async (c) => {
     .select({
       username: user.username,
       avatar: user.avatar,
+      image: user.image,
       twoFactorEnabled: user.twoFactorEnabled,
     })
     .from(user)
@@ -262,7 +263,12 @@ app.on("GET", ["/api/me", "/api/me/export"], async (c) => {
     .get();
   if (!details) return c.json({ error: "Sign in required" }, 401);
   const providers = await db
-    .select({ id: account.id, provider: account.providerId })
+    .select({
+      id: account.id,
+      provider: account.providerId,
+      accountId: account.accountId,
+      createdAt: account.createdAt,
+    })
     .from(account)
     .where(eq(account.userId, me.id));
   const sessions = await drizzle(c.env.DB)
@@ -271,6 +277,7 @@ app.on("GET", ["/api/me", "/api/me/export"], async (c) => {
       createdAt: session.createdAt,
       expiresAt: session.expiresAt,
       agent: session.userAgent,
+      ip: session.ipAddress,
     })
     .from(session)
     .where(and(eq(session.userId, me.id), gt(session.expiresAt, new Date())))
@@ -284,10 +291,7 @@ app.on("GET", ["/api/me", "/api/me/export"], async (c) => {
     })
     .from(passkey)
     .where(eq(passkey.userId, me.id));
-  if (c.req.path === "/api/me/export") {
-    c.header("Content-Disposition", 'attachment; filename="account.json"');
-  }
-  return c.json({
+  const answer = {
     admin: c.get("identity").admin,
     preview: (await flags(c.env.DB)).preview,
     twoFactorEnabled: details.twoFactorEnabled,
@@ -313,7 +317,20 @@ app.on("GET", ["/api/me", "/api/me/export"], async (c) => {
       expires: s.expiresAt.toISOString(),
       agent: s.agent,
     })),
-  } satisfies Account);
+  } satisfies Account;
+  if (c.req.path === "/api/me") return c.json(answer);
+  // The export also has what is stored about the member but not shown on a page.
+  c.header("Content-Disposition", 'attachment; filename="account.json"');
+  return c.json({
+    ...answer,
+    image: details.image,
+    signInMethods: providers.map((p) => ({
+      provider: p.provider,
+      accountId: p.accountId,
+      created: p.createdAt.toISOString(),
+    })),
+    sessions: answer.sessions.map((s, i) => ({ ...s, ip: sessions[i].ip })),
+  });
 });
 
 app.delete("/api/me/sessions/:id", async (c) => {

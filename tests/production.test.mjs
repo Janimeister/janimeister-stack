@@ -1851,3 +1851,90 @@ test("passkeys carry the account's address and are listed with their origin", as
     ]);
   }
 });
+
+test("the export has what is stored about the member and nothing secret", async (t) => {
+  const image = "https://avatars.example.test/7";
+  const mf = await setup(t, [], false, ({ url }) => {
+    if (url === "https://github.com/login/oauth/access_token")
+      return Response.json({ access_token: "gh-token", token_type: "bearer" });
+    if (!url.startsWith("https://api.github.com/user")) return;
+    const email = "member@example.test";
+    return Response.json(
+      url.endsWith("/user")
+        ? { id: 7, login: "member", name: "Member", email, avatar_url: image }
+        : [{ email, primary: true, verified: true }],
+    );
+  });
+  const db = await mf.getD1Database("DB");
+  const request = client(mf);
+  const started = await request("auth/sign-in/social", "", {
+    provider: "github",
+    callbackURL: "/dashboard",
+    disableRedirect: true,
+  });
+  const state = new URL((await started.json()).url).searchParams.get("state");
+  const signedIn = await request(
+    "auth/callback/github?code=test&state=" + encodeURIComponent(state),
+    started.headers
+      .getSetCookie()
+      .map((s) => s.split(";")[0])
+      .join("; "),
+    undefined,
+    "203.0.113.5",
+  );
+  const cookie = sessionCookie(signedIn);
+  const password = randomBytes(16).toString("hex");
+  const { id } = await db.prepare("SELECT id FROM user").first();
+  await addMember(db, "other", "other@example.test", password);
+  const other = sessionCookie(
+    await request(
+      "auth/sign-in/email",
+      "",
+      { email: "other@example.test", password },
+      "203.0.113.6",
+    ),
+  );
+
+  const load = async (path, session) => (await request(path, session)).json();
+  const exported = await load("me/export", cookie);
+  const { image: picture, signInMethods, sessions, ...rest } = exported;
+  assert.equal(picture, image);
+  const { created_at: linked } = await db
+    .prepare("SELECT created_at FROM account WHERE user_id = ?1")
+    .bind(id)
+    .first();
+  const created = new Date(linked).toISOString();
+  assert.deepEqual(signInMethods, [
+    { provider: "github", accountId: "7", created },
+  ]);
+  assert.deepEqual(
+    sessions.map((s) => s.ip),
+    ["203.0.113.5"],
+  );
+  // The page gets the same, without the parts it does not show.
+  for (const session of sessions) delete session.ip;
+  assert.deepEqual(await load("me", cookie), { ...rest, sessions });
+
+  const theirs = await load("me/export", other);
+  assert.equal(theirs.image, null);
+  assert.deepEqual(
+    theirs.signInMethods.map((m) => m.provider),
+    ["credential"],
+  );
+  assert.deepEqual(
+    theirs.sessions.map((s) => s.ip),
+    ["203.0.113.6"],
+  );
+  const { results } = await db
+    .prepare(
+      "SELECT s.token, a.access_token, a.password FROM session s JOIN account a ON a.user_id = s.user_id",
+    )
+    .all();
+  const secrets = results
+    .flatMap((row) => Object.values(row))
+    .filter((value) => value !== null);
+  assert.equal(secrets.length, 4);
+  for (const answer of [exported, theirs])
+    for (const secret of [...secrets, "gh-token"])
+      assert.ok(!JSON.stringify(answer).includes(secret));
+});
