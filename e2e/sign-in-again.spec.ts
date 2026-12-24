@@ -95,7 +95,16 @@ test("a failed change offers a new sign-in only if the old one is the problem", 
   const again = page.getByRole("button", { name: "Sign in again" });
   // Leaves the message about the old sign-in on the page.
   let shown = 0;
-  const check = async (message: string, change: () => Promise<void>) => {
+  const check = async (
+    message: string,
+    change: () => Promise<void>,
+    limited = "Too many attempts. Try again later.",
+  ) => {
+    answer = { status: 429, json: {} };
+    await change();
+    await expect(page.getByText(limited, { exact: true })).toBeVisible();
+    await expect(again).toHaveCount(shown);
+
     answer = { status: 403, json: { error: "Another reason" } };
     await change();
     await expect(alert).toHaveCount(shown + 1);
@@ -159,6 +168,7 @@ test("a failed change offers a new sign-in only if the old one is the problem", 
   await check(
     "Could not start the change. Check your details and try again.",
     submit("Change email address", "Change email address"),
+    "Too many attempts. Try again in an hour.",
   );
   await page.getByText("Delete account").click();
   await page.getByLabel("Type your email to confirm").fill(email);
