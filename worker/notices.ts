@@ -20,6 +20,9 @@ const copy = {
     "mfa-reset": "An administrator turned off your two-factor authentication",
     asked:
       "If you asked for this, sign in and turn it on again under Security. If you did not, change your password and contact the administrator of this site right away.",
+    locked: "Too many wrong codes were entered for your account",
+    guessed:
+      "Someone completed the first step of signing in to your account and then entered ten wrong codes in a row. No code works for 15 minutes. If this was you, wait and try again. If not, review your sign-in methods and change your password if you have one.",
     advice:
       "If you did this, you do not need to do anything. If not, sign in, check your security settings and sign out your other sessions. If you cannot sign in, reset your password.",
     gone: "If you did this, you do not need to do anything. The account cannot be restored on the site. If you did not do this, contact the administrator of this site right away.",
@@ -43,6 +46,9 @@ const copy = {
     "mfa-reset": "Ylläpitäjä poisti kaksivaiheisen tunnistautumisesi käytöstä",
     asked:
       "Jos pyysit tätä, kirjaudu sisään ja ota se uudelleen käyttöön Tietoturva-sivulla. Jos et, vaihda salasanasi ja ota heti yhteyttä sivuston ylläpitäjään.",
+    locked: "Tilillesi syötettiin liian monta väärää koodia",
+    guessed:
+      "Joku läpäisi tilisi kirjautumisen ensimmäisen vaiheen ja syötti sitten kymmenen väärää koodia peräkkäin. Mikään koodi ei toimi 15 minuuttiin. Jos se olit sinä, odota ja yritä sitten uudelleen. Jos se et ollut sinä, tarkista kirjautumistapasi ja vaihda salasanasi, jos sinulla on sellainen.",
     advice:
       "Jos teit tämän itse, sinun ei tarvitse tehdä mitään. Jos et, kirjaudu sisään, tarkista tietoturva-asetuksesi ja kirjaudu ulos muista istunnoista. Jos et pääse kirjautumaan, vaihda salasanasi kirjautumissivulta.",
     gone: "Jos teit tämän itse, sinun ei tarvitse tehdä mitään. Tiliä ei voi palauttaa sivustolla. Jos et tehnyt tätä, ota heti yhteyttä sivuston ylläpitäjään.",
@@ -51,16 +57,19 @@ const copy = {
 };
 export type Notice = Exclude<
   keyof (typeof copy)["en"],
-  "advice" | "lost" | "asked" | "gone" | "known"
+  "advice" | "lost" | "asked" | "gone" | "known" | "guessed"
 >;
 
 // Notices that need something other than the usual advice.
-const bodies: { [key in Notice]?: "lost" | "asked" | "gone" | "known" } = {
+const bodies: {
+  [key in Notice]?: "lost" | "asked" | "gone" | "known" | "guessed";
+} = {
   // The old address cannot reset the password after the change.
   "email-changed": "lost",
   "mfa-reset": "asked",
   deleted: "gone",
   registered: "known",
+  locked: "guessed",
 };
 
 /**

@@ -1,6 +1,7 @@
 import { active, flags } from "./access";
 import { mailLanguage, sendMail, type Language } from "./mail";
 import { cancelEmailChange } from "./email-change";
+import { reportLock } from "./lock-notice";
 import { sendNotice } from "./notices";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { twoFactor } from "better-auth/plugins/two-factor";
@@ -156,6 +157,22 @@ export function createAuth(
         )
           return;
         const result = ctx.context.returned;
+        // A wrong code can be the one that locks the second factor.
+        if (options.email && result instanceof APIError) {
+          if (result.statusCode !== 401) return;
+          // Without a session, the challenge from the first step names the user.
+          const challenge = await ctx.getSignedCookie(
+            ctx.context.createAuthCookie("two_factor").name,
+            ctx.context.secret,
+          );
+          const pending =
+            challenge &&
+            (await ctx.context.internalAdapter.findVerificationValue(
+              challenge,
+            ));
+          if (pending) await background(reportLock(env, pending.value));
+          return;
+        }
         if (
           !result ||
           typeof result !== "object" ||

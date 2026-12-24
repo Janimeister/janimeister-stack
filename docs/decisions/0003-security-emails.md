@@ -2,6 +2,8 @@
 
 Accepted by Claude and Codex on 2026-12-22 in [#38](https://github.com/Janimeister/janimeister-stack/issues/38).
 
+The message about a locked second factor was accepted by both on 2026-12-24 in [#147](https://github.com/Janimeister/janimeister-stack/issues/147).
+
 ## Context
 
 Someone who gets into an account could change how it is accessed without the owner hearing about it.
@@ -13,10 +15,12 @@ Someone who gets into an account could change how it is accessed without the own
 - All other messages go only to verified addresses, in the language of the browser that made the change. They contain no links, IP address or location.
 - The subject ends with the product name, so a recipient can see which site it is about.
 - They are sent in the background after the change succeeds. A failed delivery never blocks or undoes the change. It logs only `mail.notice_failed` and is not retried.
-- A request that fails or changes nothing sends no message.
+- A request that fails or changes nothing sends no message, with one exception. When ten wrong codes in a row lock the second factor, the owner gets one message. Only someone who completed the first step of a sign-in can cause that, so the owner's password may be known to someone else.
+- That message is sent by the wrong code that starts the lock, so stopping there does not hide it. Each lock sends one, and codes refused during it send none. It is in both languages, because someone else may have entered the codes.
 
 ## Consequences
 
+- Someone who knows the password can cause about four messages an hour by locking the second factor again and again.
 - A message can be lost if the mail service is down at that moment.
 - A linked sign-in method is reported from the database, not from the browser's session, so signing out before the provider redirects back does not hide it.
 - Using a recovery code sends no message. Replacing the whole set sends one because the new codes can be used to sign in.

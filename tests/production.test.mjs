@@ -1583,8 +1583,8 @@ test("a rate limit refuses even the right password with 429", async (t) => {
   );
 });
 
-test("ten wrong codes lock the second factor for 15 minutes", async (t) => {
-  const { db, request, password, signIn } = await emailSetup(t);
+test("ten wrong codes lock the second factor for 15 minutes and tell the owner once", async (t) => {
+  const { db, request, password, signIn, receive } = await emailSetup(t);
   const { totpURI, backupCodes } = await (
     await request("auth/two-factor/enable", await signIn(), { password })
   ).json();
@@ -1596,6 +1596,7 @@ test("ten wrong codes lock the second factor for 15 minutes", async (t) => {
   };
   const right = () => URI.parse(totpURI).generate();
   assert.equal((await verify(await signIn(), right()))[0], 200);
+  await receive("old: Two-factor authentication was turned on");
   // Each challenge accepts a few codes, so the count has to span several.
   const challenge = async () => {
     const response = await request("auth/sign-in/email", "", {
@@ -1607,11 +1608,15 @@ test("ten wrong codes lock the second factor for 15 minutes", async (t) => {
       .map((s) => s.split(";")[0])
       .join("; ");
   };
-  for (let i = 0; i < 10; i++)
-    assert.deepEqual(await verify(await challenge(), "wrong"), [
-      401,
-      "INVALID_CODE",
-    ]);
+  const wrong = async (kind) =>
+    assert.equal((await verify(await challenge(), "wrong", kind))[0], 401);
+  for (let i = 0; i < 9; i++) await wrong();
+  await receive();
+  // The tenth one is enough, so stopping there does not hide it.
+  await wrong();
+  const notice =
+    "old: Too many wrong codes were entered for your account / Tilillesi syötettiin liian monta väärää koodia";
+  await receive(notice);
   const cookie = await challenge();
   // The page names the 15 minutes. See failureText in src/api.ts.
   const locked = [429, "ACCOUNT_TEMPORARILY_LOCKED"];
@@ -1622,11 +1627,37 @@ test("ten wrong codes lock the second factor for 15 minutes", async (t) => {
       .prepare("SELECT locked_until FROM two_factor")
       .first("locked_until")) - Date.now();
   assert.ok(left > 14 * 60_000 && left <= 15 * 60_000);
+  await receive();
 
   // Once the time is up, the right code works again.
-  await db
-    .prepare("UPDATE two_factor SET locked_until = ?")
-    .bind(Date.now() - 1)
-    .run();
+  const expire = () => {
+    const past = Date.now() - 1;
+    return db.batch([
+      db.prepare("UPDATE two_factor SET locked_until = ?").bind(past),
+      db
+        .prepare(
+          "UPDATE verification SET expires_at = ? WHERE id LIKE 'lock-notice:%'",
+        )
+        .bind(past),
+    ]);
+  };
+  await expire();
   assert.equal((await verify(cookie, right()))[0], 200);
+
+  // Recovery codes count too, and a later lock gets a message of its own.
+  for (let i = 0; i < 10; i++) await wrong("backup-code");
+  await receive(notice);
+
+  // Requests run one at a time here. This gives the next one what a wrong code
+  // sees if it was checked just before another one locked the second factor.
+  const ninth =
+    "UPDATE two_factor SET locked_until = NULL, failed_verification_count = 9";
+  await db.prepare(ninth).run();
+  await wrong();
+  await receive();
+
+  // A new authenticator has a lock of its own.
+  await db.prepare(ninth + ", id = 'new'").run();
+  await wrong();
+  await receive(notice);
 });
