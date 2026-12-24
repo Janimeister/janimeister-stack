@@ -1,14 +1,9 @@
 import { t, locale } from "./i18n";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { SignInAgain } from "./sign-in-again";
+import { refused, RequestError } from "./api";
+import { ChangeError } from "./sign-in-again";
 import type { Account, EmailChangeResult } from "../shared/contracts";
-
-class RequestError extends Error {
-  constructor(readonly status: number) {
-    super();
-  }
-}
 
 async function send(path: string, data: unknown): Promise<EmailChangeResult> {
   const response = await fetch(path, {
@@ -16,7 +11,7 @@ async function send(path: string, data: unknown): Promise<EmailChangeResult> {
     headers: { "Content-Type": "application/json", "X-Language": locale },
     body: JSON.stringify(data),
   });
-  if (!response.ok) throw new RequestError(response.status);
+  if (!response.ok) throw await refused(response);
   return response.json();
 }
 
@@ -84,11 +79,11 @@ export function EmailChange({ account }: { account: Account }) {
                 {t("Too many attempts. Try again in an hour.")}
               </p>
             ) : (
-              <SignInAgain>
+              <ChangeError error={change.error}>
                 {t(
-                  "Could not start the change. Check your details, or sign in again if more than five minutes have passed.",
+                  "Could not start the change. Check your details and try again.",
                 )}
-              </SignInAgain>
+              </ChangeError>
             ))}
         </form>
       )}

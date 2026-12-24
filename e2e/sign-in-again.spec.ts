@@ -57,74 +57,123 @@ test("signing in again returns to the same page", async ({ page }) => {
 });
 
 // e2e/admin.spec.ts covers the message on the administration page.
-test("every message about an old sign-in offers a new one", async ({
+test("a failed change offers a new sign-in only if the old one is the problem", async ({
   page,
 }) => {
   const email = await register(page);
   const account = await (await page.request.get("/api/me")).json();
   let enrolled = true;
+  let answer: { status: number; json: object } = old;
   await page.route("**/api/me", (route) =>
     route.request().method() === "DELETE"
-      ? route.fulfill(old)
+      ? route.fulfill(answer)
       : route.fulfill({
           json: {
             ...account,
+            providers: ["credential", "google"],
+            providerIds: { google: "google-id" },
             twoFactorEnabled: enrolled,
             passkeys: [{ id: "key", name: "Key" }],
           },
         }),
   );
-  await page.route("**/api/me/email", (route) => route.fulfill(old));
-  for (const path of ["two-factor/*", "passkey/*", "link-social"])
-    await page.route("**/api/auth/" + path, (route) => route.fulfill(old));
+  await page.route("**/api/me/email", (route) => route.fulfill(answer));
+  for (const path of [
+    "two-factor/*",
+    "passkey/*",
+    "link-social",
+    "unlink-account",
+    "change-password",
+  ])
+    await page.route("**/api/auth/" + path, (route) => route.fulfill(answer));
   await page.route("**/api/providers", (route) =>
     route.fulfill({
-      json: { local: true, email: true, github: true, google: false },
+      json: { local: true, email: true, github: true, google: true },
     }),
   );
+  const alert = page.getByRole("alert");
   const again = page.getByRole("button", { name: "Sign in again" });
-  const check = async (count: number) => {
-    await expect(again).toHaveCount(count);
-    await expect(page.getByRole("alert")).toHaveCount(count);
+  // Leaves the message about the old sign-in on the page.
+  let shown = 0;
+  const check = async (message: string, change: () => Promise<void>) => {
+    answer = { status: 403, json: { error: "Another reason" } };
+    await change();
+    await expect(alert).toHaveCount(shown + 1);
+    await expect(page.getByText(message, { exact: true })).toBeVisible();
+    await expect(again).toHaveCount(shown);
+    answer = old;
+    await change();
+    await expect(again).toHaveCount(++shown);
+    await expect(alert).toHaveText(
+      Array(shown).fill("For security, sign in again before this change."),
+    );
   };
-  const submit = async (form: string, button: string) => {
-    const target = page.getByRole("form", { name: form });
-    await target.getByLabel("Current password").fill(password);
-    await target.getByRole("button", { name: button }).click();
+  const click = (name: string) => () =>
+    page.getByRole("button", { name, exact: true }).click();
+  const submit = (name: string, button: string) => async () => {
+    const form = page.getByRole("form", { name });
+    await expect(form).toBeVisible();
+    for (const field of await form.locator("input[type=password]").all())
+      await field.fill(password);
+    await form.getByRole("button", { name: button }).click();
   };
+  const accessible = async () =>
+    expect(
+      (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
+    ).toEqual([]);
+  const details =
+    "Could not save the change. Check your details and try again.";
+  const passkeys =
+    "Could not update passkeys. Check device support and try again.";
 
   await page.goto("/settings/security");
-  await submit("Two-factor authentication", "Disable authenticator");
-  await check(1);
-  await submit("Recovery codes", "Create new recovery codes");
-  await check(2);
-  await page.getByRole("button", { name: "Remove passkey" }).click();
-  await check(3);
-  expect(
-    (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
-  ).toEqual([]);
+  await check(
+    details,
+    submit("Two-factor authentication", "Disable authenticator"),
+  );
+  await check(details, submit("Recovery codes", "Create new recovery codes"));
+  await check(passkeys, click("Remove passkey"));
+  await check(
+    "Could not change your password. Check your current password and try again.",
+    submit("Change password", "Change password"),
+  );
+  await accessible();
   enrolled = false;
   await page.reload();
-  await submit("Two-factor authentication", "Set up authenticator");
-  await check(1);
+  shown = 0;
+  await check(
+    details,
+    submit("Two-factor authentication", "Set up authenticator"),
+  );
+  await check(passkeys, click("Add passkey"));
 
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/settings/account");
-  await page.getByRole("button", { name: "Connect GitHub" }).click();
-  await check(1);
+  shown = 0;
+  const accounts = "Could not update connected accounts. Try again.";
+  await check(accounts, click("Disconnect Google"));
+  await page.reload();
+  shown = 0;
+  await check(accounts, click("Connect GitHub"));
   await page.getByLabel("New email address").fill("new@example.test");
-  await submit("Change email address", "Change email address");
-  await check(2);
+  await check(
+    "Could not start the change. Check your details and try again.",
+    submit("Change email address", "Change email address"),
+  );
   await page.getByText("Delete account").click();
   await page.getByLabel("Type your email to confirm").fill(email);
-  await page
-    .getByRole("button", { name: "Permanently delete my account" })
-    .click();
-  await check(3);
-  expect(
-    (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
-  ).toEqual([]);
+  const remove = click("Permanently delete my account");
+  await check("Could not delete this account. Try again.", remove);
+  await accessible();
   expect(
     await page.evaluate(() => document.body.scrollWidth),
   ).toBeLessThanOrEqual(360);
+
+  // A session that has ended needs a new sign-in as well.
+  answer = { status: 500, json: {} };
+  await remove();
+  await expect(again).toHaveCount(2);
+  answer = { status: 401, json: { error: "Unauthorized" } };
+  await remove();
+  await expect(again).toHaveCount(3);
 });

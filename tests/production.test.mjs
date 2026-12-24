@@ -1516,3 +1516,42 @@ test("suspended members learn why only after a correct sign-in", async (t) => {
   const { n } = await db.prepare("SELECT count(*) AS n FROM session").first();
   assert.equal(n, 0);
 });
+
+test("sensitive changes name an old sign-in as the reason", async (t) => {
+  const { db, request, password, signIn } = await emailSetup(t);
+  const cookie = await signIn();
+  const old = { error: "Sign in again" };
+  const answer = async (path, data, method) => {
+    const response = await request(path, cookie, data, undefined, method);
+    assert.ok(response.status >= 400);
+    return { status: response.status, ...(await response.json()) };
+  };
+  // The page offers a new sign-in only for this exact answer. See src/api.ts.
+  const wrong = { password: "wrong", currentPassword: "wrong" };
+  for (const [path, data] of [
+    ["auth/change-password", { ...wrong, newPassword: password + "1" }],
+    ["auth/two-factor/enable", wrong],
+    ["me/email", { ...wrong, email: "new@example.test" }],
+  ])
+    assert.notEqual((await answer(path, data)).error, old.error, path);
+
+  await db.prepare("UPDATE session SET created_at = created_at - 300000").run();
+  for (const [path, data, method] of [
+    ["auth/change-password", {}],
+    ["auth/link-social", {}],
+    ["auth/unlink-account", {}],
+    ["auth/passkey/generate-register-options"],
+    ["auth/passkey/verify-registration", {}],
+    ["auth/passkey/delete-passkey", {}],
+    ["auth/two-factor/enable", {}],
+    ["auth/two-factor/disable", {}],
+    ["auth/two-factor/generate-backup-codes", {}],
+    ["me/email", {}],
+    ["me", {}, "DELETE"],
+  ])
+    assert.deepEqual(
+      await answer(path, data, method),
+      { status: 403, ...old },
+      path,
+    );
+});
