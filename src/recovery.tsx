@@ -1,3 +1,4 @@
+import { Button } from "./button";
 import { t } from "./i18n";
 import { useState, type SubmitEventHandler } from "react";
 import { Link } from "@tanstack/react-router";
@@ -84,9 +85,9 @@ export function Recovery({ reset }: { reset: boolean }) {
                 </button>
               </p>
             )}
-            <button disabled={busy || pending} className="primary">
+            <Button disabled={busy || pending} className="primary">
               {reset ? t("Save password") : t("Send reset link")}
-            </button>
+            </Button>
           </form>
         )}
         {failed && (

@@ -1,3 +1,4 @@
+import { Button } from "./button";
 import { Toast } from "./feedback";
 import { t, locale } from "./i18n";
 import { useState } from "react";
@@ -130,12 +131,13 @@ export function Admin() {
           </div>
         ))}
       </dl>
-      <fieldset disabled={change.isPending} className="grid gap-2 min-w-0">
+      <fieldset className="grid gap-2 min-w-0">
         <legend className="font-bold mb-3">{t("Feature flags")}</legend>
         {(["registration", "preview"] as const).map((key) => (
-          <button
+          <Button
             key={key}
             className="secondary"
+            disabled={change.isPending}
             aria-pressed={flags[key]}
             onClick={() =>
               change.mutate({ type: "flag", key, enabled: !flags[key] })
@@ -145,7 +147,7 @@ export function Admin() {
               ? t("New registrations")
               : t("Preview banner")}{" "}
             · {flags[key] ? t("On") : t("Off")}
-          </button>
+          </Button>
         ))}
       </fieldset>
       {change.isError &&
@@ -210,7 +212,7 @@ export function Admin() {
             ) : (
               <div className="flex flex-wrap gap-2">
                 {u.mfaReset && (
-                  <button
+                  <Button
                     className="secondary"
                     disabled={change.isPending}
                     aria-label={t("Turn off two-factor") + ": " + u.email}
@@ -229,9 +231,9 @@ export function Admin() {
                     }}
                   >
                     {t("Turn off two-factor")}
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button
                   className="secondary"
                   disabled={change.isPending}
                   aria-label={
@@ -255,27 +257,27 @@ export function Admin() {
                   }}
                 >
                   {u.suspended ? t("Reactivate") : t("Suspend")}
-                </button>
+                </Button>
               </div>
             )}
           </li>
         ))}
       </ul>
       <div className="flex flex-wrap gap-2">
-        <button
+        <Button
           className="secondary"
           disabled={!query.page || members.isPlaceholderData}
           onClick={() => setQuery({ ...query, page: query.page - 1 })}
         >
           {t("Previous")}
-        </button>
-        <button
+        </Button>
+        <Button
           className="secondary"
           disabled={total <= (query.page + 1) * 20 || members.isPlaceholderData}
           onClick={() => setQuery({ ...query, page: query.page + 1 })}
         >
           {t("Next")}
-        </button>
+        </Button>
       </div>
       <details>
         <summary className="font-bold cursor-pointer">

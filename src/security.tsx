@@ -1,3 +1,4 @@
+import { Button } from "./button";
 import { t, locale } from "./i18n";
 import { ChangeError } from "./sign-in-again";
 import { useState } from "react";
@@ -54,9 +55,9 @@ export function Challenge() {
               inputMode={backup ? "text" : "numeric"}
             />
           </label>
-          <button disabled={busy} className="primary">
+          <Button disabled={busy} className="primary">
             {t("Verify")}
-          </button>
+          </Button>
           {verify.isError && (
             <p role="alert">
               {failureText(
@@ -65,7 +66,7 @@ export function Challenge() {
               )}
             </p>
           )}
-          <button
+          <Button
             type="button"
             className="secondary"
             disabled={busy}
@@ -76,8 +77,8 @@ export function Challenge() {
             }}
           >
             {backup ? t("Use authenticator") : t("Use recovery code")}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             disabled={busy}
             onClick={() => {
@@ -86,7 +87,7 @@ export function Challenge() {
             }}
           >
             {t("Cancel")}
-          </button>
+          </Button>
           {cancel.isError && (
             <p role="alert">{t("Sign out failed. Try again.")}</p>
           )}
@@ -156,9 +157,9 @@ function RecoveryCodes({ password }: { password: boolean }) {
               />
             </label>
           )}
-          <button className="secondary" disabled={create.isPending}>
+          <Button className="secondary" disabled={create.isPending}>
             {t("Create new recovery codes")}
-          </button>
+          </Button>
           {create.isError && (
             <ChangeError error={create.error}>
               {t(
@@ -292,13 +293,13 @@ export function Security({ account }: { account: Account }) {
               </label>
             )
           )}
-          <button className="primary" disabled={change.isPending}>
+          <Button className="primary" disabled={change.isPending}>
             {setup
               ? t("Confirm enrollment")
               : account.twoFactorEnabled
                 ? t("Disable authenticator")
                 : t("Set up authenticator")}
-          </button>
+          </Button>
           {change.isError &&
             (setup ? (
               <p role="alert">
@@ -332,7 +333,7 @@ export function Security({ account }: { account: Account }) {
               <strong>{title}</strong>
               <p className="text-sm">{details}</p>
             </div>
-            <button
+            <Button
               className="secondary"
               aria-label={
                 t("Remove passkey") +
@@ -343,17 +344,17 @@ export function Security({ account }: { account: Account }) {
               onClick={() => keys.mutate(key.id)}
             >
               {t("Remove passkey")}
-            </button>
+            </Button>
           </div>
         );
       })}
-      <button
+      <Button
         className="secondary"
         onClick={() => keys.mutate(undefined)}
         disabled={keys.isPending}
       >
         {t("Add passkey")}
-      </button>
+      </Button>
       {keys.isError && (
         <ChangeError error={keys.error}>
           {t("Could not update passkeys. Check device support and try again.")}
@@ -402,9 +403,9 @@ export function Security({ account }: { account: Account }) {
               name="new"
               autoComplete="new-password"
             />
-            <button className="primary" disabled={password.isPending}>
+            <Button className="primary" disabled={password.isPending}>
               {t("Change password")}
-            </button>
+            </Button>
             {password.isError && (
               <ChangeError error={password.error}>
                 {t(

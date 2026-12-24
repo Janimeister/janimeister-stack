@@ -1,3 +1,4 @@
+import { Button } from "./button";
 import { useChallenge } from "./turnstile";
 import { t } from "./i18n";
 import { useState, type SubmitEventHandler } from "react";
@@ -178,7 +179,7 @@ export function Login({ register }: { register: boolean }) {
                   : t("Choose a provider to sign in or create an account.")}
             </p>
             {!register && typeof PublicKeyCredential !== "undefined" && (
-              <button
+              <Button
                 className="secondary mt-5 w-full"
                 disabled={busy}
                 onClick={async () => {
@@ -199,27 +200,27 @@ export function Login({ register }: { register: boolean }) {
                 }}
               >
                 {t("Sign in with a passkey")}
-              </button>
+              </Button>
             )}
             {(options.github || options.google) && (
               <div className="grid gap-3 mt-7">
                 {options.github && (
-                  <button
+                  <Button
                     className="primary"
                     disabled={busy}
                     onClick={() => social("github")}
                   >
                     {t("Continue with GitHub")}
-                  </button>
+                  </Button>
                 )}
                 {options.google && (
-                  <button
+                  <Button
                     className="secondary"
                     disabled={busy}
                     onClick={() => social("google")}
                   >
                     {t("Continue with Google")}
-                  </button>
+                  </Button>
                 )}
               </div>
             )}
@@ -261,7 +262,7 @@ export function Login({ register }: { register: boolean }) {
                     }
                   />
                   {challenge.widget}
-                  <button
+                  <Button
                     disabled={busy || challenge.pending}
                     className="primary mt-1"
                   >
@@ -271,7 +272,7 @@ export function Login({ register }: { register: boolean }) {
                         ? t("Create account")
                         : t("Sign in")}{" "}
                     <ArrowRight />
-                  </button>
+                  </Button>
                 </form>
                 <p className="text-center text-sm mt-6">
                   {register ? t("Already have an account?") : t("New here?")}{" "}

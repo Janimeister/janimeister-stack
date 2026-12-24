@@ -1,3 +1,4 @@
+import { Button } from "./button";
 import { Toast } from "./feedback";
 import { t, locale } from "./i18n";
 
@@ -61,15 +62,16 @@ function Profile({ account }: { account: Account }) {
       className="grid gap-5"
     >
       <h2>{t("Profile")}</h2>
-      <fieldset disabled={save.isPending}>
+      <fieldset>
         <legend className="font-bold text-sm mb-2">{t("Avatar")}</legend>
         <div className="flex flex-wrap gap-3">
           {avatars.map((key) => {
             const Icon = icons[key];
             return (
-              <button
+              <Button
                 className="icon secondary"
                 type="button"
+                disabled={save.isPending}
                 aria-label={t(key)}
                 aria-pressed={key === avatar}
                 key={key}
@@ -79,7 +81,7 @@ function Profile({ account }: { account: Account }) {
                 }}
               >
                 <Icon />
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -89,7 +91,7 @@ function Profile({ account }: { account: Account }) {
         <input
           name="username"
           value={username}
-          disabled={save.isPending}
+          readOnly={save.isPending}
           autoComplete="username"
           onChange={(event) => {
             save.reset();
@@ -115,7 +117,7 @@ function Profile({ account }: { account: Account }) {
             save.reset();
             setName(event.target.value);
           }}
-          disabled={save.isPending}
+          readOnly={save.isPending}
         />
       </label>
       <label>
@@ -123,7 +125,7 @@ function Profile({ account }: { account: Account }) {
         <input readOnly value={account.email} />
       </label>
       <div className="flex items-center flex-wrap gap-3">
-        <button
+        <Button
           className="primary"
           disabled={
             !name.trim() ||
@@ -134,7 +136,7 @@ function Profile({ account }: { account: Account }) {
           }
         >
           {t("Save changes")}
-        </button>
+        </Button>
         {save.isSuccess && <Toast>{t("Profile saved")}</Toast>}
         {save.isError && (
           <span role="alert">
@@ -188,7 +190,7 @@ function Sessions({ account }: { account: Account }) {
                 {new Date(session.expires).toLocaleString(locale)}
               </p>
               {!session.current && (
-                <button
+                <Button
                   className="secondary mt-3"
                   aria-label={`${t("Sign out session")}: ${browser}, ${new Date(session.created).toLocaleString(locale)}`}
                   disabled={pending}
@@ -198,13 +200,13 @@ function Sessions({ account }: { account: Account }) {
                   }}
                 >
                   {t("Sign out session")}
-                </button>
+                </Button>
               )}
             </div>
           </div>
         );
       })}
-      <button
+      <Button
         className="secondary"
         disabled={account.sessions.length < 2 || pending}
         onClick={() => {
@@ -213,7 +215,7 @@ function Sessions({ account }: { account: Account }) {
         }}
       >
         {t("Sign out other sessions")}
-      </button>
+      </Button>
       {revoke.isError && (
         <p role="alert">{t("Could not sign out other sessions.")}</p>
       )}
@@ -286,10 +288,10 @@ export function Dashboard({
             <Settings />
             {t("Account")}
           </Link>
-          <button onClick={() => logout.mutate()} disabled={logout.isPending}>
+          <Button onClick={() => logout.mutate()} disabled={logout.isPending}>
             <LogOut />
             {t("Sign out")}
-          </button>
+          </Button>
           {logout.isError && (
             <p role="alert">{t("Sign out failed. Try again.")}</p>
           )}

@@ -53,7 +53,7 @@ button {
   padding: 0 20px;
   font-size: 0.94rem;
 }
-button:disabled {
+button[aria-disabled="true"] {
   opacity: 0.55;
   cursor: default;
 }
@@ -66,7 +66,7 @@ nav svg {
   background: var(--accent);
   color: var(--on);
 }
-.primary:enabled:hover {
+.primary:not([aria-disabled="true"]):hover {
   opacity: 0.86;
 }
 .secondary,
@@ -74,7 +74,7 @@ nav svg {
   background: var(--panel);
   border: 1px solid var(--border);
 }
-.secondary:enabled:hover,
+.secondary:not([aria-disabled="true"]):hover,
 .icon:hover,
 nav a:hover,
 nav button:hover,
