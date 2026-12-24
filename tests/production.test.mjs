@@ -1806,7 +1806,7 @@ test("wrong codes count the same after every kind of sign-in", async (t) => {
 });
 
 test("passkeys carry the account's address and are listed with their origin", async (t) => {
-  const { db, request, signIn } = await emailSetup(t);
+  const { db, request, signIn, password } = await emailSetup(t);
   const cookie = await signIn();
   // Password managers show this name. The page's own name is only for its list.
   for (const query of ["", "?name=Chrome"]) {
@@ -1820,20 +1820,34 @@ test("passkeys carry the account's address and are listed with their origin", as
   const { status } = await request("auth/passkey/generate-register-options");
   assert.equal(status, 403);
 
-  const add = (id, name, aaguid, created) =>
+  await addMember(db, "other", "other@example.test", password);
+  const other = await signIn("other@example.test");
+  const add = (id, name, aaguid, created, owner = "m") =>
     db
       .prepare(
-        "INSERT INTO passkey(id,user_id,name,public_key,credential_id,counter,device_type,backed_up,created_at,aaguid) VALUES (?1,'m',?2,'k',?1,0,'x',0,?3,?4)",
+        "INSERT INTO passkey(id,user_id,name,public_key,credential_id,counter,device_type,backed_up,created_at,aaguid) VALUES (?1,?5,?2,'k',?1,0,'x',0,?3,?4)",
       )
-      .bind(id, name, created, aaguid)
+      .bind(id, name, created, aaguid, owner)
       .run();
   await add("a", "Chrome", "bada5566-a7aa-401f-bd96-45619a55120d", 0);
   await add("b", "Safari", "00000000-0000-0000-0000-000000000000", 0);
   await add("c", null, null, null);
+  await add("d", "Edge", null, 0, "other");
   const created = "1970-01-01T00:00:00.000Z";
-  assert.deepEqual((await (await request("me", cookie)).json()).passkeys, [
-    { id: "a", name: "Chrome", provider: "1Password", created },
-    { id: "b", name: "Safari", provider: null, created },
-    { id: "c", name: null, provider: null, created: null },
-  ]);
+  for (const path of ["me", "me/export"]) {
+    const list = async (session) => {
+      const response = await request(path, session);
+      assert.equal(response.status, 200);
+      const { passkeys } = await response.json();
+      return passkeys.sort((a, b) => a.id.localeCompare(b.id));
+    };
+    assert.deepEqual(await list(cookie), [
+      { id: "a", name: "Chrome", provider: "1Password", created },
+      { id: "b", name: "Safari", provider: null, created },
+      { id: "c", name: null, provider: null, created: null },
+    ]);
+    assert.deepEqual(await list(other), [
+      { id: "d", name: "Edge", provider: null, created },
+    ]);
+  }
 });
