@@ -191,6 +191,7 @@ export function Security({ account }: { account: Account }) {
     },
     onSuccess: () => client.invalidateQueries(accountQuery),
   });
+  const [passwordKey, setPasswordKey] = useState(0);
   const password = useMutation({
     mutationFn: async (form: FormData) => {
       const result = await auth.changePassword({
@@ -368,7 +369,11 @@ export function Security({ account }: { account: Account }) {
               event.preventDefault();
               const form = event.currentTarget;
               password.mutate(new FormData(form), {
-                onSuccess: () => form.reset(),
+                onSuccess: () => {
+                  form.reset();
+                  // A native reset clears the value but leaves the reveal toggle on.
+                  setPasswordKey((key) => key + 1);
+                },
               });
             }}
           >
@@ -392,6 +397,7 @@ export function Security({ account }: { account: Account }) {
               />
             </label>
             <PasswordField
+              key={passwordKey}
               label={t("New password (at least 12 characters)")}
               name="new"
               autoComplete="new-password"
