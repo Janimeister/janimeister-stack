@@ -80,3 +80,34 @@ test("replaced forms and fields keep the place on the page", async ({
     page.getByRole("heading", { name: "Reset password" }),
   ).toBeFocused();
 });
+
+test("a delayed reset response leaves focus on the chosen link", async ({
+  page,
+}) => {
+  const endpoint = "**/api/auth/request-password-reset";
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(endpoint, async (route) => {
+    await held;
+    await route.fulfill({ json: { status: true } });
+  });
+
+  await page.goto("/forgot-password");
+  const footer = page.getByRole("contentinfo");
+  const privacy = footer.getByRole("link", { name: "Privacy" });
+  await page.getByLabel("Email address").fill(member().email);
+  try {
+    const pending = page.waitForRequest(endpoint);
+    await page.keyboard.press("Enter");
+    await pending;
+    await privacy.focus();
+    await expect(privacy).toBeFocused();
+  } finally {
+    release();
+  }
+
+  await expect(page.getByText("check your inbox")).toBeVisible();
+  await expect(privacy).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(footer.getByRole("link", { name: "Terms" })).toBeFocused();
+});
