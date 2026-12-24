@@ -3,9 +3,10 @@ import { t } from "./i18n";
 import { useState, type SubmitEventHandler } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Eye, EyeOff, MapPin, Terminal } from "lucide-react";
+import { ArrowRight, MapPin, Terminal } from "lucide-react";
 import { auth, failureText, providersQuery, RequestError } from "./api";
 import { profile } from "../shared/contracts";
+import { PasswordField } from "./password-field";
 import { returnPage } from "./return";
 
 const suspended = "ACCOUNT_SUSPENDED";
@@ -34,7 +35,6 @@ export function Login({ register }: { register: boolean }) {
     verification && !failed ? t("Email verified. You can now sign in.") : "",
   );
   const [busy, setBusy] = useState(false);
-  const [show, setShow] = useState(false);
   const options = providers.data;
   const challenge = useChallenge(
     options?.turnstile,
@@ -248,36 +248,18 @@ export function Login({ register }: { register: boolean }) {
                       placeholder="you@example.com"
                     />
                   </label>
-                  <div className="relative">
-                    <label>
-                      {t("Password")}
-                      <input
-                        name="password"
-                        type={show ? "text" : "password"}
-                        required
-                        minLength={12}
-                        maxLength={128}
-                        autoComplete={
-                          register ? "new-password" : "current-password"
-                        }
-                        placeholder={
-                          register
-                            ? t("At least 12 characters")
-                            : t("Enter your password")
-                        }
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      className="eye"
-                      aria-label={
-                        show ? t("Hide password") : t("Show password")
-                      }
-                      onClick={() => setShow(!show)}
-                    >
-                      {show ? <EyeOff /> : <Eye />}
-                    </button>
-                  </div>
+                  <PasswordField
+                    label={t("Password")}
+                    name="password"
+                    autoComplete={
+                      register ? "new-password" : "current-password"
+                    }
+                    placeholder={
+                      register
+                        ? t("At least 12 characters")
+                        : t("Enter your password")
+                    }
+                  />
                   {challenge.widget}
                   <button
                     disabled={busy || challenge.pending}

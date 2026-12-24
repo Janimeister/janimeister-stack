@@ -2,6 +2,7 @@ import { t } from "./i18n";
 import { useState, type SubmitEventHandler } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { PasswordField } from "./password-field";
 import { useChallenge } from "./turnstile";
 import { auth, failureText, providersQuery, RequestError } from "./api";
 
@@ -56,19 +57,24 @@ export function Recovery({ reset }: { reset: boolean }) {
           </p>
         ) : (
           <form onSubmit={submit} className="grid gap-5 mt-7">
-            <label>
-              {reset
-                ? t("New password (at least 12 characters)")
-                : t("Email address")}
-              <input
-                required
+            {reset ? (
+              <PasswordField
+                label={t("New password (at least 12 characters)")}
                 name="value"
-                type={reset ? "password" : "email"}
-                autoComplete={reset ? "new-password" : "email"}
-                minLength={reset ? 12 : undefined}
-                maxLength={reset ? 128 : 254}
+                autoComplete="new-password"
               />
-            </label>
+            ) : (
+              <label>
+                {t("Email address")}
+                <input
+                  required
+                  name="value"
+                  type="email"
+                  autoComplete="email"
+                  maxLength={254}
+                />
+              </label>
+            )}
             {challenge.widget}
             {!reset && providers.isError && (
               <p role="alert">
