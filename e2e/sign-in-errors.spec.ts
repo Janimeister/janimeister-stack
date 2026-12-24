@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
@@ -217,8 +218,38 @@ test("password recovery", async ({ page }) => {
   await check(page, "request-password-reset", "Send reset link", broken);
   await page.goto("/reset-password?token=test");
   await page.getByLabel("New password").fill(randomUUID());
-  const expired = "Invalid or expired link. Request a new one.";
+  const expired = "Invalid or expired link. Request a new link";
   await check(page, "reset-password", "Save password", expired);
+});
+
+test("an expired reset link leads to a new one", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const alert = page.getByRole("alert");
+  const again = alert.getByRole("link", { name: "Request a new link" });
+  // The Worker refuses this token.
+  await page.goto("/reset-password?token=expired");
+  await expect(alert).toHaveCount(0);
+  await page.getByLabel("New password").fill(randomUUID());
+  await page.getByRole("button", { name: "Save password" }).click();
+  await expect(again).toBeVisible();
+  expect(
+    (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
+  ).toEqual([]);
+  await again.click();
+  await expect(page).toHaveURL(/\/forgot-password$/);
+  await expect(page.getByLabel("Email address")).toBeVisible();
+  await expect(alert).toHaveCount(0);
+
+  // Without a token there is nothing to try.
+  await page.goto("/reset-password");
+  await expect(again).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save password" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "FI · Suomi" }).click();
+  await expect(alert).toHaveText(
+    "Linkki on virheellinen tai vanhentunut. Pyydä uusi linkki",
+  );
 });
 
 test("authenticator setup", async ({ page }) => {
