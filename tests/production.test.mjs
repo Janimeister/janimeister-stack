@@ -122,7 +122,13 @@ test("production build only starts configured OAuth providers", async (t) => {
     });
   assert.deepEqual(
     await (await mf.dispatchFetch(origin + "/api/providers")).json(),
-    { local: false, email: false, google: true, github: true },
+    {
+      local: false,
+      email: false,
+      google: true,
+      github: true,
+      registrationClosed: false,
+    },
   );
   for (const path of ["sign-up/email", "sign-in/email"])
     assert.equal((await login(path)).status, 404);
@@ -1622,6 +1628,64 @@ test("suspended members learn why only after a correct sign-in", async (t) => {
   assert.equal(sessionCookie(callback), undefined);
   const { n } = await db.prepare("SELECT count(*) AS n FROM session").first();
   assert.equal(n, 0);
+});
+
+test("closed registration stops new provider sign-ins but not members", async (t) => {
+  const github = { id: 7, name: "M", login: "m", email: "old@example.test" };
+  const { mf, db, request } = await emailSetup(t, ({ url }) => {
+    if (url === "https://github.com/login/oauth/access_token")
+      return Response.json({ access_token: "test", token_type: "bearer" });
+    if (!url.startsWith("https://api.github.com/user")) return;
+    return Response.json(
+      url.endsWith("/user")
+        ? github
+        : [{ email: github.email, primary: true, verified: true }],
+    );
+  });
+  await db
+    .prepare(
+      "INSERT INTO account(id,user_id,account_id,provider_id,created_at,updated_at) VALUES ('g','m','7','github',0,0)",
+    )
+    .run();
+  await db.prepare("INSERT INTO feature_flag VALUES ('registration',0)").run();
+  const options = await mf.dispatchFetch(origin + "/api/providers");
+  assert.equal((await options.json()).registrationClosed, true);
+
+  const signIn = async () => {
+    // The same addresses as in src/login.tsx.
+    const started = await request("auth/sign-in/social", "", {
+      provider: "github",
+      callbackURL: "/dashboard",
+      errorCallbackURL: "/login?error=oauth",
+      disableRedirect: true,
+    });
+    const state = new URL((await started.json()).url).searchParams.get("state");
+    const callback = await request(
+      "auth/callback/github?code=test&state=" + encodeURIComponent(state),
+      started.headers
+        .getSetCookie()
+        .map((s) => s.split(";")[0])
+        .join("; "),
+    );
+    assert.equal(callback.status, 302);
+    return [
+      new URL(callback.headers.get("location"), origin),
+      sessionCookie(callback),
+    ];
+  };
+  const [home, member] = await signIn();
+  assert.equal(home.pathname, "/dashboard");
+  assert.ok(member);
+
+  Object.assign(github, { id: 8, login: "n", email: "new@example.test" });
+  const [target, stranger] = await signIn();
+  assert.equal(target.pathname, "/login");
+  assert.ok(
+    target.searchParams.getAll("error").includes("REGISTRATION_CLOSED"),
+  );
+  assert.equal(stranger, undefined);
+  const { n } = await db.prepare("SELECT count(*) AS n FROM user").first();
+  assert.equal(n, 1);
 });
 
 test("sensitive changes name an old sign-in as the reason", async (t) => {

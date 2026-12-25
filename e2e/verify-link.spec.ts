@@ -7,6 +7,7 @@ const invalid =
 const failed = "Sign-in failed. Try again with the original provider.";
 const suspended =
   "This account is suspended. Contact the administrator of this site.";
+const closed = "No account here uses this sign-in, and registration is closed.";
 
 // tests/production.test.mjs checks that the Worker redirects to these addresses.
 for (const [query, message] of [
@@ -14,11 +15,12 @@ for (const [query, message] of [
   ["verified=1&error=TOKEN_EXPIRED", invalid],
   ["error=oauth", failed],
   ["error=oauth&error=ACCOUNT_SUSPENDED", suspended],
+  ["error=oauth&error=REGISTRATION_CLOSED", closed],
 ])
   test(`sign-in explains ?${query}`, async ({ page }) => {
     await page.goto("/login?" + query);
     await expect(page.getByText(message, { exact: true })).toBeVisible();
-    for (const other of [verified, invalid, failed, suspended])
+    for (const other of [verified, invalid, failed, suspended, closed])
       if (other !== message)
         await expect(page.getByText(other, { exact: true })).toHaveCount(0);
   });

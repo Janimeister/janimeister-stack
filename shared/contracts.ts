@@ -32,6 +32,7 @@ export type LoginOptions = {
   email: boolean;
   turnstile?: string;
 };
+export type SignInPage = LoginOptions & { registrationClosed: boolean };
 
 export type Account = {
   id: string;

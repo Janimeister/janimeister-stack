@@ -15,6 +15,7 @@ import {
   profile,
   type Account,
   type LoginOptions,
+  type SignInPage,
 } from "../shared/contracts";
 import { createAuth, loginOptions, type Bindings } from "./auth";
 import { account, session, user, passkey } from "./db/schema";
@@ -64,7 +65,12 @@ app.use("/api/*", async (c, next) => {
   await next();
 });
 
-app.get("/api/providers", (c) => c.json(c.get("options")));
+app.get("/api/providers", async (c) =>
+  c.json({
+    ...c.get("options"),
+    registrationClosed: !(await flags(c.env.DB)).registration,
+  } satisfies SignInPage),
+);
 
 // Only expose the Better Auth operations used by this application.
 const authPaths = new Set([

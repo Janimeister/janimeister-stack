@@ -103,7 +103,12 @@ export function createAuth(
       user: {
         create: {
           before: async () => {
-            if (!(await flags(env.DB)).registration) return false;
+            // Not 403, because Better Auth answers that as if it had worked.
+            if (!(await flags(env.DB)).registration)
+              throw new APIError("BAD_REQUEST", {
+                code: "REGISTRATION_CLOSED",
+                message: "Registration is closed",
+              });
             return { data: noPicture };
           },
         },
