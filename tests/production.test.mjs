@@ -2045,7 +2045,19 @@ test("the export has what is stored about the member and nothing secret", async 
       .bind(...tokens, id),
   ]);
 
-  const load = async (path, session) => (await request(path, session)).json();
+  const load = async (path, session) => {
+    const response = await request(path, session);
+    assert.equal(response.status, 200);
+    const policy = response.headers.get("cache-control");
+    const directives = policy?.toLowerCase().split(/\s*,\s*/);
+    assert.ok(directives?.includes("private"), policy);
+    assert.ok(directives?.includes("no-store"), policy);
+    assert.equal(
+      response.headers.get("content-disposition"),
+      path === "me/export" ? 'attachment; filename="account.json"' : null,
+    );
+    return response.json();
+  };
   const exported = await load("me/export", cookie);
   const { signInMethods, sessions, ...rest } = exported;
   const { created_at: linked } = await db
