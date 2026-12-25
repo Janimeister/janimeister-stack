@@ -47,7 +47,7 @@ export function EmailChange({ account }: { account: Account }) {
             change.mutate(new FormData(event.currentTarget));
           }}
         >
-          <p className="break-words">{account.email}</p>
+          <p className="wrap-anywhere">{account.email}</p>
           <label>
             {t("New email address")}
             <input

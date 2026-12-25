@@ -1,4 +1,6 @@
-name: Other browsers (temporary)
+name: Other browsers
+# Test runs Chromium on every pull request. Start this by hand after larger
+# changes to the interface. WebKit is the engine of Safari and most iPhones.
 on:
   push:
     branches: [claude/other-browsers]
@@ -21,12 +23,7 @@ jobs:
       - run: npm ci
       - run: npm run setup
       - run: npx playwright install --with-deps webkit firefox
-      - name: WebKit
-        continue-on-error: true
-        run: npx playwright test --browser=webkit --output=out-webkit
-      - name: Firefox
-        continue-on-error: true
-        run: npx playwright test --browser=firefox --output=out-firefox
-      - name: Page contents at each failure
-        if: always()
-        run: find out-webkit out-firefox -name error-context.md -print -exec sed -n '/# Page snapshot/,/^# Test source/p' {} \; | head -c 200000
+      - run: npm run test:e2e -- --browser=webkit
+      - run: npm run test:e2e -- --browser=firefox
+        # Also after a failure in WebKit.
+        if: ${{ !cancelled() }}

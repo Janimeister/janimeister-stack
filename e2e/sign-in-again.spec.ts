@@ -6,7 +6,8 @@ const origin = "http://localhost:5173";
 const password = randomUUID();
 
 async function register(page: Page) {
-  const email = randomUUID() + "@example.test";
+  // Without hyphens, because browsers can break a line there.
+  const email = randomUUID().replaceAll("-", "") + "@example.test";
   const created = await page.request.post("/api/auth/sign-up/email", {
     headers: { origin },
     data: { name: "Member", email, password },

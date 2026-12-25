@@ -134,6 +134,8 @@ try {
 
 Include the browser version and test result in your handoff. If results differ from CI, rerun with Playwright's matching browser and the override unset.
 
+CI tests Chromium only. After larger changes to the interface, start the **Other browsers** workflow on GitHub to run the same tests in Firefox and in WebKit, the engine of Safari. It skips passkeys, which only Chromium can simulate, so try those on a real device.
+
 For schema changes, edit `worker/db/schema.ts`, run `npm run db:generate`, review the generated SQL, then run `npm run db:local`. Commit SQL and migration metadata together. Before local D1 setup, CI runs the generator and requires a no-change result and a clean `migrations/` directory. Resolve any column or table rename prompts locally. Keep migrations compatible with the previous live Worker since migrations are applied first. Rolling back a Worker does not undo a database migration.
 
 Cloudflare Vite plugin 2.x and the `cf` CLI share `cloudflare.config.ts`. Local setup uses a reserved development UUID and `.cloudflare/state`. Keep that UUID out of both release targets. The development server only reads settings from `.dev.vars` that are also declared under `env` in `cloudflare.config.ts`, so add new ones to both. The CLI reads `migrations/` and tracks applied files in `d1_migrations`.
