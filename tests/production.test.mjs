@@ -522,6 +522,34 @@ test("the scheduled handler removes only expired rows", async (t) => {
   assert.equal((await ids("admin_audit")).length, 1);
 });
 
+test("scheduled cleanup applies the configured audit retention period", async (t) => {
+  const mf = await setup(t, undefined, false, undefined, {
+    AUDIT_RETENTION_DAYS: "7",
+  });
+  const db = await mf.getD1Database("DB");
+  const now = Date.now();
+  for (const [target, age] of [
+    ["older", 7.5],
+    ["recent", 6.5],
+  ]) {
+    await db
+      .prepare(
+        "INSERT INTO admin_audit(actor,action,target,created_at) VALUES ('a','suspended',?1,?2)",
+      )
+      .bind(target, now - age * 86_400_000)
+      .run();
+  }
+  const targets = async () =>
+    (
+      await db.prepare("SELECT target FROM admin_audit ORDER BY target").all()
+    ).results.map((row) => row.target);
+  assert.deepEqual(await targets(), ["older", "recent"]);
+
+  const worker = await mf.getWorker();
+  assert.equal((await worker.scheduled({ cron: "23 3 * * *" })).outcome, "ok");
+  assert.deepEqual(await targets(), ["recent"]);
+});
+
 function client(mf, headers = {}) {
   let address = 0;
   // Use a new address each time unless the test is about rate limiting.
