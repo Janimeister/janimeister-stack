@@ -1,10 +1,19 @@
 import { drizzle } from "drizzle-orm/d1";
-import { lt } from "drizzle-orm";
+import { and, eq, lt, ne, notInArray } from "drizzle-orm";
 import type { Bindings } from "./auth";
+import { mailEnabled } from "./mail";
 import { clearProviderData } from "./provider-data";
-import { audit, rateLimit, session, verification } from "./db/schema";
+import {
+  account,
+  audit,
+  rateLimit,
+  session,
+  user,
+  verification,
+} from "./db/schema";
 
 const day = 86_400_000;
+const unconfirmedDays = 30;
 
 // Returns null unless the value is a positive whole number of days.
 export function retentionDays(value: string | undefined) {
@@ -12,7 +21,10 @@ export function retentionDays(value: string | undefined) {
 }
 
 export async function cleanup(
-  env: Pick<Bindings, "DB" | "AUDIT_RETENTION_DAYS">,
+  env: Pick<
+    Bindings,
+    "DB" | "AUDIT_RETENTION_DAYS" | "EMAIL_FROM" | "RESEND_API_KEY"
+  >,
   now: Date,
 ) {
   const db = drizzle(env.DB);
@@ -26,6 +38,32 @@ export async function cleanup(
     // Better Auth deletes these only when an address repeats the same request.
     // Every limit is much shorter than a day.
     db.delete(rateLimit).where(lt(rateLimit.lastRequest, now.getTime() - day)),
+    // Members have to confirm their address before signing in, so nobody can use
+    // or delete these. GitHub and Google sign-ins work without that, and a
+    // suspension has to last. Without mail, as in development, nobody confirms.
+    ...(mailEnabled(env)
+      ? [
+          db
+            .delete(user)
+            .where(
+              and(
+                eq(user.emailVerified, false),
+                eq(user.suspended, false),
+                lt(
+                  user.createdAt,
+                  new Date(now.getTime() - unconfirmedDays * day),
+                ),
+                notInArray(
+                  user.id,
+                  db
+                    .select({ id: account.userId })
+                    .from(account)
+                    .where(ne(account.providerId, "credential")),
+                ),
+              ),
+            ),
+        ]
+      : []),
     ...clearProviderData(db),
     ...(days === null
       ? []

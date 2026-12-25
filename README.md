@@ -183,6 +183,8 @@ Admin changes and audit records are committed together. Audit rows contain accou
 
 A scheduled handler runs every day at 03:23 UTC in both production and staging. It deletes expired sessions, expired verification records and rate-limit records that were last used more than a day ago. They can hold IP addresses, browser details and sign-in data. It also clears GitHub and Google tokens and picture addresses that an older version saved. Change the time under `triggers` in `cloudflare.config.ts`.
 
+When mail is enabled, it also deletes accounts whose email address was not confirmed within 30 days of registration. Their owners cannot sign in, so they cannot delete them either. Accounts with a GitHub or Google sign-in and suspended accounts are kept. Without mail, as in local development, it deletes no accounts, because nobody has to confirm their address there. If you let members sign in without confirming their address, remove this from `worker/cleanup.ts` first, because it would delete their accounts.
+
 Audit history is kept forever by default. To delete older records, add `AUDIT_RETENTION_DAYS` to `WORKER_SECRETS` as a string with a whole number of days from 1 to 99999, for example `"365"`. An invalid value stops the deployment. If one reaches the Worker another way, all history is kept and `cleanup.invalid_retention` is logged. To keep everything again, also delete the setting from the Worker in Cloudflare. Deleted records can only be recovered from a database backup.
 
 A failed run logs `cleanup.failed` without details and is retried the next day. See [the decision record](docs/decisions/0001-scheduled-cleanup.md).
