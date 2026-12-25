@@ -125,6 +125,11 @@ test("blocked storage still allows a temporary theme", async ({ page }) => {
   await dismiss.focus();
   await page.clock.fastForward(7000);
   await expect(dismiss).toBeFocused();
+  await dismiss.blur();
+  await page.clock.fastForward(7000);
+  await expect(alert).toBeHidden();
+
+  await language.click();
   await dismiss.press("Enter");
   await expect(alert).toBeHidden();
   await register.click({ trial: true });
