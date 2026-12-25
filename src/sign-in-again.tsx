@@ -1,6 +1,6 @@
 import { Button } from "./button";
 import { useMutation } from "@tanstack/react-query";
-import { auth, RequestError } from "./api";
+import { auth, failureText, RequestError } from "./api";
 import { t } from "./i18n";
 import { rememberPage } from "./return";
 
@@ -37,12 +37,8 @@ export function ChangeError({
   error: Error;
   children: string;
 }) {
-  if (error instanceof RequestError && error.status === 429)
-    return (
-      <p role="alert">
-        {t("Too many attempts. Wait a minute, then try again.")}
-      </p>
-    );
+  if (error instanceof RequestError && (error.status === 429 || error.leaked))
+    return <p role="alert">{failureText(error, children)}</p>;
 
   return error instanceof RequestError && error.signIn ? (
     <SignInAgain>

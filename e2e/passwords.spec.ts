@@ -83,3 +83,40 @@ test("the password change names its account for password managers", async ({
   await expect(field).toHaveAttribute("type", "password");
   await expect(show).toBeVisible();
 });
+
+test("a leaked password is explained on every page that asks for a new one", async ({
+  page,
+}) => {
+  const password = randomUUID();
+  const data = { name: "Member", email: randomUUID() + "@example.test" };
+  await page.request.post("/api/auth/sign-up/email", {
+    headers: { origin: "http://localhost:5173" },
+    data: { ...data, password },
+  });
+  await page.route(
+    /\/api\/auth\/(sign-up\/email|reset-password|change-password)$/,
+    (route) =>
+      route.fulfill({ status: 400, json: { code: "PASSWORD_LEAKED" } }),
+  );
+  const label = "New password (at least 12 characters)";
+  const refused = async (button: string) => {
+    await page.getByRole("button", { name: button, exact: true }).click();
+    await expect(page.getByRole("alert")).toHaveText(
+      "This password is known from data leaks. Choose one you don't use anywhere else.",
+    );
+  };
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/settings/security");
+  await page.getByLabel("Current password").last().fill(password);
+  await page.getByLabel(label).fill(password);
+  await refused("Change password");
+  await page.goto("/reset-password?token=test");
+  await page.getByLabel(label).fill(password);
+  await refused("Save password");
+  await page.context().clearCookies();
+  await page.goto("/register");
+  await page.getByLabel("Display name").fill(data.name);
+  await page.getByLabel("Email address").fill(data.email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await refused("Create account");
+});

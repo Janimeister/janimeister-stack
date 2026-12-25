@@ -2,6 +2,7 @@ import { active, flags } from "./access";
 import { clearAttempts, countAttempt, lockout } from "./attempts";
 import { linkMinutes, mailLanguage, sendMail, type Language } from "./mail";
 import { cancelEmailChange } from "./email-change";
+import { setsLeakedPassword } from "./leaked-password";
 import { reportLock } from "./lock-notice";
 import { sendNotice } from "./notices";
 import { noPicture, noTokens } from "./provider-data";
@@ -171,6 +172,12 @@ export function createAuth(
           const name = (await signedIn(ctx))?.user.email;
           return { context: { query: { ...ctx.query, name } } };
         }
+        // This runs before a reset link is used up, so it works again after this.
+        if (options.email && (await setsLeakedPassword(ctx.path, ctx.body)))
+          throw new APIError("BAD_REQUEST", {
+            code: "PASSWORD_LEAKED",
+            message: "This password is known from data leaks.",
+          });
         // Always sign out other devices, whatever the client asks for.
         if (ctx.path === "/change-password")
           return {

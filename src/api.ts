@@ -19,11 +19,14 @@ export class RequestError extends Error {
   readonly signIn: boolean;
   /** Ten wrong codes stop the second factor, even for the right code. */
   readonly locked: boolean;
+  /** The new password is known from data leaks. */
+  readonly leaked: boolean;
   constructor(answer: { status: number; error?: unknown; code?: string }) {
     super();
     this.status = answer.status;
     this.signIn = answer.status === 401 || answer.error === "Sign in again";
     this.locked = answer.code === "ACCOUNT_TEMPORARILY_LOCKED";
+    this.leaked = answer.code === "PASSWORD_LEAKED";
   }
 }
 
@@ -40,6 +43,10 @@ export function failureText(error: unknown, refusal: string) {
     return t("Request failed. Please try again later.");
   if (error.locked)
     return t("Too many wrong codes. Wait 15 minutes, then try again.");
+  if (error.leaked)
+    return t(
+      "This password is known from data leaks. Choose one you don't use anywhere else.",
+    );
   return error.status === 429
     ? t("Too many attempts. Wait a minute, then try again.")
     : refusal;
