@@ -100,7 +100,7 @@ test("a failed change offers a new sign-in only if the old one is the problem", 
   const check = async (
     message: string,
     change: () => Promise<void>,
-    limited = "Too many attempts. Try again later.",
+    limited = "Too many attempts. Wait a minute, then try again.",
   ) => {
     answer = { status: 429, json: {} };
     await change();
