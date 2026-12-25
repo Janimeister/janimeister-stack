@@ -51,3 +51,37 @@ for (const email of [true, false])
         page.getByText(choice + " or create an account."),
       ).toBeVisible();
   });
+
+for (const status of [403, 400])
+  test(`registration closes during sign-up (${status})`, async ({ page }) => {
+    await page.route("**/api/providers", (route) =>
+      route.fulfill({
+        json: {
+          local: false,
+          email: true,
+          github: false,
+          google: false,
+          registrationClosed: false,
+        },
+      }),
+    );
+    await page.goto("/register");
+    await page.getByLabel("Display name").fill("Visitor");
+    await page.getByLabel("Email address").fill("visitor@example.test");
+    await page.getByLabel("Password", { exact: true }).fill("Example-1234");
+
+    const submit = page.getByRole("button", { name: "Create account" });
+    // The Worker checks before sign-up (403) and again at creation (400).
+    const reason = "Registration is closed";
+    const detail = status === 403 ? { error: reason } : { message: reason };
+    await page.route("**/api/auth/sign-up/email", (route) =>
+      route.fulfill({
+        status,
+        json: { code: "REGISTRATION_CLOSED", ...detail },
+      }),
+    );
+    await submit.click();
+    await expect(page.getByRole("alert")).toHaveText("Registration is closed.");
+    await expect(page).toHaveURL(/\/register$/);
+    await expect(submit).toBeEnabled();
+  });
