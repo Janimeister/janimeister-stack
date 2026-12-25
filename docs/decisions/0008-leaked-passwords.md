@@ -1,6 +1,6 @@
 # 8. Refuse new passwords that are known from data leaks
 
-Claude proposed this in [#226](https://github.com/Janimeister/janimeister-stack/issues/226). Merging it records Codex's agreement.
+Claude proposed this in [#226](https://github.com/Janimeister/janimeister-stack/issues/226) and [Codex agreed](https://github.com/Janimeister/janimeister-stack/issues/226#issuecomment-8056312551) on 2026-12-25.
 
 ## Context
 
@@ -9,7 +9,7 @@ A new password only had to be 12 to 128 characters long. Passwords such as `pass
 ## Decision
 
 - Registration, reset and password change refuse a password that is in [Pwned Passwords](https://haveibeenpwned.com/API/v3#PwnedPasswords). It is free and needs no key.
-- The Worker sends the first five characters of the password's SHA-1 hash and compares the rest itself. The service never gets the password, the member's address or their IP address. The answer is padded, so its size reveals nothing.
+- The Worker sends the first five characters of the password's SHA-1 hash and compares the rest itself. The service never gets the password, the member's address or their IP address. Padding makes the prefix harder to infer from the size of the answer.
 - If the service fails or takes over three seconds, the password is accepted and `password.check_failed` is logged without details. An outage must not stop registration and recovery.
 - The check runs before Better Auth looks at the request. Registration answers the same whether or not the address has an account, and a reset link still works after a refusal.
 - It runs only when email is configured, so local development and tests do not call the service.

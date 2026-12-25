@@ -1,4 +1,4 @@
-const newPassword: Record<string, string> = {
+const newPassword: Record<string, string | undefined> = {
   "/sign-up/email": "password",
   "/reset-password": "newPassword",
   "/change-password": "newPassword",
@@ -10,9 +10,9 @@ const newPassword: Record<string, string> = {
  * so an outage does not stop registration and recovery.
  */
 export async function setsLeakedPassword(path: string, body: unknown) {
-  const password = (body as Record<string, unknown> | undefined)?.[
-    newPassword[path]
-  ];
+  const field = newPassword[path];
+  const password =
+    field && (body as Record<string, unknown> | undefined)?.[field];
   if (typeof password !== "string") return false;
   const digest = await crypto.subtle.digest(
     "SHA-1",
@@ -26,7 +26,7 @@ export async function setsLeakedPassword(path: string, body: unknown) {
     const response = await fetch(
       "https://api.pwnedpasswords.com/range/" + hash.slice(0, 5),
       {
-        // Extra lines with a count of zero hide the size of the answer.
+        // Adds lines with a count of zero, so the size says less about the prefix.
         headers: { "Add-Padding": "true" },
         signal: AbortSignal.timeout(3000),
       },

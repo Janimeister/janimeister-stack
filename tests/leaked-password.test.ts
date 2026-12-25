@@ -60,6 +60,9 @@ test("checks only new passwords", async () => {
   expect(await check("/two-factor/enable")).toBe(false);
   expect(await setsLeakedPassword("/sign-up/email", undefined)).toBe(false);
   expect(await check("/sign-up/email", { password: 1 })).toBe(false);
+  // Other paths have no field to read, whatever the request calls its own.
+  for (const path of ["/sign-in/email", "/verify-email"])
+    expect(await check(path, { undefined: password })).toBe(false);
   expect(request).not.toHaveBeenCalled();
   expect(await check("/change-password", change)).toBe(false);
   expect(request).toHaveBeenCalledOnce();
