@@ -8,9 +8,9 @@ on:
 permissions:
   contents: read
 
-# A new push to a pull request replaces its older run.
+# Forks can share branch names. Only supersede earlier runs of the same PR.
 concurrency:
-  group: test-${{ github.head_ref || github.run_id }}
+  group: test-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
   cancel-in-progress: true
 
 jobs:
