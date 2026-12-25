@@ -31,7 +31,21 @@ test("the chosen avatar stays visible under the pointer", async ({ page }) => {
   expect(await colors(forest)).toEqual(chosen);
 });
 
-test("high contrast mode shows buttons and selections", async ({ page }) => {
+test("a long name leaves room for the avatar on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/dashboard");
+  const name = "Maximiliana Featherstonehaugh";
+  await page.getByLabel("Display name").fill(name);
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+  await expect(page.locator(".banner svg")).toHaveCSS("width", "40px");
+});
+
+test("high contrast mode shows buttons and selections", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === "webkit", "WebKit has no such mode.");
   await page.emulateMedia({ forcedColors: "active" });
   await page.goto("/dashboard");
   const banner = page.locator(".banner");

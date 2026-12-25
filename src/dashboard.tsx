@@ -255,7 +255,7 @@ export function Dashboard({
       )}
       <div className="banner">
         <div className="flex gap-4 items-center">
-          <Avatar aria-hidden="true" size={40} />
+          <Avatar aria-hidden="true" className="shrink-0" size={40} />
           <h1>{account.name}</h1>
         </div>
         {account.username && <div>@{account.username}</div>}
