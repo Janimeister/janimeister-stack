@@ -53,7 +53,8 @@ jobs:
       - run: npm run test:worker
       - run: npm run deploy:check
       - run: node scripts/check-deploy.mjs production --check-build
-      - run: npm run build -- --mode staging
+      # npm run build already typechecked the project. Only Vite uses the mode.
+      - run: ./node_modules/.bin/vite build --mode staging
       - run: node scripts/check-deploy.mjs staging --check-build
       - run: npm run deploy:check
       - run: npx playwright install --with-deps chromium --only-shell
