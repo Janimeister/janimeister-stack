@@ -66,7 +66,7 @@ test("removes rate limits that were last used more than a day ago", async () => 
   expect(await list("rate_limit")).toEqual(["b-exact", "c-active"]);
 });
 
-test("removes accounts that nobody confirmed for 30 days", async () => {
+test("with email, removes accounts that nobody confirmed for 30 days", async () => {
   const add = (id: string, created: number, provider = "credential") =>
     DB.batch([
       DB.prepare(
@@ -86,7 +86,14 @@ test("removes accounts that nobody confirmed for 30 days", async () => {
     DB.prepare("UPDATE user SET email_verified = 1 WHERE id = 'c-confirmed'"),
     DB.prepare("UPDATE user SET suspended = 1 WHERE id = 'd-suspended'"),
   ]);
+  const mail = { EMAIL_FROM: "a@example.test", RESEND_API_KEY: "key" };
+  // Without email nobody has to confirm, so these can be in use.
   await cleanup({ DB }, now);
+  await cleanup({ DB, EMAIL_FROM: mail.EMAIL_FROM }, now);
+  await cleanup({ DB, RESEND_API_KEY: mail.RESEND_API_KEY }, now);
+  expect(await list("user")).toContain("a-old");
+
+  await cleanup({ DB, ...mail }, now);
   const kept = ["b-exact", "c-confirmed", "d-suspended", "e-github"];
   expect(await list("user")).toEqual([...kept, "u"]);
   // The password goes with the account.

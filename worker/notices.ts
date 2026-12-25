@@ -1,5 +1,5 @@
 import type { Bindings } from "./auth";
-import { deliver, type Language } from "./mail";
+import { deliver, mailEnabled, type Language } from "./mail";
 
 const copy = {
   en: {
@@ -105,7 +105,7 @@ export async function sendNotice(
   notice: Notice,
   language: Language | "both",
 ) {
-  if (!env.EMAIL_FROM || !env.RESEND_API_KEY || !user.emailVerified) return;
+  if (!mailEnabled(env) || !user.emailVerified) return;
   const texts = (
     language === "both" ? (["en", "fi"] as const) : [language]
   ).map((key) => {

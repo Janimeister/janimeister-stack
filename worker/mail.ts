@@ -39,6 +39,11 @@ const paths = {
   join: "/confirm-email",
 };
 
+/** With mail, password members have to confirm their address before signing in. */
+export const mailEnabled = (
+  env: Pick<Bindings, "EMAIL_FROM" | "RESEND_API_KEY">,
+) => Boolean(env.EMAIL_FROM && env.RESEND_API_KEY);
+
 /** How many minutes each link works. The message says so. */
 export const linkMinutes = { verify: 60, reset: 15, leave: 60, join: 60 };
 

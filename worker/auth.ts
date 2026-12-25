@@ -1,6 +1,12 @@
 import { active, flags } from "./access";
 import { clearAttempts, countAttempt, lockout } from "./attempts";
-import { linkMinutes, mailLanguage, sendMail, type Language } from "./mail";
+import {
+  linkMinutes,
+  mailEnabled,
+  mailLanguage,
+  sendMail,
+  type Language,
+} from "./mail";
 import { cancelEmailChange } from "./email-change";
 import { setsLeakedPassword } from "./leaked-password";
 import { reportLock } from "./lock-notice";
@@ -58,7 +64,7 @@ export function loginOptions(
   return {
     local,
     ...(env.TURNSTILE_SITE_KEY && { turnstile: env.TURNSTILE_SITE_KEY }),
-    email: Boolean(env.EMAIL_FROM && env.RESEND_API_KEY),
+    email: mailEnabled(env),
     github: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),
     google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
   };
