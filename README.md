@@ -195,24 +195,24 @@ A failed run logs `cleanup.failed` without details and is retried the next day. 
 
 Both pages in `src/information.tsx` are drafts in English and Finnish, and say so at the top. Before launch, replace the site owner checklists, remove the notice and check that every sentence is true for your application. These are facts about the template, not legal advice.
 
-| What is stored                                                 | How long                                                                                    |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Profile, sign-in methods, passkeys and authenticator           | Until the member removes them or deletes the account                                        |
-| Accounts with an unconfirmed address, when mail is enabled     | 30 days, set by `unconfirmedDays` in `shared/app.ts`. See [the exceptions](#data-cleanup)   |
-| Sessions with the IP address and browser details               | Seven days after the last renewal, or until sign-out. Expired ones go in the next daily run |
-| One-time links and codes, which can include an email address   | At most an hour, then until the next daily run                                              |
-| Rate limits with the IP address                                | One to two days after the last request                                                      |
-| Administrator actions with account IDs                         | Forever, unless you set `AUDIT_RETENTION_DAYS`                                              |
-| Language and theme, and the page to return to after signing in | In the member's browser                                                                     |
+| What is stored                                                 | How long                                                                                                                 |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Profile, sign-in methods, passkeys and authenticator           | Until the member removes them or deletes the account                                                                     |
+| Accounts with an unconfirmed address, when mail is enabled     | 30 days, then until the next daily run. Set by `unconfirmedDays` in `shared/app.ts`. See [the exceptions](#data-cleanup) |
+| Sessions with the IP address and browser details               | Seven days after the last renewal, or until sign-out. Expired ones go in the next daily run                              |
+| One-time links and codes, which can include an email address   | At most an hour, then until the next daily run                                                                           |
+| Rate limits with the IP address                                | One to two days after the last request                                                                                   |
+| Administrator actions with account IDs                         | Forever, unless you set `AUDIT_RETENTION_DAYS`                                                                           |
+| Language and theme, and the page to return to after signing in | In the member's browser                                                                                                  |
 
 Deleted rows can still be restored from [Cloudflare's database backups](https://developers.cloudflare.com/d1/reference/time-travel/) for 7 days on Workers Free and 30 days on Workers Paid.
 
-| Who receives data | What they get                                                                                                                                              |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cloudflare        | Everything above, because it runs the application and its database. If you use Turnstile, its script also runs in the visitor's browser on the email forms |
-| GitHub and Google | Members who choose them sign in on their pages                                                                                                             |
-| Resend            | The address and text of each message, when mail is enabled                                                                                                 |
-| Pwned Passwords   | Five characters of a password's hash, when mail is enabled. The Worker sends them, so the service doesn't see the member's IP address                      |
+| Who receives data | What they get                                                                                                                                                                                                    |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cloudflare        | Every request, and everything stored above except what stays in the browser, because it runs the Worker and the database. If you use Turnstile, its script also runs in the visitor's browser on the email forms |
+| GitHub and Google | Members who choose them sign in on their pages                                                                                                                                                                   |
+| Resend            | The address and text of each message, when mail is enabled                                                                                                                                                       |
+| Pwned Passwords   | Five characters of a password's hash, when mail is enabled. The Worker sends them, so the service doesn't see the member's IP address                                                                            |
 
 The template sets cookies only for signing in and has no analytics.
 
