@@ -24,7 +24,23 @@ for (const [query, message] of [
   });
 
 // The Worker's answer is simulated, because only an administrator can suspend.
-test("password and passkey sign-in explain a suspension", async ({
+const suspension = {
+  status: 403,
+  json: { code: "ACCOUNT_SUSPENDED", message: "Account suspended" },
+};
+
+test("password sign-in explains a suspension", async ({ page }) => {
+  await page.route("**/api/auth/sign-in/email", (route) =>
+    route.fulfill(suspension),
+  );
+  await page.goto("/login");
+  await page.getByLabel("Email address").fill(randomUUID() + "@example.test");
+  await page.getByLabel("Password", { exact: true }).fill(randomUUID());
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("alert")).toHaveText(suspended);
+});
+
+test("passkey sign-in replaces the verification notice on suspension", async ({
   page,
   browserName,
 }) => {
@@ -54,21 +70,10 @@ test("password and passkey sign-in explain a suspension", async ({
     page.getByRole("button", { name: "Remove passkey" }),
   ).toBeVisible();
   await page.context().clearCookies();
-  for (const path of ["sign-in/email", "passkey/verify-authentication"])
-    await page.route("**/api/auth/" + path, (route) =>
-      route.fulfill({
-        status: 403,
-        json: { code: "ACCOUNT_SUSPENDED", message: "Account suspended" },
-      }),
-    );
+  await page.route("**/api/auth/passkey/verify-authentication", (route) =>
+    route.fulfill(suspension),
+  );
   const alert = page.getByRole("alert");
-
-  await page.goto("/login");
-  await page.getByLabel("Email address").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(alert).toHaveText(suspended);
-
   await page.goto("/login?verified=1");
   await expect(page.getByText(verified)).toBeVisible();
   await expect(alert).toHaveCount(0);
