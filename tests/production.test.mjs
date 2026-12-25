@@ -432,6 +432,46 @@ test("Turnstile enforces action and hostname before creating an account", async 
   assert.equal((await send("sign-up/email", "valid")).status, 200);
 });
 
+test("scheduled cleanup removes stale email registrations and their credentials", async (t) => {
+  const mf = await setup(t, []);
+  const db = await mf.getD1Database("DB");
+  const request = client(mf);
+  const register = async (email) => {
+    const response = await request("auth/sign-up/email", "", {
+      email,
+      name: "Guest",
+      password: randomBytes(16).toString("hex"),
+    });
+    assert.equal(response.status, 200);
+    return db
+      .prepare("SELECT id FROM user WHERE email = ?1")
+      .bind(email)
+      .first("id");
+  };
+  const old = await register("old@example.test");
+  const recent = await register("recent@example.test");
+  const counts = async (id) => {
+    const row = await db
+      .prepare(
+        "SELECT (SELECT count(*) FROM user WHERE id = ?1) AS users, (SELECT count(*) FROM account WHERE user_id = ?1 AND provider_id = 'credential') AS credentials",
+      )
+      .bind(id)
+      .first();
+    return [row.users, row.credentials];
+  };
+  assert.deepEqual(await counts(old), [1, 1]);
+  assert.deepEqual(await counts(recent), [1, 1]);
+  await db
+    .prepare("UPDATE user SET created_at = ?1 WHERE id = ?2")
+    .bind(Date.now() - 31 * 86_400_000, old)
+    .run();
+
+  const worker = await mf.getWorker();
+  assert.equal((await worker.scheduled({ cron: "23 3 * * *" })).outcome, "ok");
+  assert.deepEqual(await counts(old), [0, 0]);
+  assert.deepEqual(await counts(recent), [1, 1]);
+});
+
 test("the scheduled handler removes only expired rows", async (t) => {
   const mf = await setup(t);
   const db = await mf.getD1Database("DB");
