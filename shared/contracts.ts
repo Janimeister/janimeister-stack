@@ -80,6 +80,8 @@ export type AdminMembers = {
     id: string;
     name: string;
     email: string;
+    emailVerified: boolean;
+    username: string | null;
     suspended: boolean;
     admin: boolean;
     // Whether an administrator may turn off this member's second factor.

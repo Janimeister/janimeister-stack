@@ -206,6 +206,15 @@ export function Admin() {
             <div>
               <strong>{u.name}</strong>
               <p>{u.email}</p>
+              <p>
+                {[
+                  u.username && "@" + u.username,
+                  u.suspended && t("Account suspended"),
+                  !u.emailVerified && t("Email address not confirmed"),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
             </div>
             {u.admin ? (
               <span>{t("Administrator")}</span>
