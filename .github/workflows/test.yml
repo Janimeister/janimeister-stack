@@ -43,8 +43,10 @@ jobs:
         run: |
           # A rename can prompt for input. Require an explicit no-change result.
           timeout 30s npm run db:generate | tee "$RUNNER_TEMP/drizzle.log"
+          # Check Git's exit status before interpreting empty output as a clean tree.
+          changes=$(git status --porcelain --untracked-files=all -- migrations)
           if ! grep -Fq 'No schema changes' "$RUNNER_TEMP/drizzle.log" ||
-             [[ -n "$(git status --porcelain --untracked-files=all -- migrations)" ]]; then
+             [[ -n "$changes" ]]; then
             echo "::error::Run npm run db:generate locally, review the SQL and commit migrations with their metadata."
             exit 1
           fi
