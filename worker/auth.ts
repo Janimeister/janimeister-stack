@@ -243,6 +243,8 @@ export function createAuth(
       enabled: options.local || options.email,
       minPasswordLength: 12,
       maxPasswordLength: 128,
+      // The daily cleanup deletes accounts that stay unconfirmed. Change that too
+      // if members can sign in without confirming their address.
       requireEmailVerification: options.email,
       revokeSessionsOnPasswordReset: true,
       resetPasswordTokenExpiresIn: linkMinutes.reset * 60,

@@ -1,10 +1,18 @@
 import { drizzle } from "drizzle-orm/d1";
-import { lt } from "drizzle-orm";
+import { and, eq, lt, ne, notInArray } from "drizzle-orm";
 import type { Bindings } from "./auth";
 import { clearProviderData } from "./provider-data";
-import { audit, rateLimit, session, verification } from "./db/schema";
+import {
+  account,
+  audit,
+  rateLimit,
+  session,
+  user,
+  verification,
+} from "./db/schema";
 
 const day = 86_400_000;
+const unconfirmedDays = 30;
 
 // Returns null unless the value is a positive whole number of days.
 export function retentionDays(value: string | undefined) {
@@ -26,6 +34,24 @@ export async function cleanup(
     // Better Auth deletes these only when an address repeats the same request.
     // Every limit is much shorter than a day.
     db.delete(rateLimit).where(lt(rateLimit.lastRequest, now.getTime() - day)),
+    // Nobody can sign in to these, so nobody can delete them. GitHub and Google
+    // sign-ins work without a confirmed address, and a suspension has to last.
+    db
+      .delete(user)
+      .where(
+        and(
+          eq(user.emailVerified, false),
+          eq(user.suspended, false),
+          lt(user.createdAt, new Date(now.getTime() - unconfirmedDays * day)),
+          notInArray(
+            user.id,
+            db
+              .select({ id: account.userId })
+              .from(account)
+              .where(ne(account.providerId, "credential")),
+          ),
+        ),
+      ),
     ...clearProviderData(db),
     ...(days === null
       ? []

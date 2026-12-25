@@ -11,7 +11,7 @@ let dispose: () => Promise<void>;
 beforeEach(async () => {
   ({ DB, dispose } = await migratedD1());
   await DB.prepare(
-    "INSERT INTO user(id,email,name,created_at,updated_at) VALUES ('u','u@example.test','U',0,0)",
+    "INSERT INTO user(id,email,name,email_verified,created_at,updated_at) VALUES ('u','u@example.test','U',1,0,0)",
   ).run();
 });
 afterEach(async () => {
@@ -64,6 +64,33 @@ test("removes rate limits that were last used more than a day ago", async () => 
       .run();
   await cleanup({ DB }, now);
   expect(await list("rate_limit")).toEqual(["b-exact", "c-active"]);
+});
+
+test("removes accounts that nobody confirmed for 30 days", async () => {
+  const add = (id: string, created: number, provider = "credential") =>
+    DB.batch([
+      DB.prepare(
+        "INSERT INTO user(id,email,name,created_at,updated_at) VALUES (?1,?1,?1,?2,?2)",
+      ).bind(id, created),
+      DB.prepare(
+        "INSERT INTO account(id,user_id,account_id,provider_id,password,created_at,updated_at) VALUES (?1,?1,?1,?2,'hash',?3,?3)",
+      ).bind(id, provider, created),
+    ]);
+  const old = at - 30 * day - 1;
+  await add("a-old", old);
+  await add("b-exact", at - 30 * day);
+  await add("c-confirmed", old);
+  await add("d-suspended", old);
+  await add("e-github", old, "github");
+  await DB.batch([
+    DB.prepare("UPDATE user SET email_verified = 1 WHERE id = 'c-confirmed'"),
+    DB.prepare("UPDATE user SET suspended = 1 WHERE id = 'd-suspended'"),
+  ]);
+  await cleanup({ DB }, now);
+  const kept = ["b-exact", "c-confirmed", "d-suspended", "e-github"];
+  expect(await list("user")).toEqual([...kept, "u"]);
+  // The password goes with the account.
+  expect(await list("account")).toEqual(kept);
 });
 
 test("clears each kind of provider data and nothing else", async () => {
