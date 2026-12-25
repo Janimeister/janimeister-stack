@@ -124,6 +124,7 @@ test "$(git rev-parse HEAD^2)" = "$(git rev-parse origin/review-head)"
 git log -1 --format='Merge %H with parents %P'
 npm ci
 npm run setup
+npm test
 npm run build
 npm run test:worker
 ```
@@ -137,7 +138,7 @@ Compare the printed parents with the PR again. The first is the base and the sec
 Keep TLS verification enabled. If you can still read the repository through GitHub, collect evidence for the review:
 
 1. Look up the latest Test run for the PR head. In the **verify** job, open **Show the tested merge and its parents**. Compare `Base` with current `main` and `PR head` with the open PR. If either differs, the log describes a different revision.
-2. In **Run npm run test:worker**, find the specific passing test for the behavior under review. Read its assertions at the `Tested merge` SHA. Record the job link and test name. A green job alone does not tell you what was exercised.
+2. Find the specific passing test for the behavior under review. Look in **Run npm test -- --reporter=verbose** for Vitest source tests such as `tests/cleanup.test.ts`, and **Run npm run test:worker** for tests of the built Worker in `tests/production.test.mjs`. A source test alone cannot confirm how the built Worker handles a request or scheduled event. Read its assertions at the `Tested merge` SHA. Record the job link and test name. A green job alone does not tell you what was exercised.
 3. If you can run the relevant code in isolation, read it at that same merge SHA, inspect it and reproduce the behavior with local fixtures. Report the inputs and observations separately from the CI result. Say which integration behavior remains unverified.
 
 Use this evidence to request fixes or leave a handoff. If you still need a checkout to reproduce the Worker behavior, leave the review pending until you can complete the test above.
