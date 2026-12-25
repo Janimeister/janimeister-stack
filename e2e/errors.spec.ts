@@ -97,6 +97,7 @@ test("a failed background check keeps the page and what was typed", async ({
 });
 
 test("blocked storage still allows a temporary theme", async ({ page }) => {
+  await page.clock.install();
   await page.addInitScript(() => {
     Object.defineProperty(window, "localStorage", {
       get() {
@@ -120,12 +121,23 @@ test("blocked storage still allows a temporary theme", async ({ page }) => {
   await expect(alert).toHaveText("Could not save language.");
   await expect(alert).toBeInViewport({ ratio: 1 });
   expect(await main.evaluate((el) => el.getBoundingClientRect().top)).toBe(top);
-  await page.getByRole("button", { name: "Dismiss" }).click();
+  const dismiss = page.getByRole("button", { name: "Dismiss" });
+  await dismiss.focus();
+  await page.clock.fastForward(7000);
+  await expect(dismiss).toBeFocused();
+  await dismiss.press("Enter");
   await expect(alert).toBeHidden();
   await register.click({ trial: true });
   await language.click();
   await expect(alert).toHaveText("Could not save language.");
   await expect(theme).toHaveValue("dark");
+
+  await dismiss.hover();
+  await page.clock.fastForward(7000);
+  await expect(alert).toBeVisible();
+  await language.hover();
+  await page.clock.fastForward(7000);
+  await expect(alert).toBeHidden();
 });
 
 test("an unknown theme follows the system until replaced", async ({ page }) => {
