@@ -1,4 +1,9 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Page,
+} from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
 const headers = { origin: "http://localhost:5173" };
@@ -11,6 +16,9 @@ const signUp = (request: APIRequestContext, data: ReturnType<typeof member>) =>
     headers,
     data: { name: "Member", ...data },
   });
+/** The reset form ignores Enter until the sign-in options have loaded. */
+const readyToSend = (page: Page) =>
+  expect(page.getByRole("button", { name: "Send reset link" })).toBeEnabled();
 
 test("signing out a session keeps the place on the page", async ({
   page,
@@ -74,6 +82,7 @@ test("replaced forms and fields keep the place on the page", async ({
     route.fulfill({ json: { status: true } }),
   );
   await page.getByLabel("Email address").fill(data.email);
+  await readyToSend(page);
   await page.keyboard.press("Enter");
   await expect(page.getByText("check your inbox")).toBeVisible();
   await expect(
@@ -96,6 +105,7 @@ test("a delayed reset response leaves focus on the chosen link", async ({
   const footer = page.getByRole("contentinfo");
   const privacy = footer.getByRole("link", { name: "Privacy" });
   await page.getByLabel("Email address").fill(member().email);
+  await readyToSend(page);
   try {
     const pending = page.waitForRequest(endpoint);
     await page.keyboard.press("Enter");
