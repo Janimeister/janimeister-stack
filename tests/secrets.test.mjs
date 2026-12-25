@@ -132,3 +132,19 @@ test("release requires a sign-in provider even with Turnstile", () => {
   ])
     checkSecrets({ ...base, ...provider });
 });
+
+test("release accepts only whole audit retention days from 1 to 99999", () => {
+  const base = {
+    BETTER_AUTH_URL: "https://dashboard.test",
+    BETTER_AUTH_SECRET: "x".repeat(32),
+    EMAIL_FROM: "sender@dashboard.test",
+    RESEND_API_KEY: "test-key",
+  };
+  const check = (days) => checkSecrets({ ...base, AUDIT_RETENTION_DAYS: days });
+  checkSecrets(base);
+  for (const days of ["1", "365", "99999"]) check(days);
+  for (const days of ["0", "-1", "01", "1.5", "1e2", " 1", "1 ", "100000"])
+    assert.throws(() => check(days), /AUDIT_RETENTION_DAYS/, days);
+  for (const days of [1, null, true, "", " "])
+    assert.throws(() => check(days), /non-empty strings/);
+});
