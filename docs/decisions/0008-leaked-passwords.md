@@ -4,7 +4,7 @@ Claude proposed this in [#226](https://github.com/Janimeister/janimeister-stack/
 
 ## Context
 
-A new password only had to be 12 to 128 characters long. Passwords such as `password1234` pass that, are among the first that attackers try. [NIST SP 800-63B](https://pages.nist.gov/800-63-4/sp800-63b.html) requires checking new passwords against such a list.
+A new password only had to be 12 to 128 characters long. Passwords such as `password1234` pass that, and they are among the first that attackers try. [NIST SP 800-63B](https://pages.nist.gov/800-63-4/sp800-63b.html) requires checking new passwords against a list of common and leaked ones.
 
 ## Decision
 
