@@ -74,8 +74,8 @@ nav svg {
   background: var(--panel);
   border: 1px solid var(--border);
 }
-.secondary:not([aria-disabled="true"]):hover,
-.icon:hover,
+.secondary:not([aria-disabled="true"], [aria-pressed="true"]):hover,
+.icon:not([aria-pressed="true"]):hover,
 nav a:hover,
 nav button:hover,
 nav .active {
@@ -396,4 +396,22 @@ h2 {
   box-shadow: 0 8px 32px #0002;
   max-width: calc(100vw - 2rem);
   color: var(--ink);
+}
+/* High contrast modes drop our background colors, so these need another sign. */
+@media (forced-colors: active) {
+  .primary,
+  .banner {
+    border: 1px solid;
+  }
+  .banner {
+    background-image: none;
+  }
+  button[aria-pressed="true"],
+  nav a.active {
+    /* Otherwise the browser hides the text behind a box of its own. */
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    outline-color: Highlight;
+  }
 }
