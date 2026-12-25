@@ -104,6 +104,12 @@ const fi = {
     "Pyydä ylläpitäjää määrittämään kirjautumistapa.",
   Retry: "Yritä uudelleen",
   "Registration is closed.": "Rekisteröityminen on suljettu.",
+  "Registration is closed": "Rekisteröityminen on suljettu",
+  "You can still sign in if you have an account.":
+    "Voit silti kirjautua sisään, jos sinulla on jo tili.",
+  "No account here uses this sign-in, and registration is closed.":
+    "Tähän kirjautumistapaan ei ole liitetty tiliä, ja rekisteröityminen on suljettu.",
+  "Choose a provider to sign in.": "Kirjaudu valitsemalla kirjautumistapa.",
   "Create account": "Luo tili",
   "Welcome back": "Tervetuloa takaisin",
   "Sign in": "Kirjaudu sisään",

@@ -1,6 +1,6 @@
 import { createAuthClient } from "better-auth/react";
 import { queryOptions } from "@tanstack/react-query";
-import type { Account, LoginOptions } from "../shared/contracts";
+import type { Account, SignInPage } from "../shared/contracts";
 import { locale, t } from "./i18n";
 import { rememberPage } from "./return";
 
@@ -72,7 +72,7 @@ export const accountQuery = queryOptions({
 
 export const providersQuery = queryOptions({
   queryKey: ["providers"],
-  queryFn: async (): Promise<LoginOptions> => {
+  queryFn: async (): Promise<SignInPage> => {
     const response = await fetch("/api/providers");
     if (!response.ok) throw new Error("Sign-in is unavailable.");
     return response.json();

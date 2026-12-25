@@ -10,6 +10,7 @@ import { PasswordField } from "./password-field";
 import { returnPage } from "./return";
 
 const suspended = "ACCOUNT_SUSPENDED";
+const closed = "REGISTRATION_CLOSED";
 const suspendedText = () =>
   t("This account is suspended. Contact the administrator of this site.");
 
@@ -29,7 +30,11 @@ export function Login({ register }: { register: boolean }) {
         : // The code is added after the "oauth" that sign-in started with.
           query.getAll("error").includes(suspended)
           ? suspendedText()
-          : t("Sign-in failed. Try again with the original provider."),
+          : query.getAll("error").includes(closed)
+            ? t(
+                "No account here uses this sign-in, and registration is closed.",
+              )
+            : t("Sign-in failed. Try again with the original provider."),
   );
   const [notice, setNotice] = useState(
     verification && !failed ? t("Email verified. You can now sign in.") : "",
@@ -79,7 +84,7 @@ export function Login({ register }: { register: boolean }) {
       const result = register
         ? await auth.signUp.email({ ...credentials, name }, challenge.request)
         : await auth.signIn.email(credentials, challenge.request);
-      if (result.error?.code === "REGISTRATION_CLOSED") {
+      if (result.error?.code === closed) {
         setError(t("Registration is closed."));
         setBusy(false);
         return;
@@ -158,6 +163,14 @@ export function Login({ register }: { register: boolean }) {
               {t("Retry")}
             </button>
           </>
+        ) : register && options.registrationClosed ? (
+          <>
+            <h1>{t("Registration is closed")}</h1>
+            <p>{t("You can still sign in if you have an account.")}</p>
+            <p className="mt-6">
+              <Link to="/login">{t("Sign in")}</Link>
+            </p>
+          </>
         ) : (
           <>
             <h1>
@@ -172,7 +185,9 @@ export function Login({ register }: { register: boolean }) {
                 ? t("Set up your personal workspace.")
                 : options.local || options.email
                   ? t("Sign in to your workspace.")
-                  : t("Choose a provider to sign in or create an account.")}
+                  : options.registrationClosed
+                    ? t("Choose a provider to sign in.")
+                    : t("Choose a provider to sign in or create an account.")}
             </p>
             {!register && typeof PublicKeyCredential !== "undefined" && (
               <Button
@@ -270,12 +285,14 @@ export function Login({ register }: { register: boolean }) {
                     <ArrowRight />
                   </Button>
                 </form>
-                <p className="text-center text-sm mt-6">
-                  {register ? t("Already have an account?") : t("New here?")}{" "}
-                  <Link to={register ? "/login" : "/register"}>
-                    {register ? t("Sign in") : t("Create account")}
-                  </Link>
-                </p>
+                {!options.registrationClosed && (
+                  <p className="text-center text-sm mt-6">
+                    {register ? t("Already have an account?") : t("New here?")}{" "}
+                    <Link to={register ? "/login" : "/register"}>
+                      {register ? t("Sign in") : t("Create account")}
+                    </Link>
+                  </p>
+                )}
                 {options.email && !register && (
                   <p className="text-center text-sm mt-4">
                     <Link to="/forgot-password">{t("Forgot password?")}</Link>
@@ -288,6 +305,11 @@ export function Login({ register }: { register: boolean }) {
                   </small>
                 )}
               </>
+            )}
+            {!register && options.registrationClosed && (
+              <p className="text-center text-sm mt-4">
+                {t("Registration is closed.")}
+              </p>
             )}
             {!error && notice && (
               <p role="status" className="mt-4">
