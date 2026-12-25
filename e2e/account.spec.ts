@@ -14,11 +14,17 @@ test("account, profile persistence, session revocation and logout", async ({
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/login$/);
   await page.getByRole("link", { name: "Create account" }).click();
-  await page.getByLabel("Display name").fill("First User");
+  await page.getByLabel("Display name").fill("  ");
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Please enter a display name.",
+  );
+  await page.getByLabel("Display name").fill(" First User ");
+  await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: "First User" })).toBeVisible();
+  await expect(page.getByLabel("Display name")).toHaveValue("First User");
   const me = await page.request.get("/api/me");
   expect(me.headers()["cache-control"]).toContain("no-store");
   expect(await me.json()).toMatchObject({
@@ -26,13 +32,21 @@ test("account, profile persistence, session revocation and logout", async ({
     email,
   });
   expect(await me.text()).not.toContain('"token"');
-  await page.getByLabel("Display name").fill("Second Name");
+  await page.getByLabel("Display name").fill(" Second Name ");
+  const username = "User_" + randomUUID().slice(0, 8);
+  await page.getByLabel("Username").fill(username);
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Profile saved")).toBeVisible();
+  await expect(page.getByLabel("Display name")).toHaveValue("Second Name");
+  await expect(page.getByLabel("Username")).toHaveValue(username.toLowerCase());
+  await page.getByLabel("Username").fill("");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Profile saved")).toBeVisible();
   await page.reload();
   await expect(
     page.getByRole("heading", { name: "Second Name" }),
   ).toBeVisible();
+  await expect(page.getByLabel("Username")).toHaveValue("");
   const other = await browser.newContext({ baseURL: origin });
   try {
     const second = await other.newPage();

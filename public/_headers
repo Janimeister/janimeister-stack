@@ -4,3 +4,5 @@
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+# Do not give /assets/* a long cache time. A missing file there answers with the
+# start page and the same headers, so a browser could keep that as a script.
