@@ -24,7 +24,10 @@ Open [localhost:5173](http://localhost:5173), choose **Create account** and use 
 1. Choose **Use this template → Create a new repository** on GitHub and copy the default branch. Each generated repository has independent history.
 2. Rename the package in `package.json`, run `npm install --package-lock-only`, and set both Worker names and both D1 database names in `cloudflare.config.ts`. Keep the binding named `DB`.
 3. Set the product name in `shared/app.ts`. It is used in page titles, the header, email subjects, authenticator apps and passkeys. Customize the artwork in `public/` and colors in `src/style.css`.
-4. Delete `docs/collaboration.md` and `.github/ISSUE_TEMPLATE/jani.md`, and simplify `.github/ISSUE_TEMPLATE/task.md` and `.github/pull_request_template.md`. They describe how this template is maintained. Keep `AGENTS.md` if you use coding agents.
+4. Remove the instructions specific to this repository.
+   - Delete `docs/collaboration.md` and `.github/ISSUE_TEMPLATE/jani.md`.
+   - If you keep `AGENTS.md`, remove the entire **Before using the shared status board** section and keep **Layout** and everything below it.
+   - In `.github/ISSUE_TEMPLATE/task.md` and `.github/pull_request_template.md`, remove the two agent signature lines. Rewrite the task description for your team and remove the reviewer merge instructions from the PR template.
 5. Add your first product feature under `src/` and its server routes under `worker/`. Validate inputs on the server. Derive ownership from a verified session and scope each read and write to that owner. See `/api/me` and the two-account test.
 
 ## Deploy an application
