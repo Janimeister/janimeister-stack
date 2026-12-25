@@ -1568,8 +1568,12 @@ test("a rate limit refuses even the right password with 429", async (t) => {
   const { mf, request, password } = await emailSetup(t);
   const worker = await mf.getWorker();
   const attempts = async (path, data, right) => {
-    const send = async (body) =>
-      (await request("auth/" + path, "", body, "203.0.113.7")).status;
+    let wait;
+    const send = async (body) => {
+      const response = await request("auth/" + path, "", body, "203.0.113.7");
+      wait = Number(response.headers.get("x-retry-after"));
+      return response.status;
+    };
     const statuses = [];
     for (let i = 0; i < 3; i++) statuses.push(await send(data));
     // Cleanup must preserve counters written by Better Auth itself.
@@ -1578,6 +1582,8 @@ test("a rate limit refuses even the right password with 429", async (t) => {
       "ok",
     );
     statuses.push(await send(right));
+    // The page says to wait a minute.
+    assert.ok(wait > 0 && wait <= 60, `${path}: ${wait}`);
     return statuses;
   };
   const email = "old@example.test";
@@ -1594,6 +1600,11 @@ test("a rate limit refuses even the right password with 429", async (t) => {
   assert.deepEqual(
     await attempts("two-factor/verify-totp", code, code),
     [401, 401, 401, 429],
+  );
+  const reset = { email: "nobody@example.test" };
+  assert.deepEqual(
+    await attempts("request-password-reset", reset, reset),
+    [200, 200, 200, 429],
   );
 });
 

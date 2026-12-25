@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
-const limited = "Too many attempts. Try again later.";
+const limited = "Too many attempts. Wait a minute, then try again.";
 const broken = "Request failed. Please try again later.";
 
 /** Only a refusal by the Worker may blame what the user typed. */

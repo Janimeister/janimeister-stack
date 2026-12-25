@@ -41,7 +41,7 @@ export function failureText(error: unknown, refusal: string) {
   if (error.locked)
     return t("Too many wrong codes. Wait 15 minutes, then try again.");
   return error.status === 429
-    ? t("Too many attempts. Try again later.")
+    ? t("Too many attempts. Wait a minute, then try again.")
     : refusal;
 }
 

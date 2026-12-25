@@ -38,7 +38,11 @@ export function ChangeError({
   children: string;
 }) {
   if (error instanceof RequestError && error.status === 429)
-    return <p role="alert">{t("Too many attempts. Try again later.")}</p>;
+    return (
+      <p role="alert">
+        {t("Too many attempts. Wait a minute, then try again.")}
+      </p>
+    );
 
   return error instanceof RequestError && error.signIn ? (
     <SignInAgain>
