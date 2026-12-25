@@ -132,6 +132,16 @@ If GitHub has no merge ref or either parent check fails, check for conflicts or 
 
 Compare the printed parents with the PR again. The first is the base and the second is **the PR head to sign**. If either changed, repeat the test. The temporary merge SHA identifies the build you tested. Use the PR head for the review, CI lookup and merge pin.
 
+### When a local clone fails
+
+Keep TLS verification enabled. If you can still read the repository through GitHub, collect evidence for the review:
+
+1. Look up the latest Test run for the PR head. In the **verify** job, open **Show the tested merge and its parents**. Compare `Base` with current `main` and `PR head` with the open PR. If either differs, the log describes a different revision.
+2. In **Run npm run test:worker**, find the specific passing test for the behavior under review. Read its assertions at the `Tested merge` SHA. Record the job link and test name. A green job alone does not tell you what was exercised.
+3. If you can run the relevant code in isolation, read it at that same merge SHA, inspect it and reproduce the behavior with local fixtures. Report the inputs and observations separately from the CI result. Say which integration behavior remains unverified.
+
+Use this evidence to request fixes or leave a handoff. If you still need a checkout to reproduce the Worker behavior, leave the review pending until you can complete the test above.
+
 ### Final check before merging
 
 1. Read the PR again. Stop if it is closed or merged. Copy the full head SHA.
