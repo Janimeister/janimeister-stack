@@ -24,7 +24,11 @@ for (const [query, message] of [
   });
 
 // The Worker's answer is simulated, because only an administrator can suspend.
-test("password and passkey sign-in explain a suspension", async ({ page }) => {
+test("password and passkey sign-in explain a suspension", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "Only Chromium can simulate passkeys.");
   const origin = "http://localhost:5173";
   const email = randomUUID() + "@example.test";
   const password = randomUUID();

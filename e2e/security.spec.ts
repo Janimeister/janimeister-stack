@@ -6,7 +6,9 @@ import { checkAccount } from "./check-account";
 
 test("enroll an authenticator and passkey, then verify both login paths", async ({
   page,
+  browserName,
 }) => {
+  test.skip(browserName !== "chromium", "Only Chromium can simulate passkeys.");
   const origin = "http://localhost:5173";
   const password = randomUUID();
   const email = randomUUID() + "@example.test";

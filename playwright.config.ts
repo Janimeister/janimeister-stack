@@ -8,6 +8,8 @@ export default defineConfig({
   reporter: "list",
   use: {
     baseURL,
+    // No fading, so checks never see a color halfway.
+    contextOptions: { reducedMotion: "reduce" },
     launchOptions: {
       executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
     },
