@@ -37,7 +37,7 @@ jobs:
       - run: npm ci
       - run: npm run format:check
       - run: npm run lint
-      - run: npm test
+      - run: npm test -- --reporter=verbose
       - name: Check for missing Drizzle migrations
         shell: bash
         run: |
