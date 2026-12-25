@@ -35,7 +35,12 @@ a,
 button {
   font-weight: 700;
   cursor: pointer;
-  transition: opacity 0.16s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  a,
+  button {
+    transition: opacity 0.16s;
+  }
 }
 a {
   color: var(--accent);
