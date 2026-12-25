@@ -6,7 +6,6 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, MapPin, Terminal } from "lucide-react";
 import { auth, failureText, providersQuery, RequestError } from "./api";
-import { profile } from "../shared/contracts";
 import { PasswordField } from "./password-field";
 import { returnPage } from "./return";
 
@@ -70,18 +69,15 @@ export function Login({ register }: { register: boolean }) {
       email: String(form.get("email")),
       password: String(form.get("password")),
     };
-    const input = profile.safeParse({ name: form.get("name") });
-    if (register && !input.success) {
+    const name = String(form.get("name")).trim();
+    if (register && !name) {
       setError(t("Please enter a display name."));
       return;
     }
     beginAttempt();
     try {
       const result = register
-        ? await auth.signUp.email(
-            { ...credentials, name: input.data!.name },
-            challenge.request,
-          )
+        ? await auth.signUp.email({ ...credentials, name }, challenge.request)
         : await auth.signIn.email(credentials, challenge.request);
       if (result.error?.code === "REGISTRATION_CLOSED") {
         setError(t("Registration is closed."));

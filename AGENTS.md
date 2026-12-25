@@ -16,7 +16,7 @@ The project guidance below applies in all three cases.
 
 - `src/`: React app. UI text goes through the dictionary in `src/i18n.ts`, in English and Finnish. For a button that can be unavailable, use `Button` from `src/button.tsx`, so it keeps keyboard focus.
 - `worker/`: Hono API and Better Auth setup. The database schema is `worker/db/schema.ts`.
-- `shared/contracts.ts`: Zod schemas and types used on both sides.
+- `shared/contracts.ts`: Zod schemas for the Worker and types for both sides. The browser imports only the types.
 - `migrations/`: generated SQL and metadata, committed together.
 - `tests/`: Vitest unit tests and the built-Worker tests in Miniflare. `e2e/`: Playwright.
 

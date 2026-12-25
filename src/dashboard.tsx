@@ -20,7 +20,7 @@ import {
   UserRound,
   MonitorSmartphone,
 } from "lucide-react";
-import { avatars, profile, type Account } from "../shared/contracts";
+import type { Account, Avatar } from "../shared/contracts";
 import { auth, accountQuery } from "./api";
 import { browserName } from "./browser";
 import { forgetPage } from "./return";
@@ -36,11 +36,11 @@ function Profile({ account }: { account: Account }) {
   const [avatar, setAvatar] = useState(account.avatar);
   const save = useMutation({
     mutationFn: async () => {
-      const input = profile.parse({
-        name,
-        username: username.trim() || null,
+      const input = {
+        name: name.trim(),
+        username: username.toLowerCase() || null,
         avatar,
-      });
+      };
       const result = await fetch("/api/me", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -65,7 +65,7 @@ function Profile({ account }: { account: Account }) {
       <fieldset>
         <legend className="font-bold text-sm mb-2">{t("Avatar")}</legend>
         <div className="flex flex-wrap gap-3">
-          {avatars.map((key) => {
+          {(Object.keys(icons) as Avatar[]).map((key) => {
             const Icon = icons[key];
             return (
               <Button
