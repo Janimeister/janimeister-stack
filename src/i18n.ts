@@ -29,6 +29,8 @@ const fi = {
   "Update saved": "Muutos tallennettu",
   Members: "Käyttäjät",
   Suspended: "Jäädytetyt tilit",
+  "Account suspended": "Tili jäädytetty",
+  "Email address not confirmed": "Sähköpostiosoitetta ei vahvistettu",
   Administrator: "Ylläpitäjä",
   Reactivate: "Aktivoi uudelleen",
   Suspend: "Jäädytä tili",

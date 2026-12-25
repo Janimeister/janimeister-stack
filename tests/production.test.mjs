@@ -377,6 +377,17 @@ test("admin operations require an assigned ID and MFA, enforce suspension and lo
   assert.deepEqual(await members(" match_21 ", 0), [1, 1, "m21"]);
   assert.deepEqual(await members("M7@EXAMPLE", 0), [1, 1, "m7"]);
   assert.deepEqual(await members("%", 0), [0, 0, undefined]);
+  await db
+    .prepare(
+      "UPDATE user SET email_verified = 0, suspended = 1 WHERE id = 'm21'",
+    )
+    .run();
+  const status = async (search) => {
+    const [found] = (await (await find(admin, search)).json()).users;
+    return [found.username, found.emailVerified, found.suspended];
+  };
+  assert.deepEqual(await status("match_21"), ["match_21", false, true]);
+  assert.deepEqual(await status("ordinary"), [null, true, false]);
   for (const [search, page] of [
     ["x".repeat(255), 0],
     ["", -1],

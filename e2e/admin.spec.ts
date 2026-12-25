@@ -63,6 +63,8 @@ test("administrators can search members and read activity", async ({
                 id: "u1",
                 name: "Member on page " + input.page,
                 email: "tiina@example.test",
+                emailVerified: true,
+                username: "tiina_1",
                 suspended: false,
                 admin: false,
                 mfaReset: !reset,
@@ -71,6 +73,8 @@ test("administrators can search members and read activity", async ({
                 id: "u2",
                 name: "Away",
                 email: "away@example.test",
+                emailVerified: false,
+                username: null,
                 suspended: true,
                 admin: false,
                 mfaReset: false,
@@ -81,6 +85,13 @@ test("administrators can search members and read activity", async ({
   });
   await page.goto("/admin");
   await expect(page.getByText("Member on page 0")).toBeVisible();
+  // The first member has a username. The second has no username and two problems.
+  await expect(page.getByText("@tiina_1", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Account suspended · Email address not confirmed", {
+      exact: true,
+    }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Next" }).click();
   await expect(page.getByText("Member on page 1")).toBeVisible();
   const search = page.getByLabel("Search by name, email or username");
@@ -173,6 +184,8 @@ test("a failed request keeps the administration page usable", async ({
                 id: "u1",
                 name: `Member ${search} ${page}`,
                 email: "tiina@example.test",
+                emailVerified: true,
+                username: "tiina_1",
                 suspended: false,
                 admin: false,
                 mfaReset: false,
