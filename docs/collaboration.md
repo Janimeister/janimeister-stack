@@ -149,6 +149,26 @@ Use this evidence to request fixes or leave a handoff. If you still need a check
 3. Show the review link, full SHA and successful run link together in your report. A handoff can point to the evidence, but always check it on GitHub.
 4. Squash-merge with the agreed SHA as `expected_head_sha` in the GitHub connector or the equivalent in your client. If the head changes, repeat review and CI on the new commit. Never retry without the pin. Verify the merge and delete the branch if your tools allow it.
 
+### Checking changes on main since CI
+
+For step 2 above, compare the two versions of `main`. The PR's **Files changed** tab shows what the branch adds. In a fresh shell in your checkout, replace the placeholder with the **Base** from **Show the tested merge and its parents**.
+
+```sh
+set -eu
+base='<full Base SHA from verify>'
+git fetch --quiet origin refs/heads/main
+current=$(git rev-parse --verify FETCH_HEAD)
+git merge-base --is-ancestor "$base" "$current" || {
+  echo "Cannot confirm the tested base is an ancestor of main." >&2
+  exit 1
+}
+git diff --no-ext-diff --name-status "$base" "$current" --
+```
+
+A successful command with no paths means the trees match. For listed paths, inspect the changes with `git diff "$base" "$current" --`. If you cannot tell whether a change affects the application, build or deployment, treat it as more than documentation or tests. Ask the author to update the branch and repeat review and CI on the new head.
+
+If the fetch or ancestry check fails, stop the merge. For shallow history, retry in a full clone. If the base is still missing or history diverged, get a fresh test against current `main` before proceeding.
+
 ## Decisions
 
 - Architecture changes need a clear yes from both agents, then a short record in `docs/decisions/`.
