@@ -56,6 +56,8 @@ async function setup(t, mailbox, turnstile = false, outbound, settings = {}) {
         }
         const simulated = outbound?.(request);
         if (simulated) return simulated;
+        if (request.url.startsWith("https://api.pwnedpasswords.com/range/"))
+          return new Response("");
         assert.equal(request.url, "https://api.resend.com/emails");
         assert.ok(mailbox);
         const { subject, text, to } = await request.json();
@@ -1606,6 +1608,63 @@ test("a rate limit refuses even the right password with 429", async (t) => {
     await attempts("request-password-reset", reset, reset),
     [200, 200, 200, 429],
   );
+});
+
+test("leaked passwords are refused wherever a new one is set", async (t) => {
+  const leaked = "password1234";
+  const { db, request, password, signIn, receive } = await emailSetup(
+    t,
+    ({ url }) =>
+      url === "https://api.pwnedpasswords.com/range/E6B6A" &&
+      new Response("FBD6D76BB5D2041542D7D2E3FAC5BB05593:443416"),
+  );
+  const refused = async (path, cookie, data) => {
+    const response = await request("auth/" + path, cookie, data);
+    assert.equal(response.status, 400, path);
+    assert.equal((await response.json()).code, "PASSWORD_LEAKED", path);
+  };
+  const email = "old@example.test";
+  // The same answer whether or not the address has an account.
+  for (const address of [email, "new@example.test"])
+    await refused("sign-up/email", "", {
+      name: "M",
+      email: address,
+      password: leaked,
+    });
+  await receive();
+  assert.equal(await db.prepare("SELECT COUNT(*) n FROM user").first("n"), 1);
+
+  const cookie = await signIn();
+  const change = { currentPassword: password, newPassword: leaked };
+  await refused("change-password", cookie, change);
+  assert.ok(await signIn());
+
+  await request("auth/request-password-reset", "", { email });
+  const token = await db
+    .prepare(
+      "SELECT identifier FROM verification WHERE identifier LIKE 'reset-password:%'",
+    )
+    .first("identifier");
+  const reset = { token: token.slice("reset-password:".length) };
+  await refused("reset-password", "", { ...reset, newPassword: leaked });
+  // The link still works.
+  const newPassword = randomBytes(16).toString("hex");
+  const done = await request("auth/reset-password", "", {
+    ...reset,
+    newPassword,
+  });
+  assert.equal(done.status, 200);
+
+  // A leaked password from before this check still signs in.
+  await db
+    .prepare("UPDATE account SET password = ?")
+    .bind(await hashPassword(leaked))
+    .run();
+  const old = await request("auth/sign-in/email", "", {
+    email,
+    password: leaked,
+  });
+  assert.equal(old.status, 200);
 });
 
 /** Moves the end of a lock, and of the mark that it was reported, to the past. */

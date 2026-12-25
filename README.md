@@ -76,6 +76,8 @@ When mail is enabled, users can change their address under **Account**. Both the
 
 Users with a verified address also get a message when their password, authenticator, recovery codes, passkeys, linked sign-in methods or email address change, or their account is deleted. It is sent after the change and never blocks it. They also get one, in both languages, when ten wrong codes lock their second factor, because only someone who completed the first step of a sign-in can do that. A failed delivery logs `mail.notice_failed` without details and is not retried. Edit the text in `worker/notices.ts`. See [the decision record](docs/decisions/0003-security-emails.md).
 
+When mail is enabled, registration, reset and password change refuse passwords known from data leaks. The Worker sends the first five characters of the password's SHA-1 hash to [Pwned Passwords](https://haveibeenpwned.com/API/v3#PwnedPasswords), never the password or anything about the member. If the service does not answer within three seconds, the password is accepted and `password.check_failed` is logged. Existing passwords keep working. To remove the check, delete its lines in the `before` hook in `worker/auth.ts`. See [the decision record](docs/decisions/0008-leaked-passwords.md).
+
 Password accounts need the Workers Paid plan. Checking one password takes about 60 ms of CPU time, because a slow hash protects stolen passwords. Workers Free [allows 10 ms per request](https://developers.cloudflare.com/workers/platform/limits/), so password sign-in can fail there with error 1102. Local development does not enforce this limit. GitHub, Google and passkey sign-in do not hash a password.
 
 Test deliverability and Worker CPU usage on your chosen plan before launch.

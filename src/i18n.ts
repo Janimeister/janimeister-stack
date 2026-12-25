@@ -236,6 +236,8 @@ const fi = {
     "Viimeistele vaihto avaamalla uuteen osoitteeseen lähetetty linkki.",
   "Too many wrong codes. Wait 15 minutes, then try again.":
     "Liian monta väärää koodia. Odota 15 minuuttia ja yritä sitten uudelleen.",
+  "This password is known from data leaks. Choose one you don't use anywhere else.":
+    "Salasana on mukana tietovuodoissa. Valitse salasana, jota et käytä muualla.",
   "Too many attempts. Wait a minute, then try again.":
     "Liian monta yritystä. Odota minuutti ja yritä sitten uudelleen.",
   "Too many attempts. Try again in an hour.":
