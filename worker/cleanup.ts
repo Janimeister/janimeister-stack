@@ -1,5 +1,6 @@
 import { drizzle } from "drizzle-orm/d1";
 import { and, eq, lt, ne, notInArray } from "drizzle-orm";
+import { unconfirmedDays } from "../shared/app";
 import type { Bindings } from "./auth";
 import { mailEnabled } from "./mail";
 import { clearProviderData } from "./provider-data";
@@ -13,7 +14,6 @@ import {
 } from "./db/schema";
 
 const day = 86_400_000;
-const unconfirmedDays = 30;
 
 // Returns null unless the value is a positive whole number of days.
 export function retentionDays(value: string | undefined) {

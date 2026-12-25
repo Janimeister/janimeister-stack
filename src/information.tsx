@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { unconfirmedDays } from "../shared/app";
 import { locale, t } from "./i18n";
 
 // Replace these starter notices with the application's reviewed policies before launch.
@@ -9,7 +10,9 @@ const copy = {
     privacy: [
       "This application stores a profile, sign-in methods and sessions to manage your account.",
       "When you sign in with GitHub or Google, we store your account ID with that provider and when you added that sign-in method.",
+      "When you choose a password, we check it against known data leaks. The service that we ask gets only the first characters of a code calculated from the password.",
       "A session includes your IP address and browser details. Administrators can see account details and suspend access. Administrator actions are logged.",
+      `If you register with an email address and do not confirm it, we delete the account after ${unconfirmedDays} days.`,
       "Open Account to download your data or delete your profile. Administrative records can remain after deletion.",
       "Site owner checklist — add contact details, data uses, legal bases, service providers, transfer arrangements, retention periods and instructions for privacy requests.",
     ],
@@ -25,7 +28,9 @@ const copy = {
     privacy: [
       "Sovellus tallentaa profiilin, kirjautumistavat ja istunnot tilisi hallintaa varten.",
       "Kun kirjaudut GitHubin tai Googlen kautta, tallennamme kyseisen palvelun tilitunnisteen ja ajankohdan, jolloin lisäsit kirjautumistavan.",
+      "Kun valitset salasanan, tarkistamme, onko se mukana tunnetuissa tietovuodoissa. Tarkistuspalvelu saa vain alkuosan salasanasta lasketusta tunnisteesta.",
       "Istunnosta tallennetaan IP-osoite ja selaimen tiedot. Ylläpitäjät näkevät tilitiedot ja voivat jäädyttää tilin. Hallintatoimet kirjataan lokiin.",
+      `Jos rekisteröidyt sähköpostiosoitteella etkä vahvista sitä, poistamme tilin ${unconfirmedDays} päivän kuluttua.`,
       "Voit ladata tietosi tai poistaa profiilisi Tili-sivulla. Hallintalokin tietoja voi säilyä poistamisen jälkeen.",
       "Ylläpitäjän muistilista — lisää yhteystiedot, käsittelytarkoitukset ja -perusteet, palveluntarjoajat, tietojen siirrot, säilytysajat ja ohjeet tietosuojapyyntöihin.",
     ],
