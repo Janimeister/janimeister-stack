@@ -2,6 +2,17 @@
 
 A reusable TypeScript account dashboard for Cloudflare Workers. A single deployment serves a React app and a Hono API on the same origin. Better Auth manages sign-in and database sessions. Drizzle defines the Cloudflare D1 schema.
 
+![The Security page with two-factor authentication and passkeys](docs/screenshot.webp)
+
+- **Sign-in:** email and password, GitHub, Google and passkeys, with an optional second factor from an authenticator app. In production, email and password sign-in needs a [Resend](https://resend.com) key and [Cloudflare's paid Workers plan](#email-registration-and-password-recovery). GitHub and Google need their own keys.
+- **Account pages:** members edit their profile, change their password and email address, see and sign out their devices, download their data and delete their account.
+- **Security:** when email is set up, members get a message if their password or sign-in methods change, and passwords known from data leaks are refused.
+- **Administration:** see and suspend members, close registration and read the history of these actions. Administrators need a second factor.
+- **Interface:** English and Finnish, light and dark themes, for phones and computers. Tests check it for accessibility problems.
+- **Releases:** GitHub Actions tests every pull request. You start each release to staging or production by hand.
+
+This is a starting point. Your product's own features are yours to add.
+
 ## Run locally
 
 Use Node.js 24 LTS (24.14 or newer) and npm. From the repository root, run
@@ -25,7 +36,7 @@ Open [localhost:5173](http://localhost:5173), choose **Create account** and use 
 2. Rename the package in `package.json`, run `npm install --package-lock-only`, and set both Worker names and both D1 database names in `cloudflare.config.ts`. Keep the binding named `DB`.
 3. Set the product name in `shared/app.ts`. It is used in page titles, the header, email subjects, authenticator apps and passkeys. Customize the artwork in `public/` and colors in `src/style.css`.
 4. Remove the instructions specific to this repository.
-   - Rewrite the first lines of `README.md` and `AGENTS.md` to describe your application.
+   - Rewrite the first lines of `README.md` and `AGENTS.md` to describe your application. Replace or delete `docs/screenshot.webp`.
    - Delete `docs/collaboration.md` and `.github/ISSUE_TEMPLATE/jani.md`.
    - If you keep `AGENTS.md`, remove the entire **Before using the shared status board** section and keep **Layout** and everything below it.
    - In `.github/ISSUE_TEMPLATE/task.md` and `.github/pull_request_template.md`, remove the two agent signature lines. Rewrite the task description for your team and remove the reviewer merge instructions from the PR template.
@@ -146,11 +157,9 @@ When upgrading from 1.x, expect an empty local database. The old `.wrangler/stat
 
 The esbuild override updates a transitive dependency of Drizzle Kit's legacy loader.
 
-## Scope and next steps
+## Before opening registration
 
-The starter includes responsive light and dark themes, local registration, OAuth, private profiles and active session management. It has no privileged user by default. Before opening registration to the public, review your privacy and retention requirements, configure abuse controls, and test the live OAuth consent and callback flows.
-
-Product content belongs to each generated application.
+No account is an administrator by default. Before opening registration to the public, review your privacy and retention requirements, configure abuse controls, and test the live OAuth consent and callback flows.
 
 ## Account controls
 
