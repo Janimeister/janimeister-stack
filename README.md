@@ -25,6 +25,7 @@ Open [localhost:5173](http://localhost:5173), choose **Create account** and use 
 2. Rename the package in `package.json`, run `npm install --package-lock-only`, and set both Worker names and both D1 database names in `cloudflare.config.ts`. Keep the binding named `DB`.
 3. Set the product name in `shared/app.ts`. It is used in page titles, the header, email subjects, authenticator apps and passkeys. Customize the artwork in `public/` and colors in `src/style.css`.
 4. Remove the instructions specific to this repository.
+   - Rewrite the first lines of `README.md` and `AGENTS.md` to describe your application.
    - Delete `docs/collaboration.md` and `.github/ISSUE_TEMPLATE/jani.md`.
    - If you keep `AGENTS.md`, remove the entire **Before using the shared status board** section and keep **Layout** and everything below it.
    - In `.github/ISSUE_TEMPLATE/task.md` and `.github/pull_request_template.md`, remove the two agent signature lines. Rewrite the task description for your team and remove the reviewer merge instructions from the PR template.
@@ -39,7 +40,7 @@ The template deliberately starts with a placeholder database ID and a manual rel
 2. For social login, register at least one [GitHub OAuth app](https://github.com/settings/developers) or [Google web client](https://console.cloud.google.com/auth/clients). Replace `https://app.example` with that origin in the table below. Use GitHub's email permission. Accounts with matching addresses from different providers are not linked automatically.
 3. Create GitHub Actions environments named `staging` and `production`. Restrict both to the default branch and enable production approval where available. In each environment, configure its own credentials. Set the environment variable `CLOUDFLARE_ACCOUNT_ID` and secret `CLOUDFLARE_API_TOKEN`. Scope the token to the target account with Worker script and D1 edit permissions. See [Cloudflare's GitHub Actions guide](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/).
 4. Store the JSON object below as the environment secret `WORKER_SECRETS` in each environment. Use separate origins, secrets and OAuth apps per environment. Replace every placeholder, removing both keys for unused providers. Generate an independent random secret for each application, for example with `node -p "require('node:crypto').randomBytes(32).toString('hex')"`. The release check requires at least 32 characters excluding leading and trailing whitespace. It leaves the supplied value unchanged. Retain the secret across deployments because it also encrypts authenticator secrets and recovery codes. With a different secret, members with two-factor authentication cannot finish signing in.
-5. Run **Actions → Deploy → Run workflow** on the default branch. Select **staging** first. Tests run first. The deploy job checks configuration, applies remote migrations and uploads the Worker, assets and secrets together. Check `/api/health`, then sign in and out with each enabled provider on your configured origin. Exercise recovery, passkey enrollment and admin access using test accounts. After staging passes, run the workflow again for **production** from the same reviewed revision.
+5. Run **Actions → Deploy → Run workflow** on the default branch. Select **staging** first. Tests run first. The deploy job checks configuration, applies remote migrations and uploads the Worker, assets and secrets together. Check `/api/health`, then sign in and out with each enabled provider on your configured origin. Exercise recovery, passkey enrollment and admin access using test accounts. Finish the [privacy and terms pages](#privacy-and-terms-pages) before the last staging run. After staging passes, run the workflow again for **production** from the same reviewed revision.
 
 | Provider | Callback URL                                   |
 | -------- | ---------------------------------------------- |
@@ -190,6 +191,31 @@ Audit history is kept forever by default. To delete older records, add `AUDIT_RE
 
 A failed run logs `cleanup.failed` without details and is retried the next day. See [the decision record](docs/decisions/0001-scheduled-cleanup.md).
 
+## Privacy and terms pages
+
+Both pages in `src/information.tsx` are drafts in English and Finnish, and say so at the top. Before launch, replace the site owner checklists, remove the notice and check that every sentence is true for your application. These are facts about the template, not legal advice.
+
+| What is stored                                                 | How long                                                                                                                 |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Profile, sign-in methods, passkeys and authenticator           | Until the member removes them or deletes the account                                                                     |
+| Accounts with an unconfirmed address, when mail is enabled     | 30 days, then until the next daily run. Set by `unconfirmedDays` in `shared/app.ts`. See [the exceptions](#data-cleanup) |
+| Sessions with the IP address and browser details               | Seven days after the last renewal, or until sign-out. Expired ones go in the next daily run                              |
+| One-time links and codes, which can include an email address   | At most an hour, then until the next daily run                                                                           |
+| Rate limits with the IP address                                | One to two days after the last request                                                                                   |
+| Administrator actions with account IDs                         | Forever, unless you set `AUDIT_RETENTION_DAYS`                                                                           |
+| Language and theme, and the page to return to after signing in | In the member's browser                                                                                                  |
+
+Deleted rows can still be restored from [Cloudflare's database backups](https://developers.cloudflare.com/d1/reference/time-travel/) for 7 days on Workers Free and 30 days on Workers Paid.
+
+| Who receives data | What they get                                                                                                                                                                                                    |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cloudflare        | Every request, and everything stored above except what stays in the browser, because it runs the Worker and the database. If you use Turnstile, its script also runs in the visitor's browser on the email forms |
+| GitHub and Google | Members who choose them sign in on their pages                                                                                                                                                                   |
+| Resend            | The address and text of each message, when mail is enabled                                                                                                                                                       |
+| Pwned Passwords   | Five characters of a password's hash, when mail is enabled. The Worker sends them, so the service doesn't see the member's IP address                                                                            |
+
+The template sets cookies only for signing in and has no analytics.
+
 ## Language and appearance
 
-The header switches between English and Finnish and offers system, light and dark themes. Preferences stay in this browser. If a saved theme is unrecognized, the page follows the system theme until you choose another. If the browser blocks storage, the app starts in English with the system theme. You can change the theme for the current page, but switching languages requires saving the preference. Switching language reloads the page, so save edits first. Edit the UI dictionary in `src/i18n.ts`. Customize both languages of the draft privacy and terms pages in `src/information.tsx` before launch. Verification and password reset emails follow the language chosen in the browser that requested them. Edit their text in `worker/mail.ts`. Unknown languages fall back to English.
+The header switches between English and Finnish and offers system, light and dark themes. Preferences stay in this browser. If a saved theme is unrecognized, the page follows the system theme until you choose another. If the browser blocks storage, the app starts in English with the system theme. You can change the theme for the current page, but switching languages requires saving the preference. Switching language reloads the page, so save edits first. Edit the UI dictionary in `src/i18n.ts`. Verification and password reset emails follow the language chosen in the browser that requested them. Edit their text in `worker/mail.ts`. Unknown languages fall back to English.
