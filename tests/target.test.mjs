@@ -1,5 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import process from "node:process";
 import { randomUUID } from "node:crypto";
 import configure, { localId, targets } from "../cloudflare.config.ts";
 import { checkTarget } from "../scripts/check-target.mjs";
@@ -73,4 +78,27 @@ test("release checks reject stale builds, local IDs and unsafe logging", (t) => 
   production.id = "invalid";
   assert.throws(checkBuild, /database ID/);
   assert.throws(check, /database ID/);
+});
+
+test("local migrations use only local D1 and report CLI failures", (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), "stack-migrations-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const bin = join(cwd, "node_modules", "cf", "bin");
+  mkdirSync(bin, { recursive: true });
+  const cli = join(bin, "cf");
+  const script = resolve("scripts/db-local.mjs");
+  const run = () => spawnSync(process.execPath, [script], { cwd });
+  writeFileSync(cli, "console.log(JSON.stringify(process.argv.slice(2)))");
+  const result = run();
+  assert.equal(result.status, 0);
+  assert.deepEqual(JSON.parse(result.stdout.toString()), [
+    "d1",
+    "migrations",
+    "apply",
+    localId,
+    "--local",
+  ]);
+
+  writeFileSync(cli, "process.exit(7)");
+  assert.ok((run().status ?? 0) > 0);
 });
