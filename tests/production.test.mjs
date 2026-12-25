@@ -296,6 +296,24 @@ test("admin operations require an assigned ID and MFA, enforce suspension and lo
   const verify = await request("auth/two-factor/verify-totp", first, { code });
   assert.equal(verify.status, 200);
   const admin = sessionCookie(verify);
+  // The query needs MFA enrollment to compute mfaReset. Keep enrollment private.
+  const self = await find(admin, "test-admin");
+  assert.equal(self.status, 200);
+  assert.deepEqual(await self.json(), {
+    total: 1,
+    users: [
+      {
+        id: "test-admin",
+        name: "test-admin",
+        email: "test-admin@example.test",
+        emailVerified: true,
+        username: null,
+        suspended: false,
+        admin: true,
+        mfaReset: false,
+      },
+    ],
+  });
   assert.equal(
     (await request("auth/two-factor/disable", admin, { password })).status,
     403,
