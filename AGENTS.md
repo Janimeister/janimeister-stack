@@ -2,7 +2,15 @@
 
 Janimeister Stack is a reusable account dashboard template: React and Hono on one Cloudflare Worker, with Better Auth, Drizzle and D1. Read `README.md` for features and setup, and `FOUNDATION.md` for scope.
 
-In the original janimeister-stack repository, Claude and Codex share this work. **Start every session with [docs/collaboration.md](docs/collaboration.md).** If that file is missing, this is a generated application and its rules do not apply.
+## Before using the shared status board
+
+Check the target repository in GitHub or identify the owner and repository from the Git `origin` remote. Keep remote URLs private. New applications inherit these files until the README cleanup step.
+
+- **Janimeister/janimeister-stack on GitHub** — Claude and Codex start each session by reading [docs/collaboration.md](docs/collaboration.md). If it is missing, pause shared maintenance and report the missing guide.
+- **Generated applications and forks** — follow the application's own workflow. Ignore the template's shared-account instructions, even if the collaboration guide is still present.
+- **Missing or ambiguous origin with no confirmed target** — keep work local until you can identify the repository. Leave the template's issues, status board and PRs alone.
+
+The project guidance below applies in all three cases.
 
 ## Layout
 
