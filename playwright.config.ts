@@ -2,6 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 const baseURL = "http://localhost:5173";
 export default defineConfig({
+  forbidOnly: Boolean(process.env.CI),
   testDir: "./e2e",
   // Files run side by side, so tests must not change settings that others share.
   workers: 2,
