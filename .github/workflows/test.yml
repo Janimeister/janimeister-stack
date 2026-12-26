@@ -23,12 +23,23 @@ jobs:
           persist-credentials: false
       - name: Show the tested merge and its parents
         if: github.event_name == 'pull_request'
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        shell: bash
         run: |
           # Read the commit directly because a shallow log hides its parents.
           echo "Tested merge: $(git rev-parse HEAD)"
           git cat-file commit HEAD | awk '
-            /^$/ { exit }
-            /^parent / { print (++n == 1 ? "Base: " : "PR head: ") $2 }
+            /^$/ { body = 1 }
+            !body && /^parent / { parent[++n] = $2 }
+            END {
+              print "Base: " parent[1]
+              print "PR head: " parent[2]
+              if (n != 2 || parent[2] != ENVIRON["EXPECTED_HEAD"]) {
+                print "::error::Expected a merge of the pull request head."
+                exit 1
+              }
+            }
           '
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
