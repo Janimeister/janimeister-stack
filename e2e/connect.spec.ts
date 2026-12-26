@@ -56,3 +56,63 @@ test("a failed connection is explained on the account page", async ({
   await expect(page.getByText("Connected accounts")).toBeVisible();
   await expect(message).toHaveCount(0);
 });
+
+test("the only sign-in method says why it cannot be disconnected", async ({
+  page,
+}) => {
+  await page.request.post("/api/auth/sign-up/email", {
+    headers: { origin: "http://localhost:5173" },
+    data: {
+      name: "Member",
+      email: randomUUID() + "@example.test",
+      password: randomUUID(),
+    },
+  });
+  const account = await (await page.request.get("/api/me")).json();
+  let providers = ["github"];
+  await page.route("**/api/me", (route) =>
+    route.fulfill({
+      json: { ...account, providers, providerIds: { github: "github-id" } },
+    }),
+  );
+  await page.route("**/api/providers", (route) =>
+    route.fulfill({
+      json: { local: false, email: false, github: true, google: true },
+    }),
+  );
+  let requests = 0;
+  await page.route("**/api/auth/unlink-account", (route) => {
+    requests++;
+    return route.fulfill({ json: { status: true } });
+  });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/settings/account");
+  const reason = "At least one of these sign-in methods must stay connected.";
+  const disconnect = page.getByRole("button", { name: "Disconnect GitHub" });
+  const connect = page.getByRole("button", { name: "Connect Google" });
+  await expect(disconnect).toBeDisabled();
+  await expect(disconnect).toHaveAccessibleDescription(reason);
+  await expect(page.getByText(reason)).toBeVisible();
+  await expect(connect).toBeEnabled();
+  await expect(connect).toHaveAccessibleDescription("");
+  await disconnect.click({ force: true });
+  expect(requests).toBe(0);
+  expect(
+    (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
+  ).toEqual([]);
+
+  await page.getByRole("button", { name: "FI · Suomi" }).click();
+  await expect(
+    page.getByRole("button", { name: "Irrota GitHub" }),
+  ).toHaveAccessibleDescription(
+    "Vähintään yhden näistä kirjautumistavoista on pysyttävä yhdistettynä.",
+  );
+  await page.getByRole("button", { name: "EN · English" }).click();
+
+  // With another method there is nothing to explain.
+  providers = ["github", "credential"];
+  await page.reload();
+  await expect(disconnect).toBeEnabled();
+  await expect(disconnect).toHaveAccessibleDescription("");
+  await expect(page.getByText(reason)).toHaveCount(0);
+});

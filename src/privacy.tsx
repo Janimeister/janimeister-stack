@@ -1,6 +1,6 @@
 import { Button } from "./button";
 import { locale, t } from "./i18n";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { auth, providersQuery, refused, RequestError } from "./api";
 import { EmailChange } from "./email-change";
@@ -63,19 +63,26 @@ export function Privacy({ account }: { account: Account }) {
       {(["github", "google"] as const).map((provider) => {
         if (!options?.[provider]) return null;
         const connected = account.providers.includes(provider);
+        const only = connected && account.providers.length === 1;
         return (
-          <Button
-            key={provider}
-            disabled={
-              providerChange.isPending ||
-              (connected && account.providers.length === 1)
-            }
-            className="secondary"
-            onClick={() => providerChange.mutate(provider)}
-          >
-            {connected ? t("Disconnect") : t("Connect")}{" "}
-            {provider === "github" ? "GitHub" : "Google"}
-          </Button>
+          <Fragment key={provider}>
+            <Button
+              disabled={providerChange.isPending || only}
+              aria-describedby={only ? "only-method" : undefined}
+              className="secondary"
+              onClick={() => providerChange.mutate(provider)}
+            >
+              {connected ? t("Disconnect") : t("Connect")}{" "}
+              {provider === "github" ? "GitHub" : "Google"}
+            </Button>
+            {only && (
+              <p id="only-method" className="text-sm">
+                {t(
+                  "At least one of these sign-in methods must stay connected.",
+                )}
+              </p>
+            )}
+          </Fragment>
         );
       })}
       {failed && providerChange.isIdle && (
