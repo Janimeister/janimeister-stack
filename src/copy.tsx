@@ -8,6 +8,8 @@ export function Copy({ text, children }: { text: string; children: string }) {
     mutationFn: async () => navigator.clipboard.writeText(text),
     // Copying needs no connection.
     networkMode: "always",
+    // Copied text can be secret, so keep it only while it is on screen.
+    gcTime: 0,
   });
   return (
     <div className="flex flex-wrap items-center gap-3">
