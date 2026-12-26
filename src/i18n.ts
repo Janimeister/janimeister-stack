@@ -91,6 +91,12 @@ const fi = {
   "Could not start sign-in. Please try again.":
     "Kirjautumisen aloitus epäonnistui. Yritä uudelleen.",
   "Please enter a display name.": "Kirjoita näyttönimi.",
+  "Check your inbox": "Tarkista sähköpostisi",
+  "We sent a message to": "Lähetimme viestin osoitteeseen",
+  "Open the link in it to confirm your address. Then you can sign in.":
+    "Vahvista osoitteesi viestin linkistä. Sen jälkeen voit kirjautua sisään.",
+  "Nothing there? Check your spam folder. Signing in with your password sends a new link.":
+    "Eikö viestiä näy? Katso myös roskapostikansiosta. Saat uuden linkin, kun kirjaudut sisään salasanallasi.",
   "Check your inbox for a verification link before signing in.":
     "Vahvista sähköpostiosoitteesi saamasi linkin kautta ennen kirjautumista.",
   "Could not create this account. Try another email.":

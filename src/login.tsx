@@ -40,9 +40,11 @@ export function Login({ register }: { register: boolean }) {
     verification && !failed ? t("Email verified. You can now sign in.") : "",
   );
   const [busy, setBusy] = useState(false);
+  // The address that a new member still has to confirm.
+  const [sent, setSent] = useState("");
   const options = providers.data;
   const challenge = useChallenge(
-    options?.turnstile,
+    sent ? undefined : options?.turnstile,
     register ? "signup" : "signin",
   );
   function beginAttempt() {
@@ -99,10 +101,11 @@ export function Login({ register }: { register: boolean }) {
         setBusy(false);
         return;
       }
-      if (
-        result.error?.code === "EMAIL_NOT_VERIFIED" ||
-        (register && options?.email && !result.error)
-      ) {
+      if (register && options?.email && !result.error) {
+        setSent(credentials.email);
+        return;
+      }
+      if (result.error?.code === "EMAIL_NOT_VERIFIED") {
         setNotice(
           t("Check your inbox for a verification link before signing in."),
         );
@@ -162,6 +165,29 @@ export function Login({ register }: { register: boolean }) {
             <button className="primary" onClick={() => providers.refetch()}>
               {t("Retry")}
             </button>
+          </>
+        ) : sent ? (
+          <>
+            <h1>{t("Check your inbox")}</h1>
+            <div role="status" className="grid gap-4">
+              <p>
+                {t("We sent a message to")}{" "}
+                <strong className="wrap-anywhere">{sent}</strong>
+              </p>
+              <p>
+                {t(
+                  "Open the link in it to confirm your address. Then you can sign in.",
+                )}
+              </p>
+              <p>
+                {t(
+                  "Nothing there? Check your spam folder. Signing in with your password sends a new link.",
+                )}
+              </p>
+            </div>
+            <p className="mt-6">
+              <Link to="/login">{t("Sign in")}</Link>
+            </p>
           </>
         ) : register && options.registrationClosed ? (
           <>
