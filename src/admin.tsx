@@ -4,12 +4,18 @@ import { t, locale } from "./i18n";
 import { useState } from "react";
 import {
   keepPreviousData,
+  useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import type { z } from "zod";
-import type { AdminData, AdminMembers, adminChange } from "../shared/contracts";
+import type {
+  AdminActivity,
+  AdminData,
+  AdminMembers,
+  adminChange,
+} from "../shared/contracts";
 import { accountQuery } from "./api";
 import { SignInAgain } from "./sign-in-again";
 
@@ -60,6 +66,19 @@ export function Admin() {
     gcTime: 0,
     placeholderData: keepPreviousData,
   });
+  const [activityOpen, setActivityOpen] = useState(false);
+  const activity = useInfiniteQuery({
+    queryKey: ["admin", "activity"],
+    queryFn: ({ pageParam }) =>
+      read<AdminActivity>(
+        "/api/admin/activity" + (pageParam ? "?before=" + pageParam : ""),
+      ),
+    initialPageParam: null as number | null,
+    getNextPageParam: (last) => last?.before,
+    enabled: activityOpen,
+    retry: false,
+    gcTime: 0,
+  });
   const change = useMutation({
     mutationFn: async (data: z.infer<typeof adminChange>) => {
       const response = await fetch("/api/admin", {
@@ -79,7 +98,12 @@ export function Admin() {
       ]),
   });
   // If a later refresh fails, the page stays, but not after access was refused.
-  if (info.isLoadingError || info.data === null || members.data === null)
+  if (
+    info.isLoadingError ||
+    info.data === null ||
+    members.data === null ||
+    activity.data?.pages.includes(null)
+  )
     return (
       <section className="grid gap-4">
         <p role="alert">
@@ -101,12 +125,15 @@ export function Admin() {
     );
   if (!info.data)
     return <section role="status">{t("Loading administration…")}</section>;
-  const { stats, events, flags } = info.data;
+  const { stats, flags } = info.data;
+  const events = activity.data?.pages.flatMap((page) => page?.events ?? []);
   const { users, total } = members.data ?? { users: [], total: 0 };
   return (
     <section className="grid gap-6 min-w-0">
       <h2>{t("Administration")}</h2>
-      {(info.isRefetchError || members.isRefetchError) && (
+      {(info.isRefetchError ||
+        members.isRefetchError ||
+        activity.isRefetchError) && (
         <div className="grid gap-3">
           <p role="alert">
             {t("Could not refresh. This information may be out of date.")}
@@ -288,12 +315,12 @@ export function Admin() {
           {t("Next")}
         </Button>
       </div>
-      <details>
+      <details onToggle={(event) => setActivityOpen(event.currentTarget.open)}>
         <summary className="font-bold cursor-pointer">
-          {t("Recent admin activity")}
+          {t("Admin activity")}
         </summary>
         <ol>
-          {events.map((e) => (
+          {events?.map((e) => (
             <li key={e.id} className="admin-row text-sm">
               <div>
                 <strong>
@@ -307,7 +334,30 @@ export function Admin() {
             </li>
           ))}
         </ol>
-        {!events.length && <p>{t("No changes yet.")}</p>}
+        <p role="status">
+          {activity.isLoading
+            ? t("Loading activity…")
+            : events && !events.length && t("No changes yet.")}
+        </p>
+        {(activity.isLoadingError || activity.isFetchNextPageError) && (
+          <p role="alert">{t("Could not load activity. Try again.")}</p>
+        )}
+        {activity.isLoadingError ? (
+          <button className="secondary" onClick={() => activity.refetch()}>
+            {t("Retry")}
+          </button>
+        ) : (
+          // It stays after the last page, so that it keeps keyboard focus.
+          (activity.hasNextPage || activity.data?.pages[1]) && (
+            <Button
+              className="secondary mt-3"
+              disabled={!activity.hasNextPage || activity.isFetching}
+              onClick={() => activity.fetchNextPage()}
+            >
+              {t("Show older")}
+            </Button>
+          )
+        )}
       </details>
     </section>
   );

@@ -64,6 +64,8 @@ export type Account = {
 export type AdminData = {
   stats: { members: number; activeSessions: number; suspended: number };
   flags: { registration: boolean; preview: boolean };
+};
+export type AdminActivity = {
   events: {
     id: number;
     actor: string;
@@ -74,6 +76,8 @@ export type AdminData = {
     actorName: string | null;
     targetName: string | null;
   }[];
+  // The oldest record here, or null when there are no older ones.
+  before: number | null;
 };
 export type AdminMembers = {
   total: number;
@@ -89,6 +93,9 @@ export type AdminMembers = {
     mfaReset: boolean;
   }[];
 };
+export const activityPage = z.strictObject({
+  before: z.coerce.number().int().positive().optional(),
+});
 export const memberSearch = z.strictObject({
   search: z.string().trim().max(254),
   page: z.int().min(0).max(1e6),
