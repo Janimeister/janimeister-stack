@@ -72,6 +72,7 @@ test("enroll an authenticator and passkey, then verify both login paths", async 
   await expect(button("Disable authenticator")).toBeVisible();
   await message("Two-factor authentication turned on");
   const codes = page.getByRole("form", { name: "Recovery codes" });
+  await expect(codes.getByText("Unused codes: 10")).toBeVisible();
   await codes.getByLabel("Current password").fill("not-the-password");
   await button("Create new recovery codes").click();
   await expect(codes.getByRole("alert")).toBeVisible();
@@ -134,6 +135,13 @@ test("enroll an authenticator and passkey, then verify both login paths", async 
   await page.getByLabel("Authenticator code").fill(otp.generate());
   await button("Verify").click();
   await expect(page).toHaveURL(/\/settings\/security$/);
+  await expect(codes.getByText("Unused codes: 9")).toBeVisible();
+  await codes.getByLabel("Current password").fill(password);
+  await button("Create new recovery codes").click();
+  await expect(page.getByTestId("codes")).toBeVisible();
+  await page.getByRole("link", { name: "Profile" }).click();
+  await page.getByRole("link", { name: "Security" }).click();
+  await expect(codes.getByText("Unused codes: 10")).toBeVisible();
   await remove.click();
   await expect(remove).toHaveCount(0);
   await message("Passkey removed");
@@ -209,6 +217,7 @@ test("passkeys can be told apart in both languages", async ({ page }) => {
         admin: false,
         preview: false,
         twoFactorEnabled: false,
+        recoveryCodes: null,
         passkeys,
         joined: created,
         sessions: [],
@@ -257,4 +266,51 @@ test("passkeys can be told apart in both languages", async ({ page }) => {
   }
   await page.getByRole("button", { name: "Safari 19 (iPhone)" }).click();
   await expect.poll(() => removed).toEqual([{ id: "2" }]);
+});
+
+test("the number of unused recovery codes is shown in both languages", async ({
+  page,
+}) => {
+  await page.request.post("/api/auth/sign-up/email", {
+    headers: { origin: "http://localhost:5173" },
+    data: {
+      name: "Member",
+      email: randomUUID() + "@example.test",
+      password: randomUUID(),
+    },
+  });
+  const account = await (await page.request.get("/api/me")).json();
+  let recoveryCodes = 0;
+  await page.route("**/api/me", (route) =>
+    route.fulfill({
+      json: { ...account, twoFactorEnabled: true, recoveryCodes },
+    }),
+  );
+  for (const [language, title, some, none] of [
+    [
+      "en",
+      "Recovery codes",
+      "Unused codes: 3",
+      "You have no unused codes left.",
+    ],
+    [
+      "fi",
+      "Palautuskoodit",
+      "Käyttämättömiä koodeja: 3",
+      "Sinulla ei ole enää käyttämättömiä koodeja.",
+    ],
+  ]) {
+    await page.addInitScript(
+      (language) => localStorage.setItem("language", language),
+      language,
+    );
+    recoveryCodes = 3;
+    await page.goto("/settings/security");
+    const codes = page.getByRole("form", { name: title });
+    await expect(codes.getByText(some, { exact: true })).toBeVisible();
+    recoveryCodes = 0;
+    await checkAccount(page, 200);
+    await expect(codes.getByText(none, { exact: true })).toBeVisible();
+    await expect(codes.getByText(some, { exact: true })).toHaveCount(0);
+  }
 });
