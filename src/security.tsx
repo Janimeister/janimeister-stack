@@ -153,9 +153,8 @@ function RecoveryCodes({
     <>
       <h2>{t("Recovery codes")}</h2>
       {create.data ? (
-        <div role="status" className="grid gap-4">
+        <div className="grid gap-4">
           <CodeList codes={create.data} />
-          <p>{t("Your old recovery codes no longer work.")}</p>
         </div>
       ) : (
         <form
@@ -203,6 +202,14 @@ function RecoveryCodes({
           )}
         </form>
       )}
+      {/* Announce the change without reading out the codes. */}
+      <p
+        role="status"
+        aria-label={t("Recovery codes")}
+        className="empty:sr-only"
+      >
+        {create.data && t("Your old recovery codes no longer work.")}
+      </p>
     </>
   );
 }
