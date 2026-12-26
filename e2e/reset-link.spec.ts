@@ -73,18 +73,29 @@ for (const text of [
     const check = page.getByRole("button", { name: "Robot check" });
     const status = page.getByRole("status");
 
+    await expect(status).toBeEmpty();
+    const original = await status.evaluateHandle((node) => node);
+    async function expectSameStatus() {
+      expect(
+        await status.evaluate((node, first) => node === first, original),
+      ).toBe(true);
+    }
+
     await email.fill("membr@example.test");
     await check.click();
     await send.click();
-    await expect(status).toContainText(text.sent + " membr@example.test");
-    await expect(status).toContainText(text.help);
+    await expect(status).toHaveText(text.sent + " membr@example.test");
+    await expectSameStatus();
+    await expect(status).not.toContainText(text.help);
+    await expect(page.getByText(text.help)).toBeVisible();
     await expect(page.locator("form")).toHaveCount(0);
     expect(
       (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
     ).toEqual([]);
 
     await page.getByRole("button", { name: text.again }).click();
-    await expect(status).toHaveCount(0);
+    await expect(status).toBeEmpty();
+    await expectSameStatus();
     await expect(email).toBeFocused();
     await expect(email).toHaveValue("membr@example.test");
     // The first answer is used up.
@@ -92,7 +103,8 @@ for (const text of [
     await email.fill("member@example.test");
     await check.click();
     await send.click();
-    await expect(status).toContainText(text.sent + " member@example.test");
+    await expect(status).toHaveText(text.sent + " member@example.test");
+    await expectSameStatus();
     expect(requests).toEqual([
       ["membr@example.test", "answer-1"],
       ["member@example.test", "answer-2"],
