@@ -19,6 +19,12 @@ import type {
 import { accountQuery } from "./api";
 import { SignInAgain } from "./sign-in-again";
 
+function activitySummary(count: number, hasMore: boolean) {
+  if (!count) return t("No changes yet.");
+  const shown = t("{count} shown.").replace("{count}", String(count));
+  return hasMore ? shown : shown + " " + t("End of history.");
+}
+
 function auditText(value: string) {
   if (value === "mfa-reset") return t("two-factor authentication turned off");
   const key = (
@@ -337,7 +343,7 @@ export function Admin() {
         <p role="status">
           {activity.isLoading
             ? t("Loading activity…")
-            : events && !events.length && t("No changes yet.")}
+            : events && activitySummary(events.length, activity.hasNextPage)}
         </p>
         {(activity.isLoadingError || activity.isFetchNextPageError) && (
           <p role="alert">{t("Could not load activity. Try again.")}</p>

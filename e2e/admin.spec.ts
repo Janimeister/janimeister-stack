@@ -373,15 +373,20 @@ test("administrators can read older activity", async ({ page }) => {
   await expect(rows).toContainText(["suspended · new"]);
   await expect(alert).toHaveCount(0);
 
+  const progress = page.locator("details").getByRole("status");
+  await expect(progress).toHaveText("1 shown.");
   const older = page.getByRole("button", { name: "Show older" });
   status = 500;
   await older.press("Enter");
   await expect(alert).toHaveText("Could not load activity. Try again.");
   await expect(rows).toHaveCount(1);
+  await expect(progress).toHaveText("1 shown.");
+  await expect(older).toBeFocused();
   status = 200;
   await older.press("Enter");
   await expect(rows).toContainText(["suspended · new", "suspended · old"]);
   await expect(alert).toHaveCount(0);
+  await expect(progress).toHaveText("2 shown. End of history.");
   await expect(older).toBeDisabled();
   await expect(older).toBeFocused();
   expect(asked).toEqual(["", "", "?before=7", "?before=7"]);

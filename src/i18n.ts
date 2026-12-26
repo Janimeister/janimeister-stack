@@ -42,6 +42,8 @@ const fi = {
   "Loading activity…": "Ladataan hallintatoimia…",
   "Could not load activity. Try again.":
     "Hallintatoimia ei voitu ladata. Yritä uudelleen.",
+  "{count} shown.": "Näkyvissä {count}.",
+  "End of history.": "Ei vanhempia tapahtumia.",
   "Show older": "Näytä vanhemmat",
   "Search by name, email or username":
     "Hae nimellä, sähköpostilla tai käyttäjätunnuksella",
