@@ -179,8 +179,11 @@ const fi = {
   "Choose a password": "Valitse salasana",
   "Reset password": "Vaihda salasana",
   "Password changed. Sign in again.": "Salasana vaihdettu. Kirjaudu uudelleen.",
-  "If your account has a password, check your inbox.":
-    "Jos tililläsi on salasana, tarkista sähköpostisi.",
+  "If your account has a password, we sent a link to":
+    "Jos tililläsi on salasana, lähetimme linkin osoitteeseen",
+  "Nothing there? Check the address and your spam folder. If you usually sign in another way, use that instead.":
+    "Eikö viestiä näy? Tarkista osoite ja roskapostikansio. Jos kirjaudut yleensä muulla tavalla, käytä sitä.",
+  "Try again": "Yritä uudelleen",
   "New password (at least 12 characters)":
     "Uusi salasana (vähintään 12 merkkiä)",
   "Save password": "Tallenna salasana",

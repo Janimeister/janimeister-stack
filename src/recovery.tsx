@@ -9,6 +9,8 @@ import { auth, failureText, providersQuery, RequestError } from "./api";
 
 export function Recovery({ reset }: { reset: boolean }) {
   const [done, setDone] = useState(false);
+  // Shown after sending, so that a mistyped address can be seen and corrected.
+  const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const providers = useQuery({ ...providersQuery, enabled: !reset });
   const challenge = useChallenge(
@@ -32,6 +34,7 @@ export function Recovery({ reset }: { reset: boolean }) {
         ? await auth.resetPassword({ token: token ?? "", newPassword: value })
         : await auth.requestPasswordReset({ email: value }, challenge.request);
       if (result.error) throw new RequestError(result.error);
+      if (!reset) setEmail(value);
       setDone(true);
     } catch (error) {
       setFailed(
@@ -50,12 +53,33 @@ export function Recovery({ reset }: { reset: boolean }) {
       <div className="landscape" aria-hidden="true" />
       <section className="login">
         <h1>{reset ? t("Choose a password") : t("Reset password")}</h1>
-        {done ? (
-          <p role="status">
-            {reset
-              ? t("Password changed. Sign in again.")
-              : t("If your account has a password, check your inbox.")}
-          </p>
+        {done && reset ? (
+          <p role="status">{t("Password changed. Sign in again.")}</p>
+        ) : done ? (
+          <>
+            <div role="status" className="grid gap-4">
+              <p>
+                {t("If your account has a password, we sent a link to")}{" "}
+                <strong className="wrap-anywhere">{email}</strong>
+              </p>
+              <p>
+                {t(
+                  "Nothing there? Check the address and your spam folder. If you usually sign in another way, use that instead.",
+                )}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="secondary mt-6"
+              onClick={() => {
+                // Each answer to the robot check works once.
+                challenge.reset();
+                setDone(false);
+              }}
+            >
+              {t("Try again")}
+            </button>
+          </>
         ) : reset && !token ? null : (
           <form onSubmit={submit} className="grid gap-5 mt-7">
             {reset ? (
@@ -73,6 +97,8 @@ export function Recovery({ reset }: { reset: boolean }) {
                   type="email"
                   autoComplete="email"
                   maxLength={254}
+                  defaultValue={email}
+                  autoFocus={Boolean(email)}
                 />
               </label>
             )}

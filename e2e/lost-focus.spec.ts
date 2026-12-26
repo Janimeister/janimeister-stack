@@ -84,7 +84,7 @@ test("replaced forms and fields keep the place on the page", async ({
   await page.getByLabel("Email address").fill(data.email);
   await readyToSend(page);
   await page.keyboard.press("Enter");
-  await expect(page.getByText("check your inbox")).toBeVisible();
+  await expect(page.getByText("we sent a link to")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Reset password" }),
   ).toBeFocused();
@@ -116,7 +116,7 @@ test("a delayed reset response leaves focus on the chosen link", async ({
     release();
   }
 
-  await expect(page.getByText("check your inbox")).toBeVisible();
+  await expect(page.getByText("we sent a link to")).toBeVisible();
   await expect(privacy).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(footer.getByRole("link", { name: "Terms" })).toBeFocused();
