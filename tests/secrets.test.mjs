@@ -2,6 +2,28 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkSecrets } from "../scripts/check-secrets.mjs";
 
+function mailSettings() {
+  return {
+    BETTER_AUTH_URL: "https://dashboard.test",
+    BETTER_AUTH_SECRET: "x".repeat(32),
+    EMAIL_FROM: "sender@dashboard.test",
+    RESEND_API_KEY: "test-key",
+  };
+}
+
+test("release settings must be an object of non-empty strings", () => {
+  const reject = (settings) =>
+    assert.throws(() => checkSecrets(settings), {
+      message: "Use non-empty strings in WORKER_SECRETS and omit unused keys.",
+    });
+  for (const input of [null, true, 42, "sample", [], ["sample"]]) reject(input);
+
+  const valid = mailSettings();
+  checkSecrets({ ...valid, CUSTOM: "sample" });
+  const invalid = [null, false, 0, "", " \t", ["sample"], { key: "sample" }];
+  for (const value of invalid) reject({ ...valid, CUSTOM: value });
+});
+
 test("administrator recovery requires an explicit release opt-in", () => {
   const valid = {
     BETTER_AUTH_URL: "https://dashboard.test",
@@ -19,12 +41,7 @@ test("administrator recovery requires an explicit release opt-in", () => {
 });
 
 test("release checks reject each README placeholder independently", () => {
-  const valid = {
-    BETTER_AUTH_URL: "https://dashboard.test",
-    BETTER_AUTH_SECRET: "x".repeat(32),
-    EMAIL_FROM: "sender@dashboard.test",
-    RESEND_API_KEY: "test-key",
-  };
+  const valid = mailSettings();
   checkSecrets(valid);
   const reject = (settings) =>
     assert.throws(() => checkSecrets(settings), {
@@ -42,12 +59,7 @@ test("release checks reject each README placeholder independently", () => {
 });
 
 test("release secret length excludes surrounding whitespace", () => {
-  const valid = {
-    BETTER_AUTH_URL: "https://dashboard.test",
-    BETTER_AUTH_SECRET: "x".repeat(32),
-    EMAIL_FROM: "sender@dashboard.test",
-    RESEND_API_KEY: "test-key",
-  };
+  const valid = mailSettings();
   checkSecrets(valid);
   const padded = " " + valid.BETTER_AUTH_SECRET + "\n";
   const settings = { ...valid, BETTER_AUTH_SECRET: padded };
@@ -94,12 +106,7 @@ test("release settings require both halves of each pair", () => {
 
 test("release requires an exact HTTPS origin", () => {
   const check = (url) =>
-    checkSecrets({
-      BETTER_AUTH_URL: url,
-      BETTER_AUTH_SECRET: "x".repeat(32),
-      EMAIL_FROM: "sender@dashboard.test",
-      RESEND_API_KEY: "test-key",
-    });
+    checkSecrets({ ...mailSettings(), BETTER_AUTH_URL: url });
   check("https://dashboard.test:8443");
   for (const url of [
     "https://",
@@ -134,12 +141,7 @@ test("release requires a sign-in provider even with Turnstile", () => {
 });
 
 test("release accepts only whole audit retention days from 1 to 99999", () => {
-  const base = {
-    BETTER_AUTH_URL: "https://dashboard.test",
-    BETTER_AUTH_SECRET: "x".repeat(32),
-    EMAIL_FROM: "sender@dashboard.test",
-    RESEND_API_KEY: "test-key",
-  };
+  const base = mailSettings();
   const check = (days) => checkSecrets({ ...base, AUDIT_RETENTION_DAYS: days });
   checkSecrets(base);
   for (const days of ["1", "365", "99999"]) check(days);
