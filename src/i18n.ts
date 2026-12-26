@@ -244,6 +244,9 @@ const fi = {
   Passkeys: "Pääsyavaimet",
   Passkey: "Pääsyavain",
   "Remove passkey": "Poista pääsyavain",
+  "Remove this passkey?": "Poistetaanko tämä pääsyavain?",
+  "It will no longer work here. You can also delete it from your device or password manager.":
+    "Se ei enää toimi täällä. Voit poistaa sen myös laitteestasi tai salasanojen hallinnasta.",
   "Passkey added": "Pääsyavain lisätty",
   "Passkey removed": "Pääsyavain poistettu",
   "Two-factor authentication turned on":

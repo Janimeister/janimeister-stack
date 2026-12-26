@@ -144,6 +144,7 @@ test("a failed change offers a new sign-in only if the old one is the problem", 
     submit("Two-factor authentication", "Disable authenticator"),
   );
   await check(details, submit("Recovery codes", "Create new recovery codes"));
+  page.on("dialog", (dialog) => dialog.accept());
   await check(passkeys, click("Remove passkey: Passkey, Key"));
   await check(
     "Could not change your password. Check your current password and try again.",

@@ -362,6 +362,7 @@ export function Security({ account }: { account: Account }) {
         ]
           .filter(Boolean)
           .join(" · ");
+        const name = [title, details].filter(Boolean).join(", ");
         return (
           <div key={key.id} className="flex flex-wrap items-center gap-3">
             <div className="grow basis-56 wrap-anywhere">
@@ -370,13 +371,23 @@ export function Security({ account }: { account: Account }) {
             </div>
             <Button
               className="secondary"
-              aria-label={
-                t("Remove passkey") +
-                ": " +
-                [title, details].filter(Boolean).join(", ")
-              }
+              aria-label={t("Remove passkey") + ": " + name}
               disabled={keys.isPending}
-              onClick={() => keys.mutate(key.id)}
+              onClick={() => {
+                // The buttons look alike, and this cannot be undone.
+                if (
+                  window.confirm(
+                    t("Remove this passkey?") +
+                      "\n\n" +
+                      name +
+                      "\n\n" +
+                      t(
+                        "It will no longer work here. You can also delete it from your device or password manager.",
+                      ),
+                  )
+                )
+                  keys.mutate(key.id);
+              }}
             >
               {t("Remove passkey")}
             </Button>

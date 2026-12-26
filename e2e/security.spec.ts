@@ -142,6 +142,7 @@ test("enroll an authenticator and passkey, then verify both login paths", async 
   await page.getByRole("link", { name: "Profile" }).click();
   await page.getByRole("link", { name: "Security" }).click();
   await expect(codes.getByText("Unused codes: 10")).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
   await remove.click();
   await expect(remove).toHaveCount(0);
   await message("Passkey removed");
@@ -231,9 +232,21 @@ test("passkeys can be told apart in both languages", async ({ page }) => {
   });
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/settings/security");
-  for (const [locale, remove, unnamed, added] of [
-    ["en", "Remove passkey", "Passkey", "Added"],
-    ["fi", "Poista pääsyavain", "Pääsyavain", "Lisätty"],
+  const questions: string[] = [];
+  let agree = false;
+  page.on("dialog", (dialog) => {
+    questions.push(dialog.message());
+    return agree ? dialog.accept() : dialog.dismiss();
+  });
+  for (const [locale, remove, unnamed, added, question] of [
+    ["en", "Remove passkey", "Passkey", "Added", "Remove this passkey?"],
+    [
+      "fi",
+      "Poista pääsyavain",
+      "Pääsyavain",
+      "Lisätty",
+      "Poistetaanko tämä pääsyavain?",
+    ],
   ] as const) {
     if (locale === "fi")
       await page.getByRole("button", { name: "FI · Suomi" }).click();
@@ -255,6 +268,16 @@ test("passkeys can be told apart in both languages", async ({ page }) => {
     await expect(
       page.getByText(`${added} ${time} · Safari 19 (iPhone)`),
     ).toBeVisible();
+    // The question names the passkey, and cancelling keeps it.
+    questions.length = 0;
+    await buttons.nth(1).click();
+    expect(questions).toHaveLength(1);
+    expect(questions[0].split("\n\n").slice(0, 2)).toEqual([
+      question,
+      `${unnamed}, ${added} ${time} · Safari 19 (iPhone)`,
+    ]);
+    await expect(buttons.nth(1)).toBeEnabled();
+    expect(removed).toEqual([]);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -264,6 +287,7 @@ test("passkeys can be told apart in both languages", async ({ page }) => {
       (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
     ).toEqual([]);
   }
+  agree = true;
   await page.getByRole("button", { name: "Safari 19 (iPhone)" }).click();
   await expect.poll(() => removed).toEqual([{ id: "2" }]);
 });
