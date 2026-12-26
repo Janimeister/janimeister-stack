@@ -76,11 +76,13 @@ test("enroll an authenticator and passkey, then verify both login paths", async 
   await codes.getByLabel("Current password").fill("not-the-password");
   await button("Create new recovery codes").click();
   await expect(codes.getByRole("alert")).toBeVisible();
+  const notice = page.getByRole("status", { name: "Recovery codes" });
+  await expect(notice).toBeEmpty();
   await codes.getByLabel("Current password").fill(password);
   await button("Create new recovery codes").click();
-  await expect(
-    page.getByText("Your old recovery codes no longer work."),
-  ).toBeVisible();
+  await expect(notice).toHaveText("Your old recovery codes no longer work.");
+  await expect(page.getByTestId("codes").getByRole("listitem")).toHaveCount(10);
+  await expect(button("Copy recovery codes")).toBeVisible();
   expect(
     (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
   ).toEqual([]);
