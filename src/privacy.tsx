@@ -102,7 +102,11 @@ export function Privacy({ account }: { account: Account }) {
       <a href="/api/me/export" download="account.json">
         {t("Download my account data (JSON)")}
       </a>
-      <details>
+      <details
+        onToggle={(event) => {
+          if (!event.currentTarget.open) setConfirm("");
+        }}
+      >
         <summary className="font-bold cursor-pointer">
           {t("Delete account")}
         </summary>
