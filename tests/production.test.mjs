@@ -864,10 +864,14 @@ test("recovery codes can be replaced after a full check, also by administrators"
   assert.equal(await recover(backupCodes[0]), 200);
   assert.equal(await left(cookie), 9);
 
+  // Codes from a setup that was not finished do not count.
+  await db.prepare("UPDATE user SET two_factor_enabled = 0").run();
+  assert.equal(await left(cookie), null);
+  await db.prepare("UPDATE user SET two_factor_enabled = 1").run();
+  assert.equal(await left(cookie), 9);
+
   // Codes from another secret cannot be read, but the account still loads.
   await db.prepare("UPDATE two_factor SET backup_codes = 'unreadable'").run();
-  assert.equal(await left(cookie), null);
-  await db.prepare("UPDATE user SET two_factor_enabled = 0").run();
   assert.equal(await left(cookie), null);
 });
 
