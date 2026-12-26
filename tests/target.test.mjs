@@ -80,6 +80,33 @@ test("release checks reject stale builds, local IDs and unsafe logging", (t) => 
   assert.throws(check, /database ID/);
 });
 
+for (const key of ["name", "database"]) {
+  test(`release checks reject a shared ${key} across targets`, (t) => {
+    const { production, staging } = targets;
+    const saved = { ...staging };
+    const productionId = production.id;
+    t.after(() => {
+      Object.assign(staging, saved);
+      production.id = productionId;
+    });
+    production.id = randomUUID();
+    staging.id = randomUUID();
+
+    for (const mode of ["production", "staging"]) {
+      const context = { mode, isPreview: false };
+      for (const buildOnly of [false, true]) {
+        // Rebuild after each edit so the stale-build check cannot mask a collision.
+        const check = () =>
+          checkTarget(mode, context, configure(context).worker, buildOnly);
+        assert.equal(check(), targets[mode].id);
+        staging[key] = production[key];
+        assert.throws(check, /Configure distinct Workers and D1 databases/);
+        staging[key] = saved[key];
+      }
+    }
+  });
+}
+
 test("local migrations use only local D1 and report CLI failures", (t) => {
   const cwd = mkdtempSync(join(tmpdir(), "stack-migrations-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
