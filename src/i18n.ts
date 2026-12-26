@@ -1,4 +1,4 @@
-import { readPreference } from "./preferences";
+import { chooseLanguage, readPreference } from "./preferences";
 
 const fi = {
   "Could not save language.": "Kielen tallennus epäonnistui.",
@@ -298,7 +298,10 @@ const fi = {
   registration: "rekisteröityminen",
   preview: "esikatselu",
 } as const;
-export const locale = readPreference("language") === "fi" ? "fi" : "en";
+export const locale = chooseLanguage(
+  readPreference("language"),
+  navigator.languages,
+);
 document.documentElement.lang = locale;
 export function t(key: keyof typeof fi): string {
   return locale === "fi" ? fi[key] : key;
