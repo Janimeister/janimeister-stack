@@ -1457,6 +1457,33 @@ test("only successful recovery sends a bilingual warning, even on a password cha
   for (let i = 0; i < 100 && !failed; i++)
     await new Promise((r) => setTimeout(r, 20));
   assert.equal(failed, 1);
+
+  // Let verification read the real code. Only the subsequent count lookup
+  // sees unreadable data, after the used code has been removed.
+  mailDown = false;
+  await db
+    .prepare(
+      `CREATE TRIGGER lose_count AFTER UPDATE OF backup_codes ON two_factor
+       WHEN NEW.backup_codes <> OLD.backup_codes AND NEW.backup_codes <> 'unreadable'
+       BEGIN
+         UPDATE two_factor SET backup_codes = 'unreadable' WHERE user_id = NEW.user_id;
+       END`,
+    )
+    .run();
+  const last = await recover(await challenge(), backupCodes[2]);
+  assert.equal(last.status, 200);
+  assert.equal((await request("me", sessionCookie(last))).status, 200);
+  for (let i = 0; i < 100 && mail.length < 3; i++)
+    await new Promise((r) => setTimeout(r, 20));
+  assert.equal(mail.length, 3);
+  assert.deepEqual(mail[2].to, [email]);
+  assert.equal(mail[2].subject, mail[1].subject);
+  assert.match(mail[2].text, /create new recovery codes/);
+  assert.match(mail[2].text, /luo uudet palautuskoodit/);
+  assert.doesNotMatch(
+    mail[2].text,
+    /Unused codes|Käyttämättömiä|undefined|unreadable/,
+  );
 });
 
 test("a deleted account is reported once and never blocked by the mail service", async (t) => {
