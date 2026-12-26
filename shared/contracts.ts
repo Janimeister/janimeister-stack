@@ -44,6 +44,8 @@ export type Account = {
   admin: boolean;
   preview: boolean;
   twoFactorEnabled: boolean;
+  // How many are unused. Null without two-factor authentication, or if unknown.
+  recoveryCodes: number | null;
   passkeys: {
     id: string;
     name: string | null;

@@ -131,7 +131,13 @@ function SetupKey({ uri }: { uri: string }) {
   );
 }
 
-function RecoveryCodes({ password }: { password: boolean }) {
+function RecoveryCodes({
+  password,
+  left,
+}: {
+  password: boolean;
+  left: number | null;
+}) {
   const create = useMutation({
     mutationFn: async (form: FormData) => {
       const result = await auth.twoFactor.generateBackupCodes(
@@ -160,6 +166,15 @@ function RecoveryCodes({ password }: { password: boolean }) {
             create.mutate(new FormData(event.currentTarget));
           }}
         >
+          {left !== null && (
+            <p>
+              <strong>
+                {left
+                  ? `${t("Unused codes:")} ${left}`
+                  : t("You have no unused codes left.")}
+              </strong>
+            </p>
+          )}
           <p>
             {t(
               "Create new codes if you have used or lost the old ones. The old ones stop working.",
@@ -332,7 +347,10 @@ export function Security({ account }: { account: Account }) {
         </form>
       )}
       {account.twoFactorEnabled && (
-        <RecoveryCodes password={account.providers.includes("credential")} />
+        <RecoveryCodes
+          password={account.providers.includes("credential")}
+          left={account.recoveryCodes}
+        />
       )}
       <h2>{t("Passkeys")}</h2>
       {account.passkeys.map((key) => {

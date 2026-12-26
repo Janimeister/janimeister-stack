@@ -198,6 +198,9 @@ const fi = {
   "Create new recovery codes": "Luo uudet palautuskoodit",
   "Create new codes if you have used or lost the old ones. The old ones stop working.":
     "Luo uudet koodit, jos olet käyttänyt tai kadottanut vanhat. Vanhat koodit lakkaavat toimimasta.",
+  "Unused codes:": "Käyttämättömiä koodeja:",
+  "You have no unused codes left.":
+    "Sinulla ei ole enää käyttämättömiä koodeja.",
   "Your old recovery codes no longer work.":
     "Vanhat palautuskoodisi eivät enää toimi.",
   "Authenticator code": "Vahvistuskoodi",

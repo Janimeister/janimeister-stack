@@ -24,6 +24,7 @@ async function account(page: Page, providers: string[]) {
         admin: false,
         preview: false,
         twoFactorEnabled: false,
+        recoveryCodes: null,
         passkeys: [],
         joined: "2026-01-01T00:00:00.000Z",
         sessions: [],
