@@ -50,6 +50,10 @@ test("every notice is translated and has no link", async () => {
       en: "turn it on again",
       fi: "ota se uudelleen käyttöön",
     },
+    "recovery-used": {
+      en: "create new recovery codes",
+      fi: "luo uudet palautuskoodit",
+    },
     locked: {
       en: "change your password if you have one",
       fi: "vaihda salasanasi, jos sinulla on sellainen",
@@ -90,4 +94,20 @@ test("nothing is sent without mail settings or a verified address", async () => 
   await sendNotice({} as Bindings, user, "password", "en");
   await sendNotice(env, { ...user, emailVerified: false }, "password", "en");
   expect(request).not.toHaveBeenCalled();
+});
+
+test("the last code shows zero and an unknown count still sends the warning", async () => {
+  const messages: string[] = [];
+  vi.stubGlobal("fetch", async (_input: unknown, init: RequestInit) => {
+    messages.push(JSON.parse(String(init.body)).text);
+    return new Response("{}");
+  });
+  await sendNotice(env, user, "recovery-used", "both", 0);
+  await sendNotice(env, user, "recovery-used", "both");
+  expect(messages).toHaveLength(2);
+  expect(messages[0]).toContain("Unused codes: 0");
+  expect(messages[0]).toContain("Käyttämättömiä koodeja: 0");
+  expect(messages[1]).not.toMatch(/Unused codes|Käyttämättömiä|undefined/);
+  expect(messages[1]).toContain("create new recovery codes");
+  expect(messages[1]).toContain("luo uudet palautuskoodit");
 });

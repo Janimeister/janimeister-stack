@@ -1381,6 +1381,65 @@ test("an administrator can turn off a lost second factor only when the owner all
   }
 });
 
+test("only successful recovery sends a bilingual warning, even on a password challenge", async (t) => {
+  const mail = [];
+  let mailDown = false;
+  let failed = 0;
+  const mf = await setup(t, mail, false, (request) => {
+    if (mailDown && new URL(request.url).hostname === "api.resend.com") {
+      failed++;
+      return new Response("", { status: 503 });
+    }
+  });
+  const db = await mf.getD1Database("DB");
+  const request = client(mf);
+  const email = "owner@example.test";
+  const password = randomBytes(16).toString("hex");
+  await addMember(db, "owner", email, password);
+  const signIn = () => request("auth/sign-in/email", "", { email, password });
+  const first = sessionCookie(await signIn());
+  const { totpURI, backupCodes } = await (
+    await request("auth/two-factor/enable", first, { password })
+  ).json();
+  const verified = await request("auth/two-factor/verify-totp", first, {
+    code: URI.parse(totpURI).generate(),
+  });
+  assert.equal(verified.status, 200);
+  const challenge = async () =>
+    (await signIn()).headers
+      .getSetCookie()
+      .map((s) => s.split(";")[0])
+      .join("; ");
+  const recover = (cookie, code) =>
+    request("auth/two-factor/verify-backup-code", cookie, { code });
+  const cookie = await challenge();
+  assert.equal((await recover(cookie, "wrong")).status, 401);
+  assert.equal((await recover(cookie, backupCodes[0])).status, 200);
+  for (let i = 0; i < 100 && mail.length < 2; i++)
+    await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual(
+    mail.map((m) => m.subject),
+    [
+      "Two-factor authentication was turned on",
+      "A recovery code was used to sign in to your account / Tilillesi kirjauduttiin palautuskoodilla",
+    ],
+  );
+  const { text, to } = mail[1];
+  assert.deepEqual(to, [email]);
+  assert.match(text, /Unused codes: 9/);
+  assert.match(text, /Käyttämättömiä koodeja: 9/);
+  assert.doesNotMatch(text, /https?:|198\.51/);
+  for (const code of backupCodes) assert.ok(!text.includes(code));
+
+  mailDown = true;
+  const next = await recover(await challenge(), backupCodes[1]);
+  assert.equal(next.status, 200);
+  assert.equal((await request("me", sessionCookie(next))).status, 200);
+  for (let i = 0; i < 100 && !failed; i++)
+    await new Promise((r) => setTimeout(r, 20));
+  assert.equal(failed, 1);
+});
+
 test("a deleted account is reported once and never blocked by the mail service", async (t) => {
   let mailDown = false;
   const { mf, db, request, password, signIn, receive } = await emailSetup(
