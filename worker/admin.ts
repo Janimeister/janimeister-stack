@@ -8,14 +8,17 @@ import {
   gt,
   inArray,
   like,
+  lt,
   or,
   sql,
   type AnyColumn,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import {
+  activityPage,
   adminChange,
   memberSearch,
+  type AdminActivity,
   type AdminData,
   type AdminMembers,
 } from "../shared/contracts";
@@ -52,37 +55,13 @@ admin.use("*", async (c, next) => {
 
 admin.get("/", async (c) => {
   const db = drizzle(c.env.DB);
-  const actor = alias(user, "actor");
-  const target = alias(user, "target");
-  const [total, sessions, blocked, events] = await db.batch([
+  const [total, sessions, blocked] = await db.batch([
     db.select({ n: count() }).from(user),
     db
       .select({ n: count() })
       .from(session)
       .where(gt(session.expiresAt, new Date())),
     db.select({ n: count() }).from(user).where(eq(user.suspended, true)),
-    db
-      .select({
-        id: audit.id,
-        actor: audit.actor,
-        action: audit.action,
-        target: audit.target,
-        createdAt: audit.createdAt,
-        // Aliases keep the joined columns apart in a D1 batch.
-        actorName: label(actor).as("actor_name"),
-        targetName: label(target).as("target_name"),
-      })
-      .from(audit)
-      .leftJoin(actor, eq(actor.id, audit.actor))
-      .leftJoin(
-        target,
-        and(
-          eq(target.id, audit.target),
-          inArray(audit.action, ["suspended", "reactivated", "mfa-reset"]),
-        ),
-      )
-      .orderBy(desc(audit.id))
-      .limit(50),
   ]);
   return c.json({
     stats: {
@@ -91,8 +70,46 @@ admin.get("/", async (c) => {
       suspended: blocked[0].n,
     },
     flags: await flags(c.env.DB),
-    events: events.map((e) => ({ ...e, createdAt: e.createdAt.toISOString() })),
   } satisfies AdminData);
+});
+
+const eventsPerPage = 50;
+
+// Pages start from a record and not a number, so new records don't move them.
+admin.get("/activity", async (c) => {
+  const input = activityPage.safeParse(c.req.query());
+  if (!input.success) return c.json({ error: "Invalid page" }, 400);
+  const { before } = input.data;
+  const actor = alias(user, "actor");
+  const target = alias(user, "target");
+  // One more than a page, to know if there are older ones.
+  const found = await drizzle(c.env.DB)
+    .select({
+      id: audit.id,
+      actor: audit.actor,
+      action: audit.action,
+      target: audit.target,
+      createdAt: audit.createdAt,
+      actorName: label(actor),
+      targetName: label(target),
+    })
+    .from(audit)
+    .leftJoin(actor, eq(actor.id, audit.actor))
+    .leftJoin(
+      target,
+      and(
+        eq(target.id, audit.target),
+        inArray(audit.action, ["suspended", "reactivated", "mfa-reset"]),
+      ),
+    )
+    .where(before ? lt(audit.id, before) : undefined)
+    .orderBy(desc(audit.id))
+    .limit(eventsPerPage + 1);
+  const events = found.slice(0, eventsPerPage);
+  return c.json({
+    events: events.map((e) => ({ ...e, createdAt: e.createdAt.toISOString() })),
+    before: found.length > eventsPerPage ? events[events.length - 1].id : null,
+  } satisfies AdminActivity);
 });
 
 // A POST keeps searched names and email addresses out of request URLs.

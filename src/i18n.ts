@@ -38,7 +38,11 @@ const fi = {
   "Suspend ": "Jäädytetäänkö tili ",
   Previous: "Edellinen",
   Next: "Seuraava",
-  "Recent admin activity": "Viimeisimmät hallintatoimet",
+  "Admin activity": "Hallintatoimet",
+  "Loading activity…": "Ladataan hallintatoimia…",
+  "Could not load activity. Try again.":
+    "Hallintatoimia ei voitu ladata. Yritä uudelleen.",
+  "Show older": "Näytä vanhemmat",
   "Search by name, email or username":
     "Hae nimellä, sähköpostilla tai käyttäjätunnuksella",
   Search: "Hae",

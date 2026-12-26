@@ -289,6 +289,12 @@ test("admin operations require an assigned ID and MFA, enforce suspension and lo
   assert.equal((await request("admin")).status, 401);
   assert.equal((await request("admin", ordinary)).status, 403);
   assert.equal((await request("admin", first)).status, 403);
+  for (const [cookie, status] of [
+    ["", 401],
+    [ordinary, 403],
+    [first, 403],
+  ])
+    assert.equal((await request("admin/activity", cookie)).status, status);
   const find = (cookie, search, page = 0) =>
     request("admin/members", cookie, { search, page });
   assert.equal((await find("", "")).status, 401);
@@ -368,12 +374,19 @@ test("admin operations require an assigned ID and MFA, enforce suspension and lo
   const data = await result.json();
   assert.equal(data.stats.members, 2);
   assert.equal(data.flags.registration, false);
+  const activity = async (query = "") => {
+    const response = await request("admin/activity" + query, admin);
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  const recorded = await activity();
+  assert.equal(recorded.before, null);
   assert.deepEqual(
-    data.events.map((e) => e.action),
+    recorded.events.map((e) => e.action),
     ["disabled", "reactivated", "suspended"],
   );
   assert.deepEqual(
-    data.events.map((e) => [e.actorName, e.target, e.targetName]),
+    recorded.events.map((e) => [e.actorName, e.target, e.targetName]),
     [
       ["test-admin (test-admin@example.test)", "registration", null],
       ...Array(2).fill([
@@ -422,11 +435,46 @@ test("admin operations require an assigned ID and MFA, enforce suspension and lo
 
   // Records stay as they were when the account is deleted.
   await db.prepare("DELETE FROM user WHERE id = 'ordinary'").run();
-  const { events } = await (await request("admin", admin)).json();
+  const { events } = await activity();
   assert.deepEqual(
     [events[1].target, events[1].targetName],
     ["ordinary", null],
   );
+
+  // 100 records are exactly two pages.
+  const add = (count) =>
+    db
+      .prepare(
+        "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?) INSERT INTO admin_audit(actor,action,target,created_at) SELECT 'test-admin', 'enabled', 'preview', i FROM n",
+      )
+      .bind(count)
+      .run();
+  await add(97);
+  const newest = await activity();
+  assert.equal(newest.before, newest.events.at(-1).id);
+  // A record that is added meanwhile does not move the next page.
+  await add(1);
+  const oldest = await activity("?before=" + newest.before);
+  assert.equal(oldest.before, null);
+  const ids = [...newest.events, ...oldest.events].map((e) => e.id);
+  assert.deepEqual(
+    ids,
+    Array.from({ length: 100 }, (_, i) => ids[0] - i),
+  );
+  assert.equal(ids.at(-1), recorded.events.at(-1).id);
+  assert.deepEqual((await activity("?before=1")).events, []);
+  for (const query of [
+    "before=0",
+    "before=-1",
+    "before=1.5",
+    "before=x",
+    "a=1",
+  ])
+    assert.equal(
+      (await request("admin/activity?" + query, admin)).status,
+      400,
+      query,
+    );
 });
 
 test("Turnstile enforces action and hostname before creating an account", async (t) => {
@@ -1316,7 +1364,9 @@ test("an administrator can turn off a lost second factor only when the owner all
         ],
       ],
     );
-    const { events } = await (await request("admin", admin.cookie)).json();
+    const { events } = await (
+      await request("admin/activity", admin.cookie)
+    ).json();
     assert.deepEqual(
       events.map((e) => [e.action, e.targetName]),
       [["mfa-reset", "M (m@example.test)"]],

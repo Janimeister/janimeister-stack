@@ -1,7 +1,11 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { randomUUID } from "node:crypto";
-import type { AdminData, AdminMembers } from "../shared/contracts";
+import type {
+  AdminActivity,
+  AdminData,
+  AdminMembers,
+} from "../shared/contracts";
 
 // Administrators are set in the environment, so the API is simulated here.
 // tests/production.test.mjs covers the real API and its access rules.
@@ -35,6 +39,12 @@ test("administrators can search members and read activity", async ({
       json: {
         stats: { members: 45, activeSessions: 1, suspended: 0 },
         flags: { registration: true, preview: false },
+      } satisfies AdminData,
+    });
+  });
+  await page.route("**/api/admin/activity", (route) =>
+    route.fulfill({
+      json: {
         events: [
           {
             id: 1,
@@ -46,9 +56,10 @@ test("administrators can search members and read activity", async ({
             targetName: "Tiina (tiina@example.test)",
           },
         ],
-      } satisfies AdminData,
-    });
-  });
+        before: null,
+      } satisfies AdminActivity,
+    }),
+  );
   await page.route("**/api/admin/members", (route) => {
     const input = route.request().postDataJSON();
     requests.push(input);
@@ -98,11 +109,12 @@ test("administrators can search members and read activity", async ({
   await search.fill("tiina");
   await search.press("Enter");
   await expect(page.getByText("Member on page 0")).toBeVisible();
-  await page.getByText("Recent admin activity").click();
+  await page.getByText("Admin activity").click();
   await expect(
     page.getByText("suspended · Tiina (tiina@example.test)"),
   ).toBeVisible();
   await expect(page.getByText("gone-id")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Show older" })).toHaveCount(0);
   expect(
     (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
   ).toEqual([]);
@@ -168,7 +180,6 @@ test("a failed request keeps the administration page usable", async ({
           json: {
             stats: { members: 45, activeSessions: 1, suspended: 0 },
             flags: { registration: true, preview: false },
-            events: [],
           } satisfies AdminData,
         }),
   );
@@ -292,4 +303,97 @@ test("a failed request keeps the administration page usable", async ({
     await expect(search).toHaveValue("tiina");
     await expect(alert).toHaveCount(0);
   }
+});
+
+test("administrators can read older activity", async ({ page }) => {
+  await page.request.post("/api/auth/sign-up/email", {
+    headers: { origin: "http://localhost:5173" },
+    data: {
+      name: "Boss",
+      email: randomUUID() + "@example.test",
+      password: randomUUID(),
+    },
+  });
+  const account = await (await page.request.get("/api/me")).json();
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ json: { ...account, admin: true } }),
+  );
+  await page.route("**/api/admin", (route) =>
+    route.fulfill({
+      json: {
+        stats: { members: 0, activeSessions: 1, suspended: 0 },
+        flags: { registration: true, preview: false },
+      } satisfies AdminData,
+    }),
+  );
+  await page.route("**/api/admin/members", (route) =>
+    route.fulfill({ json: { total: 0, users: [] } satisfies AdminMembers }),
+  );
+  let status = 500;
+  const asked: string[] = [];
+  await page.route("**/api/admin/activity*", (route) => {
+    const { search } = new URL(route.request().url());
+    asked.push(search);
+    if (status !== 200) return route.fulfill({ status, json: {} });
+    const [target, before] = search ? ["old", null] : ["new", 7];
+    return route.fulfill({
+      json: {
+        events: [
+          {
+            id: before ?? 1,
+            actor: "boss",
+            action: "suspended",
+            target,
+            createdAt: new Date(0).toISOString(),
+            actorName: null,
+            targetName: null,
+          },
+        ],
+        before,
+      } satisfies AdminActivity,
+    });
+  });
+  await page.goto("/admin");
+  const summary = page.getByText("Admin activity");
+  await expect(summary).toBeVisible();
+  await expect(page.getByText("No members found.")).toBeVisible();
+  // Nothing is asked for before the history is opened.
+  expect(asked).toEqual([]);
+
+  // The rest of the page works without the history.
+  await summary.click();
+  const alert = page.getByRole("alert");
+  await expect(alert).toHaveText("Could not load activity. Try again.");
+  await expect(
+    page.getByRole("button", { name: "New registrations · On" }),
+  ).toBeVisible();
+  status = 200;
+  await page.getByRole("button", { name: "Retry" }).click();
+  const rows = page.getByRole("listitem");
+  await expect(rows).toContainText(["suspended · new"]);
+  await expect(alert).toHaveCount(0);
+
+  const older = page.getByRole("button", { name: "Show older" });
+  status = 500;
+  await older.press("Enter");
+  await expect(alert).toHaveText("Could not load activity. Try again.");
+  await expect(rows).toHaveCount(1);
+  status = 200;
+  await older.press("Enter");
+  await expect(rows).toContainText(["suspended · new", "suspended · old"]);
+  await expect(alert).toHaveCount(0);
+  await expect(older).toBeDisabled();
+  await expect(older).toBeFocused();
+  expect(asked).toEqual(["", "", "?before=7", "?before=7"]);
+  expect(
+    (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
+  ).toEqual([]);
+
+  // Access is refused, while the account check still says administrator.
+  status = 403;
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(alert).toContainText("Administration unavailable");
+  await expect(rows).toHaveCount(0);
 });
