@@ -78,6 +78,35 @@ const secondFactor = [
 const signedIn = (ctx: Parameters<typeof getSessionFromCtx>[0]) =>
   getSessionFromCtx(ctx, { disableCookieCache: true, disableRefresh: true });
 
+// Resolve the recipient from the session we just verified, even for a
+// password challenge where there was no session on the incoming request.
+async function reportRecovery(
+  env: Bindings,
+  options: LoginOptions,
+  userId: string,
+): Promise<void> {
+  if (!mailEnabled(env)) return;
+  try {
+    const owner = await drizzle(env.DB)
+      .select({
+        email: schema.user.email,
+        emailVerified: schema.user.emailVerified,
+      })
+      .from(schema.user)
+      .where(eq(schema.user.id, userId))
+      .get();
+    if (!owner?.emailVerified) return;
+    // The warning matters even if we cannot read the remaining count.
+    const left = await createAuth(env, options)
+      .api.viewBackupCodes({ body: { userId } })
+      .then(({ backupCodes }) => backupCodes.length)
+      .catch(() => undefined);
+    await sendNotice(env, owner, "recovery-used", "both", left);
+  } catch {
+    console.error({ event: "mail.notice_failed" });
+  }
+}
+
 export function createAuth(
   env: Bindings,
   options: LoginOptions,
@@ -234,6 +263,8 @@ export function createAuth(
           .returning({ userId: schema.session.userId });
         if (!verified) return;
         await clearAttempts(env.DB, verified.userId);
+        if (ctx.path === "/two-factor/verify-backup-code")
+          await background(reportRecovery(env, options, verified.userId));
         // Turning it off removes the row, so this is when it was turned on.
         if (ctx.path === "/two-factor/verify-totp")
           await drizzle(env.DB)
