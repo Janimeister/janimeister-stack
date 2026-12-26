@@ -844,6 +844,13 @@ test("recovery codes can be replaced after a full check, also by administrators"
   assert.equal(created.status, 200);
   const { backupCodes } = await created.json();
   assert.equal(backupCodes.length, enrollment.backupCodes.length);
+  const left = async (cookie) => {
+    const response = await request("me", cookie);
+    assert.equal(response.status, 200);
+    return (await response.json()).recoveryCodes;
+  };
+  await db.prepare("UPDATE session SET verified_at = 1000").run();
+  assert.equal(await left(cookie), 10);
 
   const challenge = (await signIn()).headers
     .getSetCookie()
@@ -853,7 +860,19 @@ test("recovery codes can be replaced after a full check, also by administrators"
     (await request("auth/two-factor/verify-backup-code", challenge, { code }))
       .status;
   assert.equal(await recover(enrollment.backupCodes[0]), 401);
+  assert.equal(await left(cookie), 10);
   assert.equal(await recover(backupCodes[0]), 200);
+  assert.equal(await left(cookie), 9);
+
+  // Codes from a setup that was not finished do not count.
+  await db.prepare("UPDATE user SET two_factor_enabled = 0").run();
+  assert.equal(await left(cookie), null);
+  await db.prepare("UPDATE user SET two_factor_enabled = 1").run();
+  assert.equal(await left(cookie), 9);
+
+  // Codes from another secret cannot be read, but the account still loads.
+  await db.prepare("UPDATE two_factor SET backup_codes = 'unreadable'").run();
+  assert.equal(await left(cookie), null);
 });
 
 test("security changes email the owner once and only when they succeed", async (t) => {

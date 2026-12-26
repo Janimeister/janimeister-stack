@@ -296,10 +296,18 @@ app.on("GET", ["/api/me", "/api/me/export"], async (c) => {
     })
     .from(passkey)
     .where(eq(passkey.userId, me.id));
+  // Only the number leaves the Worker. If the codes cannot be read, for example
+  // because the secret has changed, the member still gets everything else.
+  const codes = details.twoFactorEnabled
+    ? await createAuth(c.env, c.get("options"))
+        .api.viewBackupCodes({ body: { userId: me.id } })
+        .catch(() => null)
+    : null;
   const answer = {
     admin: c.get("identity").admin,
     preview: (await flags(c.env.DB)).preview,
     twoFactorEnabled: details.twoFactorEnabled,
+    recoveryCodes: codes?.backupCodes.length ?? null,
     passkeys: passkeys.map((key) => ({
       id: key.id,
       name: key.name,
