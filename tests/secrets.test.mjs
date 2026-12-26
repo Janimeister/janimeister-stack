@@ -2,6 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkSecrets } from "../scripts/check-secrets.mjs";
 
+const originMessage =
+  "Set BETTER_AUTH_URL to the exact HTTPS origin without a trailing slash.";
+const secretMessage = "Use a random BETTER_AUTH_SECRET of 32+ characters.";
+
 function mailSettings() {
   return {
     BETTER_AUTH_URL: "https://dashboard.test",
@@ -58,6 +62,19 @@ test("release checks reject each README placeholder independently", () => {
   }
 });
 
+test("release names each missing auth setting", () => {
+  const valid = mailSettings();
+  checkSecrets(valid);
+  for (const [key, message] of [
+    ["BETTER_AUTH_URL", originMessage],
+    ["BETTER_AUTH_SECRET", secretMessage],
+  ]) {
+    const settings = { ...valid };
+    delete settings[key];
+    assert.throws(() => checkSecrets(settings), { message });
+  }
+});
+
 test("release secret length excludes surrounding whitespace", () => {
   const valid = mailSettings();
   checkSecrets(valid);
@@ -69,7 +86,7 @@ test("release secret length excludes surrounding whitespace", () => {
   const short = "x".repeat(31);
   for (const value of [" " + short, short + "\n", " " + short + " ", short]) {
     assert.throws(() => checkSecrets({ ...valid, BETTER_AUTH_SECRET: value }), {
-      message: "Use a random BETTER_AUTH_SECRET of 32+ characters.",
+      message: secretMessage,
     });
   }
 });
@@ -111,13 +128,14 @@ test("release requires an exact HTTPS origin", () => {
   for (const url of [
     "https://",
     "http://dashboard.test",
+    "https://dashboard.test:443",
     "https://dashboard.test/",
     "https://dashboard.test/login",
     "https://dashboard.test?mode=test",
     "https://dashboard.test#profile",
     "https://member@dashboard.test",
   ])
-    assert.throws(() => check(url), /exact HTTPS origin/, url);
+    assert.throws(() => check(url), { message: originMessage }, url);
 });
 
 test("release requires a sign-in provider even with Turnstile", () => {
