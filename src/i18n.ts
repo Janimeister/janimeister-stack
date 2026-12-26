@@ -161,7 +161,9 @@ const fi = {
   "Connected accounts": "Yhdistetyt tilit",
   "Sign-in methods:": "Kirjautumistavat:",
   Email: "Sähköposti",
-  Disconnect: "Katkaise yhteys",
+  Disconnect: "Irrota",
+  "At least one of these sign-in methods must stay connected.":
+    "Vähintään yhden näistä kirjautumistavoista on pysyttävä yhdistettynä.",
   Connect: "Yhdistä",
   "The account was not connected. Check that it uses the same verified email address as this one and is not connected to another user.":
     "Tiliä ei yhdistetty. Tarkista, että sillä on sama vahvistettu sähköpostiosoite kuin tällä tilillä ja ettei sitä ole yhdistetty toiseen käyttäjään.",
