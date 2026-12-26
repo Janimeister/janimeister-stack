@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
 import { auth, accountQuery, failureText, RequestError } from "./api";
 import { browserName } from "./browser";
+import { Copy } from "./copy";
 import { PasswordField } from "./password-field";
 import { returnPage } from "./return";
 import type { Account } from "../shared/contracts";
@@ -108,6 +109,24 @@ function CodeList({ codes }: { codes: string[] }) {
           <li key={code}>{code}</li>
         ))}
       </ul>
+      <Copy text={codes.join("\n")}>{t("Copy recovery codes")}</Copy>
+    </>
+  );
+}
+
+/** Everything that finishes the setup without the QR code. */
+function SetupKey({ uri }: { uri: string }) {
+  const key = new URL(uri).searchParams.get("secret") ?? "";
+  return (
+    <>
+      {/* A phone cannot scan its own screen. */}
+      <a href={uri} className="hidden pointer-coarse:block">
+        {t("Open your authenticator app")}
+      </a>
+      <code className="break-all" data-testid="setup-key">
+        {key}
+      </code>
+      <Copy text={key}>{t("Copy setup key")}</Copy>
     </>
   );
 }
@@ -266,9 +285,7 @@ export function Security({ account }: { account: Account }) {
                 size={192}
                 title={t("Authenticator setup")}
               />
-              <code className="break-all" data-testid="setup-key">
-                {new URL(setup.totpURI).searchParams.get("secret")}
-              </code>
+              <SetupKey uri={setup.totpURI} />
               <CodeList codes={setup.backupCodes} />
               <label>
                 {t("Authenticator code")}

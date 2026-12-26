@@ -206,6 +206,12 @@ const fi = {
   "Scan with your authenticator app or enter the setup key.":
     "Skannaa koodi tunnistussovelluksella tai syötä asennusavain.",
   "Authenticator setup": "Tunnistussovelluksen käyttöönotto",
+  "Open your authenticator app": "Avaa tunnistussovellus",
+  "Copy setup key": "Kopioi asennusavain",
+  "Copy recovery codes": "Kopioi palautuskoodit",
+  Copied: "Kopioitu",
+  "Could not copy. Select the text and copy it yourself.":
+    "Kopiointi ei onnistunut. Valitse teksti ja kopioi se itse.",
   "Save these single-use recovery codes somewhere safe.":
     "Tallenna kertakäyttöiset palautuskoodit turvalliseen paikkaan.",
   "Current password": "Nykyinen salasana",
