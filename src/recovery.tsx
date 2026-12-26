@@ -53,21 +53,25 @@ export function Recovery({ reset }: { reset: boolean }) {
       <div className="landscape" aria-hidden="true" />
       <section className="login">
         <h1>{reset ? t("Choose a password") : t("Reset password")}</h1>
-        {done && reset ? (
-          <p role="status">{t("Password changed. Sign in again.")}</p>
-        ) : done ? (
-          <>
-            <div role="status" className="grid gap-4">
+        {!reset && (
+          <div role="status">
+            {done && (
               <p>
                 {t("If your account has a password, we sent a link to")}{" "}
                 <strong className="wrap-anywhere">{email}</strong>
               </p>
-              <p>
-                {t(
-                  "Nothing there? Check the address and your spam folder. If you usually sign in another way, use that instead.",
-                )}
-              </p>
-            </div>
+            )}
+          </div>
+        )}
+        {done && reset ? (
+          <p role="status">{t("Password changed. Sign in again.")}</p>
+        ) : done ? (
+          <>
+            <p className="mt-4">
+              {t(
+                "Nothing there? Check the address and your spam folder. If you usually sign in another way, use that instead.",
+              )}
+            </p>
             <button
               type="button"
               className="secondary mt-6"
