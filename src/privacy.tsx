@@ -80,6 +80,8 @@ export function Privacy({ account }: { account: Account }) {
                 {t(
                   "At least one of these sign-in methods must stay connected.",
                 )}
+                {account.canAddPassword &&
+                  " " + t("You can also add a password under Security.")}
               </p>
             )}
           </Fragment>

@@ -5,7 +5,7 @@ A reusable TypeScript account dashboard for Cloudflare Workers. A single deploym
 ![The Security page with two-factor authentication and passkeys](docs/screenshot.webp)
 
 - **Sign-in:** email and password, GitHub, Google and passkeys, with an optional second factor from an authenticator app. In production, email and password sign-in needs a [Resend](https://resend.com) key and [Cloudflare's paid Workers plan](#email-registration-and-password-recovery). GitHub and Google need their own keys.
-- **Account pages:** members edit their profile, change their password and email address, see and sign out their devices, download their data and delete their account.
+- **Account pages:** members edit their profile, add or change their password, change their email address, see and sign out their devices, download their data and delete their account.
 - **Security:** when email is set up, members get a message if their password or sign-in methods change, and passwords known from data leaks are refused.
 - **Administration:** see and suspend members, close registration and read the history of these actions. Administrators need a second factor.
 - **Interface:** English and Finnish, light and dark themes, for phones and computers. Tests check it for accessibility problems.
@@ -89,7 +89,7 @@ When mail is enabled, users can change their address under **Account**. Both the
 
 Users with a verified address also get a message when their password, authenticator, recovery codes, passkeys, linked sign-in methods or email address change, or their account is deleted. It is sent after the change and never blocks it. They also get one, in both languages, when ten wrong codes lock their second factor, because only someone who completed the first step of a sign-in can do that. A successful sign-in with a recovery code also sends one bilingual message. It includes the number of unused codes when available, never the codes themselves. A failed delivery logs `mail.notice_failed` without details and is not retried. Edit the text in `worker/notices.ts`. See [the decision record](docs/decisions/0003-security-emails.md).
 
-When mail is enabled, registration, reset and password change refuse passwords known from data leaks. The Worker sends the first five characters of the password's SHA-1 hash to [Pwned Passwords](https://haveibeenpwned.com/API/v3#PwnedPasswords), never the password or anything about the member. If the service does not answer within three seconds, the password is accepted and `password.check_failed` is logged. Existing passwords keep working. To remove the check, delete its lines in the `before` hook in `worker/auth.ts`. See [the decision record](docs/decisions/0008-leaked-passwords.md).
+When mail is enabled, passwords known from data leaks are refused at registration, at reset and when one is added or changed. The Worker sends the first five characters of the password's SHA-1 hash to [Pwned Passwords](https://haveibeenpwned.com/API/v3#PwnedPasswords), never the password or anything about the member. If the service does not answer within three seconds, the password is accepted and `password.check_failed` is logged. Existing passwords keep working. To remove the check, delete its lines in the `before` hook in `worker/auth.ts` and in `worker/add-password.ts`. See [the decision record](docs/decisions/0008-leaked-passwords.md).
 
 Password accounts need the Workers Paid plan. Checking one password takes about 60 ms of CPU time, because a slow hash protects stolen passwords. Workers Free [allows 10 ms per request](https://developers.cloudflare.com/workers/platform/limits/), so password sign-in can fail there with error 1102. Local development does not enforce this limit. GitHub, Google and passkey sign-in do not hash a password.
 
@@ -168,6 +168,8 @@ Choose a preset avatar or set a unique, case-insensitive username under **Profil
 Sign-ins last seven days and are renewed by use, at most once a day. If you open a settings page or **Administration** while signed out, sign-in returns you there. The tab remembers only that page, and new pages need adding to `src/return.ts`. Sensitive changes need a sign-in from the last five minutes. If it is older, **Sign in again** next to the error signs you out and returns you to the same page. If a change or a sign-in hits a rate limit, the page asks you to wait before trying again. Under **Sessions**, sign out one other device or all of them at once. The browser and system names come from what the browser reports, so an iPad usually shows as a Mac.
 
 Accounts with a password can change it under **Security** within five minutes of sign-in. It requires the current password and, if enrolled, a completed second factor. All other devices are signed out.
+
+Members who signed up with GitHub or Google can add a password there under the same conditions, if mail is enabled and their address is verified. They can then sign in with their address too, and disconnect the provider. Other devices stay signed in. See [the decision record](docs/decisions/0009-add-password.md).
 
 ## Authenticators and passkeys
 

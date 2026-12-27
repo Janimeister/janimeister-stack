@@ -4,7 +4,7 @@ import { ChangeError } from "./sign-in-again";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
-import { auth, accountQuery, failureText, RequestError } from "./api";
+import { auth, accountQuery, failureText, refused, RequestError } from "./api";
 import { browserName } from "./browser";
 import { Copy } from "./copy";
 import { PasswordField } from "./password-field";
@@ -245,6 +245,19 @@ export function Security({ account }: { account: Account }) {
     },
     onSuccess: () => client.invalidateQueries(accountQuery),
   });
+  const addition = useMutation({
+    mutationFn: async (form: FormData) => {
+      const response = await fetch("/api/me/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Language": locale },
+        body: JSON.stringify({ newPassword: String(form.get("new")) }),
+      });
+      if (!response.ok) throw await refused(response);
+      return t("Password added");
+    },
+    // Also after a refusal, because it may have been added in another tab.
+    onSettled: () => client.invalidateQueries(accountQuery),
+  });
   const change = useMutation({
     mutationFn: async (form: FormData) => {
       if (setup) {
@@ -270,7 +283,7 @@ export function Security({ account }: { account: Account }) {
     },
   });
   // Messages share one place on the screen, so only the latest is shown.
-  const latest = [keys, password, change].reduce((a, b) =>
+  const latest = [keys, password, addition, change].reduce((a, b) =>
     b.submittedAt > a.submittedAt ? b : a,
   );
   return (
@@ -413,61 +426,98 @@ export function Security({ account }: { account: Account }) {
           {t("Could not update passkeys. Check device support and try again.")}
         </ChangeError>
       )}
-      {account.providers.includes("credential") && (
-        <>
-          <h2>{t("Password")}</h2>
-          <form
-            className="grid gap-4"
-            aria-label={t("Change password")}
-            onSubmit={(event) => {
-              event.preventDefault();
-              const form = event.currentTarget;
-              password.mutate(new FormData(form), {
-                onSuccess: () => {
-                  form.reset();
-                  // A native reset clears the value but leaves the reveal toggle on.
-                  setPasswordKey((key) => key + 1);
-                },
-              });
-            }}
-          >
-            <p>{t("Changing your password signs out your other devices.")}</p>
-            {/* Tells password managers which entry to update. */}
-            <input
-              hidden
-              readOnly
-              name="username"
-              autoComplete="username"
-              value={account.email}
-            />
-            <label>
-              {t("Current password")}
-              <input
-                name="current"
-                type="password"
-                autoComplete="current-password"
-                maxLength={128}
-                required
-              />
-            </label>
-            <PasswordField
-              key={passwordKey}
-              label={t("New password (at least 12 characters)")}
-              name="new"
-              autoComplete="new-password"
-            />
-            <Button className="primary" disabled={password.isPending}>
-              {t("Change password")}
-            </Button>
-            {password.isError && (
-              <ChangeError error={password.error}>
-                {t(
-                  "Could not change your password. Check your current password and try again.",
-                )}
-              </ChangeError>
+      {(account.canAddPassword || account.providers.includes("credential")) && (
+        <h2>{t("Password")}</h2>
+      )}
+      {account.canAddPassword && (
+        <form
+          className="grid gap-4"
+          aria-label={t("Add a password")}
+          onSubmit={(event) => {
+            event.preventDefault();
+            addition.mutate(new FormData(event.currentTarget));
+          }}
+        >
+          <p>
+            {t(
+              "With a password, you can also sign in with your email address.",
             )}
-          </form>
-        </>
+          </p>
+          {/* Tells password managers which entry to create. */}
+          <input
+            hidden
+            readOnly
+            name="username"
+            autoComplete="username"
+            value={account.email}
+          />
+          <PasswordField
+            label={t("New password (at least 12 characters)")}
+            name="new"
+            autoComplete="new-password"
+          />
+          <Button className="primary" disabled={addition.isPending}>
+            {t("Add a password")}
+          </Button>
+          {addition.isError && (
+            <ChangeError error={addition.error}>
+              {t("Could not add a password. Try again.")}
+            </ChangeError>
+          )}
+        </form>
+      )}
+      {account.providers.includes("credential") && (
+        <form
+          className="grid gap-4"
+          aria-label={t("Change password")}
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            password.mutate(new FormData(form), {
+              onSuccess: () => {
+                form.reset();
+                // A native reset clears the value but leaves the reveal toggle on.
+                setPasswordKey((key) => key + 1);
+              },
+            });
+          }}
+        >
+          <p>{t("Changing your password signs out your other devices.")}</p>
+          {/* Tells password managers which entry to update. */}
+          <input
+            hidden
+            readOnly
+            name="username"
+            autoComplete="username"
+            value={account.email}
+          />
+          <label>
+            {t("Current password")}
+            <input
+              name="current"
+              type="password"
+              autoComplete="current-password"
+              maxLength={128}
+              required
+            />
+          </label>
+          <PasswordField
+            key={passwordKey}
+            label={t("New password (at least 12 characters)")}
+            name="new"
+            autoComplete="new-password"
+          />
+          <Button className="primary" disabled={password.isPending}>
+            {t("Change password")}
+          </Button>
+          {password.isError && (
+            <ChangeError error={password.error}>
+              {t(
+                "Could not change your password. Check your current password and try again.",
+              )}
+            </ChangeError>
+          )}
+        </form>
       )}
       <p className="text-sm">
         {t(

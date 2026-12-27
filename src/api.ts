@@ -32,9 +32,9 @@ export class RequestError extends Error {
 
 export async function refused(response: Response) {
   const body = await response
-    .json<{ error?: unknown } | null>()
+    .json<{ error?: unknown; code?: string } | null>()
     .catch(() => null);
-  return new RequestError({ status: response.status, error: body?.error });
+  return new RequestError({ ...body, status: response.status });
 }
 
 /** Uses `refusal` only if the Worker looked at the input and refused it. */
