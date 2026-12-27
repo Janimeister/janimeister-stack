@@ -21,5 +21,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run setup
-      - run: npx playwright install --with-deps firefox
-      - run: timeout -s INT 720 npx playwright test --browser=firefox zz --fully-parallel --trace off --reporter=line --max-failures=4 | grep --line-buffered -aE 'ZZ|passed|failed$|not run|interrupted'
+      - run: npx playwright install --with-deps webkit firefox
+      - run: npm run test:e2e -- --browser=webkit
+      - run: npm run test:e2e -- --browser=firefox
+        # Also after a failure in WebKit.
+        if: ${{ !cancelled() }}
