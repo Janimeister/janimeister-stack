@@ -114,6 +114,8 @@ test("the only sign-in method says why it cannot be disconnected", async ({
     "Vähintään yhden näistä kirjautumistavoista on pysyttävä yhdistettynä.",
   );
   await page.getByRole("button", { name: "EN · English" }).click();
+  // Changing the language reloads the page, so wait before reloading it again.
+  await expect(disconnect).toBeVisible();
 
   canAddPassword = true;
   await page.reload();
