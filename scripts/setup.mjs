@@ -1,9 +1,13 @@
+import { isUtf8 } from "node:buffer";
 import { lstatSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 
 function localSettings() {
-  const example = readFileSync(".dev.vars.example", "utf8");
-  const template = example.replace(/^\uFEFF/, "");
+  const example = readFileSync(".dev.vars.example");
+  if (!isUtf8(example)) {
+    throw new Error("Save .dev.vars.example as UTF-8 before running setup.");
+  }
+  const template = example.toString("utf8").replace(/^\uFEFF/, "");
   const assignments = template.match(
     /^[ \t]*(?:export[ \t]+)?BETTER_AUTH_SECRET[ \t]*=.*$/gm,
   );
