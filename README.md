@@ -227,6 +227,10 @@ Deleted rows can still be restored from [Cloudflare's database backups](https://
 
 The template sets cookies only for signing in and has no analytics.
 
+## Keyboard navigation
+
+On a fresh page, press Tab to reveal **Skip to content** and Enter to move focus past the header. Press Tab again to reach the first control in the page content.
+
 ## Language and appearance
 
 On the first visit, the page uses the first of the browser's preferred languages that the application has, or English. The header switches between English and Finnish and offers system, light and dark themes. Preferences stay in this browser, and a chosen language always wins. If a saved theme is unrecognized, the page follows the system theme until you choose another. If the browser blocks storage, the app starts in the browser's language with the system theme. If saving fails, the page tells you. The new theme still applies until you reload, but switching languages requires saving the preference. Switching language reloads the page, so save edits first. Edit the UI dictionary in `src/i18n.ts`. Verification and password reset emails follow the language chosen in the browser that requested them. Edit their text in `worker/mail.ts`. Unknown languages fall back to English.
