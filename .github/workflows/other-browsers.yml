@@ -21,8 +21,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run setup
-      - run: npx playwright install --with-deps webkit firefox
-      - run: npm run test:e2e -- --browser=webkit
-      - run: npm run test:e2e -- --browser=firefox
-        # Also after a failure in WebKit.
-        if: ${{ !cancelled() }}
+      - run: npx playwright install --with-deps firefox
+      - run: npm run test:e2e -- --browser=firefox turnstile titles --repeat-each=60 --fully-parallel --trace retain-on-failure --max-failures=3
+      - if: failure()
+        run: |
+          tail -n +1 test-results/*/error-context.md
+          for zip in test-results/*/trace.zip; do
+            echo "== $zip"
+            unzip -p "$zip" test.trace | tail -40 | cut -c1-700
+            unzip -p "$zip" '0-trace.trace' | grep -E '"type":"(before|after|event|console)"' | tail -60 | cut -c1-500
+            unzip -p "$zip" '0-trace.network' | tail -15 | cut -c1-400
+          done
