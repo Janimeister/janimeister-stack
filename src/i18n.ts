@@ -1,6 +1,8 @@
 import { chooseLanguage, readPreference } from "./preferences";
 
 const fi = {
+  "Theme changed but could not be saved.":
+    "Teema vaihtui, mutta sitä ei voitu tallentaa.",
   "Could not save language.": "Kielen tallennus epäonnistui.",
   "Administration unavailable. Check your access and sign in again.":
     "Hallinta ei ole käytettävissä. Tarkista käyttöoikeutesi ja kirjaudu uudelleen.",
