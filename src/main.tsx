@@ -68,6 +68,17 @@ function Shell() {
   return (
     <>
       <header>
+        <button
+          className="primary skip"
+          onClick={() => {
+            const main = document.querySelector("main");
+            if (!main) return;
+            main.tabIndex = -1;
+            main.focus();
+          }}
+        >
+          {t("Skip to content")}
+        </button>
         <Link to="/" className="brand">
           <img alt="" src="/mark.svg" width="32" height="32" /> {appName}
         </Link>

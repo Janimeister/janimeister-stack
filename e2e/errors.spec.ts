@@ -3,6 +3,23 @@ import AxeBuilder from "@axe-core/playwright";
 import { randomUUID } from "node:crypto";
 import { checkAccount } from "./check-account";
 
+test("Tab can skip the header", async ({ page }) => {
+  await page.goto("/register");
+  const name = page.getByRole("textbox", { name: "Display name" });
+  await expect(name).toBeVisible();
+  const skip = page.getByRole("button", { name: "Skip to content" });
+  await expect(skip).not.toBeInViewport();
+  await page.keyboard.press("Tab");
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
+  const url = page.url();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main")).toBeFocused();
+  await expect(page).toHaveURL(url);
+  await page.keyboard.press("Tab");
+  await expect(name).toBeFocused();
+});
+
 test("a missing file shows a translated page that recovers on reload", async ({
   page,
 }) => {
