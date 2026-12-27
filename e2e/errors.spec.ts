@@ -20,37 +20,52 @@ test("Tab can skip the header", async ({ page }) => {
   await expect(name).toBeFocused();
 });
 
-for (const move of [false, true]) {
-  const target = move ? "the footer" : "the content";
-  test(`skipping during loading keeps focus in ${target}`, async ({ page }) => {
-    let release!: () => void;
-    const pending = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    await page.route("**/api/me", async (route) => {
-      await pending;
-      await route.fulfill({ status: 401 });
-    });
-    await page.goto("/register");
-    const loading = page.locator('main[role="status"]');
-    await expect(loading).toBeVisible();
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Enter");
-    await expect(loading).toBeFocused();
-    const privacy = page.getByRole("link", { name: "Privacy" });
-    if (move) await privacy.focus();
-    release();
-
-    const name = page.getByLabel("Display name");
-    await expect(name).toBeVisible();
-    if (move) {
-      await expect(privacy).toBeFocused();
-    } else {
-      await expect(page.locator("main")).toBeFocused();
+for (const path of ["/register", "/dashboard"]) {
+  for (const move of [false, true]) {
+    const target = move ? "the footer" : "the content";
+    test(`${path} keeps focus in ${target} after loading`, async ({ page }) => {
+      if (path === "/dashboard") {
+        await page.request.post("/api/auth/sign-up/email", {
+          headers: { origin: "http://localhost:5173" },
+          data: {
+            name: "Member",
+            email: randomUUID() + "@example.test",
+            password: randomUUID(),
+          },
+        });
+      }
+      let release!: () => void;
+      const pending = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route("**/api/me", async (route) => {
+        await pending;
+        await route.continue();
+      });
+      await page.goto(path);
+      const loading = page.locator('main[role="status"]');
+      await expect(loading).toBeVisible();
       await page.keyboard.press("Tab");
-      await expect(name).toBeFocused();
-    }
-  });
+      await page.keyboard.press("Enter");
+      await expect(loading).toBeFocused();
+      const privacy = page.getByRole("link", { name: "Privacy" });
+      if (move) await privacy.focus();
+      release();
+
+      await expect(page.getByLabel("Display name")).toBeVisible();
+      if (move) {
+        await expect(privacy).toBeFocused();
+      } else {
+        await expect(page.locator("main")).toBeFocused();
+        await page.keyboard.press("Tab");
+        const first =
+          path === "/dashboard"
+            ? page.getByRole("link", { name: "Profile" })
+            : page.getByLabel("Display name");
+        await expect(first).toBeFocused();
+      }
+    });
+  }
 }
 
 test("a missing file shows a translated page that recovers on reload", async ({
