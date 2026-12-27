@@ -3,7 +3,11 @@ import { lstatSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 
 function localSettings() {
-  const example = readFileSync(".dev.vars.example");
+  const path = ".dev.vars.example";
+  if (!statSync(path, { throwIfNoEntry: false })?.isFile()) {
+    throw new Error("Expected .dev.vars.example to point to a regular file.");
+  }
+  const example = readFileSync(path);
   if (!isUtf8(example)) {
     throw new Error("Save .dev.vars.example as UTF-8 before running setup.");
   }
