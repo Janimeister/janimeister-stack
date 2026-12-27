@@ -159,3 +159,37 @@ test("setup requires a regular settings file", () => {
     rmSync(cwd, { recursive: true, force: true });
   }
 });
+
+test("setup needs a regular example only for new settings", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "stack-setup-"));
+  try {
+    const file = join(cwd, ".dev.vars");
+    const example = file + ".example";
+    const script = resolve("scripts/setup.mjs");
+    function reject() {
+      const result = spawnSync(process.execPath, [script], { cwd });
+      expect(result.status).toBe(1);
+      expect(result.stderr.toString()).toContain(".dev.vars.example to point");
+      expect(existsSync(file)).toBe(false);
+    }
+
+    reject();
+    mkdirSync(example);
+    reject();
+    writeFileSync(file, "keep");
+    execFileSync(process.execPath, [script], { cwd });
+    expect(readFileSync(file, "utf8") === "keep").toBe(true);
+
+    if (process.platform === "win32") return;
+    rmSync(file);
+    rmSync(example, { recursive: true });
+    const target = join(cwd, "template");
+    symlinkSync(target, example);
+    reject();
+    writeFileSync(target, "BETTER_AUTH_SECRET=\n");
+    execFileSync(process.execPath, [script], { cwd });
+    expect(statSync(file).size).toBeGreaterThan(0);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
