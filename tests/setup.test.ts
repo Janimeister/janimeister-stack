@@ -111,6 +111,26 @@ test.each([
   }
 });
 
+test("setup leaves an empty settings file for the user to move aside", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "stack-setup-"));
+  try {
+    const file = join(cwd, ".dev.vars");
+    const script = resolve("scripts/setup.mjs");
+    writeFileSync(file + ".example", "BETTER_AUTH_SECRET=\n");
+    writeFileSync(file, "");
+    const result = spawnSync(process.execPath, [script], { cwd });
+    expect(result.status).toBe(1);
+    expect(result.stderr.toString()).toContain(".dev.vars is empty");
+    expect(statSync(file).size).toBe(0);
+
+    rmSync(file);
+    execFileSync(process.execPath, [script], { cwd });
+    expect(statSync(file).size).toBeGreaterThan(0);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
 test("setup requires a regular settings file", () => {
   const cwd = mkdtempSync(join(tmpdir(), "stack-setup-"));
   try {
