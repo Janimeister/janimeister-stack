@@ -53,10 +53,33 @@ test("setup removes a UTF-8 BOM before filling the first line", () => {
   const cwd = mkdtempSync(join(tmpdir(), "stack-setup-"));
   try {
     const file = join(cwd, ".dev.vars");
-    writeFileSync(file + ".example", "\uFEFFBETTER_AUTH_SECRET=\r\n");
+    const example = "\uFEFFBETTER_AUTH_SECRET=\r\nNAME=café\r\n";
+    writeFileSync(file + ".example", example);
     execFileSync(process.execPath, [resolve("scripts/setup.mjs")], { cwd });
     const created = readFileSync(file, "utf8");
-    expect(/^BETTER_AUTH_SECRET=[a-f0-9]{64}\r\n$/.test(created)).toBe(true);
+    const pattern = /^BETTER_AUTH_SECRET=[a-f0-9]{64}\r\nNAME=café\r\n$/;
+    expect(pattern.test(created)).toBe(true);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test("setup rejects invalid UTF-8 without printing the example", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "stack-setup-"));
+  try {
+    const file = join(cwd, ".dev.vars");
+    const example = Buffer.from("BETTER_AUTH_SECRET=\nNAME=café\n", "latin1");
+    writeFileSync(file + ".example", example);
+    const script = resolve("scripts/setup.mjs");
+    const result = spawnSync(process.execPath, [script], { cwd });
+    expect(result.status).toBe(1);
+    expect(result.stderr.toString()).toContain("UTF-8");
+    expect(result.stderr.toString()).not.toContain("NAME=");
+    expect(existsSync(file)).toBe(false);
+
+    writeFileSync(file, "keep");
+    execFileSync(process.execPath, [script], { cwd });
+    expect(readFileSync(file, "utf8")).toBe("keep");
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
