@@ -24,7 +24,18 @@ export function keepPlace(root: HTMLElement) {
   );
   new MutationObserver(() => {
     if (!control || control.isConnected) return;
+    const loading = control.matches('main[role="status"]');
     control = null;
+    // Skip to content can land on the temporary account status before
+    // there is a heading. Follow it only while it still had focus.
+    if (loading && document.activeElement === document.body) {
+      const main = root.querySelector("main");
+      if (main) {
+        main.tabIndex = -1;
+        main.focus({ preventScroll: true });
+      }
+      return;
+    }
     // Another page moves focus by itself. There this heading is gone too, so
     // this does nothing.
     heading?.setAttribute("tabindex", "-1");
