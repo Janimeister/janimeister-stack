@@ -49,7 +49,21 @@ test("setup creates a fresh secret and preserves local edits", () => {
   expect(setup() !== setup()).toBe(true);
 });
 
+test("setup removes a UTF-8 BOM before filling the first line", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "stack-setup-"));
+  try {
+    const file = join(cwd, ".dev.vars");
+    writeFileSync(file + ".example", "\uFEFFBETTER_AUTH_SECRET=\r\n");
+    execFileSync(process.execPath, [resolve("scripts/setup.mjs")], { cwd });
+    const created = readFileSync(file, "utf8");
+    expect(/^BETTER_AUTH_SECRET=[a-f0-9]{64}\r\n$/.test(created)).toBe(true);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
 test.each([
+  "\uFEFFBETTER_AUTH_SECRET=sample\r\nBETTER_AUTH_SECRET=",
   "# BETTER_AUTH_SECRET=",
   "BETTER_AUTH_SECRET=sample",
   "BETTER_AUTH_SECRET=\nBETTER_AUTH_SECRET=",
