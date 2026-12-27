@@ -2,7 +2,8 @@ import { lstatSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 
 function localSettings() {
-  const template = readFileSync(".dev.vars.example", "utf8");
+  const example = readFileSync(".dev.vars.example", "utf8");
+  const template = example.replace(/^\uFEFF/, "");
   const assignments = template.match(
     /^[ \t]*(?:export[ \t]+)?BETTER_AUTH_SECRET[ \t]*=.*$/gm,
   );
