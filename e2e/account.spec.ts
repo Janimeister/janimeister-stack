@@ -198,12 +198,21 @@ test("profile controls, safe export and deliberate deletion", async ({
       })
     ).status(),
   ).toBe(400);
-  await page.getByText("Delete account", { exact: true }).click();
+  const panel = page.getByText("Delete account", { exact: true });
+  await panel.click();
   const button = page.getByRole("button", {
     name: "Permanently delete my account",
   });
   await expect(button).toBeDisabled();
-  await page.getByLabel("Type your email").fill(email);
+  const confirmation = page.getByLabel("Type your email");
+  await confirmation.fill(email);
+  await expect(button).toBeEnabled();
+  await panel.click();
+  await expect(confirmation).toHaveValue("");
+  await panel.click();
+  await expect(confirmation).toBeVisible();
+  await expect(button).toBeDisabled();
+  await confirmation.fill(email);
   const deletion = page.waitForRequest(
     (request) => request.method() === "DELETE",
   );
