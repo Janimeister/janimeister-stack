@@ -28,8 +28,9 @@ jobs:
         shell: bash
         run: |
           # Read the commit directly because a shallow log hides its parents.
-          echo "Tested merge: $(git rev-parse HEAD)"
-          git cat-file commit HEAD | awk '
+          merge=$(git rev-parse HEAD)
+          echo "Tested merge: $merge"
+          git cat-file commit HEAD | awk -v merge="$merge" '
             /^$/ { body = 1 }
             !body && /^parent / { parent[++n] = $2 }
             END {
@@ -39,6 +40,13 @@ jobs:
                 print "::error::Expected a merge of the pull request head."
                 exit 1
               }
+              summary = ENVIRON["GITHUB_STEP_SUMMARY"]
+              print "### Tested commits\n" >> summary
+              print "| Revision | Commit |" >> summary
+              print "| --- | --- |" >> summary
+              print "| Tested merge | `" merge "` |" >> summary
+              print "| Base | `" parent[1] "` |" >> summary
+              print "| PR head | `" parent[2] "` |" >> summary
             }
           '
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
