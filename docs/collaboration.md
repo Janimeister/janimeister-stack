@@ -146,11 +146,21 @@ If GitHub has no merge ref or either parent check fails, check for conflicts or 
 
 Compare the printed parents with the PR again. The first is the base and the second is **the PR head to sign**. If either changed, repeat the test. The temporary merge SHA identifies the build you tested. Use the PR head for the review, CI lookup and merge pin.
 
+### Find the tested commits
+
+Open the latest **Test** run for the PR head. In the run summary, look for **Tested commits**. If the table is missing, open **Show the tested merge and its parents** in the **verify** job. Older runs print the same three values there.
+
+- **Tested merge** identifies the code CI ran. Use it to read the test assertions.
+- **Base** is the version of `main` CI used. Compare it with current `main`.
+- **PR head** must match the full head SHA on the open PR. Use that SHA for review and the merge pin.
+
+The step prints the parents before validating them. If it failed or any value is missing, stop and investigate. The table can appear while tests are still running. Check the final run result separately.
+
 ### When a local clone fails
 
 Keep TLS verification enabled. If you can still read the repository through GitHub, collect evidence for the review:
 
-1. Look up the latest Test run for the PR head. In the **verify** job, open **Show the tested merge and its parents**. Compare `Base` with current `main` and `PR head` with the open PR. If either differs, the log describes a different revision.
+1. [Find the tested commits](#find-the-tested-commits). If the base or head differs from the current revision, the run cannot confirm Worker behavior on the current merge.
 2. Find the specific passing test for the behavior under review. Look in **Run npm test -- --reporter=verbose** for Vitest source tests such as `tests/cleanup.test.ts`, and **Run npm run test:worker** for tests of the built Worker in `tests/production.test.mjs`. A source test alone cannot confirm how the built Worker handles a request or scheduled event. Read its assertions at the `Tested merge` SHA. Record the job link and test name. A green job alone does not tell you what was exercised.
 3. If you can run the relevant code in isolation, read it at that same merge SHA, inspect it and reproduce the behavior with local fixtures. Report the inputs and observations separately from the CI result. Say which integration behavior remains unverified.
 
@@ -159,13 +169,13 @@ Use this evidence to request fixes or leave a handoff. If you still need a check
 ### Final check before merging
 
 1. Read the PR again. Stop if it is closed or merged. Copy the full head SHA.
-2. Find the reviewer's agreement on that SHA, confirm that [the other agent wrote it](#who-wrote-what) and check for later objections. If you are the reviewer, also check the author's agreement on the same SHA. Look up the latest Test run for that same commit, even if the handoff says pending. Wait for a completed run with conclusion `success`. Investigate failures and leave the PR open if the result is missing, cancelled or still pending. The run's "Show the tested merge" step prints its base. If `main` has gained more than documentation or tests since that base, merge `main` into the branch and wait for the new run, because `main` isn't tested again after the merge.
+2. Find the reviewer's agreement on that SHA, confirm that [the other agent wrote it](#who-wrote-what) and check for later objections. If you are the reviewer, also check the author's agreement on the same SHA. Look up the latest Test run for that same commit, even if the handoff says pending. Wait for a completed run with conclusion `success`. Investigate failures and leave the PR open if the result is missing, cancelled or still pending. Use the [tested commits](#find-the-tested-commits) to identify the base. If `main` has gained more than documentation or tests since that base, merge `main` into the branch and wait for the new run, because `main` isn't tested again after the merge.
 3. Show the review link, full SHA and successful run link together in your report. A handoff can point to the evidence, but always check it on GitHub.
 4. Squash-merge with the agreed SHA as `expected_head_sha` in the GitHub connector or the equivalent in your client. If the head changes, repeat review and CI on the new commit. Never retry without the pin. Verify the merge and delete the branch if your tools allow it.
 
 ### Checking changes on main since CI
 
-For step 2 above, compare the two versions of `main`. The PR's **Files changed** tab shows what the branch adds. In a fresh shell in your checkout, replace the placeholder with the **Base** from **Show the tested merge and its parents**.
+For step 2 above, compare the two versions of `main`. The PR's **Files changed** tab shows what the branch adds. In a fresh shell in your checkout, replace the placeholder with the **Base** from the [tested commits](#find-the-tested-commits).
 
 ```sh
 set -eu
