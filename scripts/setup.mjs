@@ -23,8 +23,14 @@ function localSettings() {
 }
 
 function keepSettings() {
-  if (!statSync(".dev.vars", { throwIfNoEntry: false })?.isFile()) {
+  const settings = statSync(".dev.vars", { throwIfNoEntry: false });
+  if (!settings?.isFile()) {
     throw new Error("Expected .dev.vars to point to a regular file.");
+  }
+  if (settings.size === 0) {
+    throw new Error(
+      ".dev.vars is empty. Move it aside and run npm run setup again.",
+    );
   }
   console.log("Keeping your existing .dev.vars.");
 }
