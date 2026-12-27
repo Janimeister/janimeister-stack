@@ -5,6 +5,7 @@ import { Hono } from "hono";
 import { newPassword, type LoginOptions } from "../shared/contracts";
 import { recent } from "./access";
 import { account } from "./db/schema";
+import { cancelEmailChange } from "./email-change";
 import type { AppEnv } from "./index";
 import { setsLeakedPassword } from "./leaked-password";
 import { mailLanguage } from "./mail";
@@ -64,6 +65,7 @@ addPassword.post("/", async (c) => {
     ON CONFLICT DO NOTHING`);
   if (!added.meta.changes)
     return c.json({ error: "The password was not added" }, 409);
+  await cancelEmailChange(c.env.DB, me.id);
   c.executionCtx.waitUntil(
     sendNotice(c.env, me, "password-added", mailLanguage(c.req.raw)),
   );

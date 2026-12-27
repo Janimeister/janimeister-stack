@@ -14,6 +14,7 @@ Members who signed up with GitHub or Google could never add a password. They dep
 - The password follows the same rules as others, including [the check for leaked ones](0008-leaked-passwords.md).
 - It never replaces a password, because a change needs the current one. One database statement adds it, so only one of two requests at the same time succeeds. It adds nothing if the session has ended.
 - The member gets [a message](0003-security-emails.md). Other sessions stay signed in, because nothing that worked before was replaced.
+- A pending [email change](0004-email-changes.md) is cancelled, as after a password change, because someone else may have started it.
 - The endpoint is our own instead of Better Auth's `setPassword`, which looks for a password first and adds one in a later step. Better Auth does not offer that over HTTP either.
 - Password reset still sends nothing to members without a password. Otherwise anyone who can read their email could add one without signing in.
 

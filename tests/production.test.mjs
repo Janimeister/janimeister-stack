@@ -1987,18 +1987,24 @@ test("leaked passwords are refused wherever a new one is set", async (t) => {
 test("a member without a password can add one, once", async (t) => {
   const leaked = "password1234";
   let duringCheck;
-  const { db, request, password, signIn, receive } = await emailSetup(
-    t,
-    async ({ url }) => {
-      if (!url.startsWith("https://api.pwnedpasswords.com/range/")) return;
-      await duringCheck?.();
-      return new Response(
-        url.endsWith("/E6B6A")
-          ? "FBD6D76BB5D2041542D7D2E3FAC5BB05593:443416"
-          : "",
-      );
-    },
-  );
+  const {
+    db,
+    request,
+    password,
+    signIn,
+    change,
+    confirm,
+    receive,
+    email: address,
+  } = await emailSetup(t, async ({ url }) => {
+    if (!url.startsWith("https://api.pwnedpasswords.com/range/")) return;
+    await duringCheck?.();
+    return new Response(
+      url.endsWith("/E6B6A")
+        ? "FBD6D76BB5D2041542D7D2E3FAC5BB05593:443416"
+        : "",
+    );
+  });
   const email = "old@example.test";
   const cookie = await signIn();
   const other = await signIn();
@@ -2055,6 +2061,13 @@ test("a member without a password can add one, once", async (t) => {
   assert.equal(await credentials(), 0);
   await receive();
 
+  // A refusal leaves an email change alone, so its first link still works.
+  assert.equal((await change(cookie, "new@example.test", {})).status, 202);
+  const first = await receive("old: " + leave);
+  assert.equal((await add(leaked)).status, 400);
+  assert.equal((await confirm(cookie, first)).status, 202);
+  const last = await receive("new: " + join);
+
   // Only one of two that arrive together is kept and reported.
   const both = [password + "a", password + "b"];
   const statuses = (await Promise.all(both.map((p) => add(p)))).map(
@@ -2064,6 +2077,9 @@ test("a member without a password can add one, once", async (t) => {
   const kept = both[statuses.indexOf(204)];
   assert.equal((await add(password)).status, 409);
   await receive("old: A password was added to your account");
+  // Someone else may have started the change, so a new password stops it.
+  assert.equal((await confirm(cookie, last)).status, 400);
+  assert.equal(await address(), email);
   assert.equal(await credentials(), 1);
   assert.equal(await signsIn(kept), 200);
   for (const refused of [password, both[statuses.indexOf(409)]])
