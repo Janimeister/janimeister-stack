@@ -14,17 +14,41 @@ export function keepPlace(root: HTMLElement) {
         h.compareDocumentPosition(control!) & Node.DOCUMENT_POSITION_FOLLOWING,
     );
   });
+  // Suspense can hide a loading main without removing it. Only check
+  // layout for that temporary focus target.
+  function present(element: Element) {
+    return (
+      element.isConnected &&
+      (!element.matches('main[role="status"]') ||
+        element.getClientRects().length > 0)
+    );
+  }
   // Forget a control that the person left. A removed one also loses focus, but
   // is gone by the time this runs, and switching windows keeps it active.
   root.addEventListener("focusout", () =>
     queueMicrotask(() => {
-      if (control?.isConnected && document.activeElement !== control)
+      if (control && present(control) && document.activeElement !== control)
         control = null;
     }),
   );
   new MutationObserver(() => {
-    if (!control || control.isConnected) return;
+    if (!control || present(control)) return;
+    const focused = document.activeElement;
+    const lost = focused === document.body || focused === control;
+    const loading = control.matches('main[role="status"]');
     control = null;
+    // Skip to content can land on the temporary account status before
+    // there is a heading. Follow it only while it still had focus.
+    if (loading && lost) {
+      const main = [...root.querySelectorAll("main")].find(
+        (m) => m.getClientRects().length > 0,
+      );
+      if (main) {
+        main.tabIndex = -1;
+        main.focus({ preventScroll: true });
+      }
+      return;
+    }
     // Another page moves focus by itself. There this heading is gone too, so
     // this does nothing.
     heading?.setAttribute("tabindex", "-1");

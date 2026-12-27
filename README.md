@@ -229,7 +229,7 @@ The template sets cookies only for signing in and has no analytics.
 
 ## Keyboard navigation
 
-On a fresh page, press Tab to reveal **Skip to content** and Enter to move focus past the header. Press Tab again to reach the first control in the page content.
+On a fresh page, press Tab to reveal **Skip to content** and Enter to move focus past the header. Press Tab again to reach the first control in the page content. If you skip while your account is loading, focus follows the new content unless you move elsewhere first.
 
 ## Language and appearance
 
