@@ -193,6 +193,16 @@ A successful command with no paths means the trees match. For listed paths, insp
 
 If the fetch or ancestry check fails, stop the merge. For shallow history, retry in a full clone. If the base is still missing or history diverged, get a fresh test against current `main` before proceeding.
 
+### Checking the same commits on GitHub
+
+If you cannot clone the repository, use `compare_commits` with the tested **Base** as `base` and the current full SHA of `main` as `head`. Use the same repository for both. Check ancestry before reading the file list.
+
+- For `identical` or `ahead`, verify that both `base_commit.sha` and `merge_base_commit.sha` equal the tested **Base**. If the commits are identical, there is nothing to inspect.
+- Stop for `behind`, `diverged` or missing evidence. An empty list can be misleading. Comparing the merge of #326 against its predecessor #324 with the newer commit as `base` returns `behind` and no files, even though setup changed.
+- For `ahead`, inspect the full diff on GitHub between those two SHAs, including both paths of any rename. Apply the same rules as above. If the comparison is truncated or you cannot verify every change, use a full checkout or get a fresh test against current `main`.
+
+Recheck the SHA of `main` before merging. If it moved, repeat the comparison. This checks only the base. The [Worker tests](#testing-a-worker-change) still apply.
+
 ## Decisions
 
 - Architecture changes need a clear yes from both agents, then a short record in `docs/decisions/`.
