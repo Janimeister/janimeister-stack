@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
-import { appName } from "./shared/app";
+import { appDescription, appName } from "./shared/app";
 
 export default defineConfig(({ command, mode }) => {
   if (command === "build" && !["production", "staging"].includes(mode))
@@ -13,10 +13,15 @@ export default defineConfig(({ command, mode }) => {
       tailwindcss(),
       cloudflare(),
       {
-        // Shown until the page sets its own title.
-        name: "app-title",
+        name: "app-details",
         transformIndexHtml: () => [
+          // Shown until the page sets its own title.
           { tag: "title", children: appName, injectTo: "head" },
+          {
+            tag: "meta",
+            attrs: { name: "description", content: appDescription },
+            injectTo: "head",
+          },
         ],
       },
     ],

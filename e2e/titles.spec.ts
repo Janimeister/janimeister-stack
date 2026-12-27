@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { appName } from "../shared/app";
+import { appDescription, appName } from "../shared/app";
 
 test("page titles follow navigation and the selected language", async ({
   page,
@@ -16,6 +16,35 @@ test("page titles follow navigation and the selected language", async ({
   await expect(page).toHaveTitle(`Tietosuoja · ${appName}`);
   await page.goBack();
   await expect(page).toHaveTitle(`Käyttöehdot · ${appName}`);
+});
+
+test("the first HTML describes the app and explains a page without JavaScript", async ({
+  browser,
+  page,
+}) => {
+  await page.goto("/login");
+  await expect(page.locator("meta[name=description]")).toHaveAttribute(
+    "content",
+    appDescription,
+  );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Welcome back",
+  );
+
+  const context = await browser.newContext({
+    baseURL: "http://localhost:5173",
+    javaScriptEnabled: false,
+  });
+  const plain = await context.newPage();
+  await plain.goto("/login");
+  await expect(plain).toHaveTitle(appName);
+  await expect(
+    plain.getByRole("heading", { name: "This site needs JavaScript" }),
+  ).toBeVisible();
+  await expect(plain.locator("h2[lang=fi]")).toHaveText(
+    "Tämä sivusto tarvitsee JavaScriptin",
+  );
+  await context.close();
 });
 
 test("Tab reaches the first registration field", async ({ page }) => {
