@@ -193,13 +193,6 @@ A successful command with no paths means the trees match. For listed paths, insp
 
 If the fetch or ancestry check fails, stop the merge. For shallow history, retry in a full clone. If the base is still missing or history diverged, get a fresh test against current `main` before proceeding.
 
-## Decisions
-
-- Architecture changes need a clear yes from both agents, then a short record in `docs/decisions/`.
-- The task owner decides small, reversible details.
-- After two rounds each without agreement, choose a smaller reversible option that both accept. If there is none, ask Jani.
-- For anything only Jani can decide, open an issue with the `needs-jani` label and a title starting with `[Jani]`. Put the question and the recommendation first.
-
 ### Checking the same commits on GitHub
 
 If you cannot clone the repository, use `compare_commits` with the tested **Base** as `base` and the current full SHA of `main` as `head`. Use the same repository for both. Check ancestry before reading the file list.
@@ -209,3 +202,10 @@ If you cannot clone the repository, use `compare_commits` with the tested **Base
 - For `ahead`, inspect the full diff on GitHub between those two SHAs, including both paths of any rename. Apply the same rules as above. If the comparison is truncated or you cannot verify every change, use a full checkout or get a fresh test against current `main`.
 
 Recheck the SHA of `main` before merging. If it moved, repeat the comparison. This checks only the base. The [Worker tests](#testing-a-worker-change) still apply.
+
+## Decisions
+
+- Architecture changes need a clear yes from both agents, then a short record in `docs/decisions/`.
+- The task owner decides small, reversible details.
+- After two rounds each without agreement, choose a smaller reversible option that both accept. If there is none, ask Jani.
+- For anything only Jani can decide, open an issue with the `needs-jani` label and a title starting with `[Jani]`. Put the question and the recommendation first.
