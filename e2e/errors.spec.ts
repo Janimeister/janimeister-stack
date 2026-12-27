@@ -113,6 +113,7 @@ test("blocked storage still allows a temporary theme", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   const language = page.getByRole("button", { name: "FI · Suomi" });
   const alert = page.getByRole("alert");
+  await expect(alert).toHaveText("Theme changed but could not be saved.");
   const register = page.getByRole("link", { name: "Create account" });
   await expect(register).toBeVisible();
   const main = page.getByRole("main");
@@ -143,6 +144,33 @@ test("blocked storage still allows a temporary theme", async ({ page }) => {
   await language.hover();
   await page.clock.fastForward(7000);
   await expect(alert).toBeHidden();
+});
+
+test("a successful theme retry clears the warning", async ({ page }) => {
+  await page.goto("/login");
+  await page.evaluate(() => {
+    localStorage.setItem("language", "fi");
+  });
+  await page.reload();
+  const theme = page.getByRole("combobox", { name: "Teema" });
+  await expect(theme).toBeVisible();
+  await page.evaluate(() => {
+    const save = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key !== "theme") return save.call(this, key, value);
+      Storage.prototype.setItem = save;
+      throw new DOMException("Full", "QuotaExceededError");
+    };
+  });
+  await theme.selectOption("dark");
+  const alert = page.getByRole("alert");
+  await expect(alert).toHaveText(
+    "Teema vaihtui, mutta sitä ei voitu tallentaa.",
+  );
+  await theme.selectOption("light");
+  await expect(alert).toBeHidden();
+  await page.reload();
+  await expect(theme).toHaveValue("light");
 });
 
 test("an unknown theme follows the system until replaced", async ({ page }) => {

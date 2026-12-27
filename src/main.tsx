@@ -51,7 +51,10 @@ function Shell() {
     const saved = readPreference("theme");
     return saved === "light" || saved === "dark" ? saved : "system";
   });
-  const [languageErrors, setLanguageErrors] = useState(0);
+  const [warning, setWarning] = useState({ id: 0, message: "" });
+  function warn(message: string) {
+    setWarning(({ id }) => ({ id: id + 1, message }));
+  }
   useEffect(() => {
     const preference = matchMedia("(prefers-color-scheme: dark)");
     const apply = () => {
@@ -77,7 +80,7 @@ function Shell() {
               if (savePreference("language", locale === "fi" ? "en" : "fi")) {
                 location.reload();
               } else {
-                setLanguageErrors((count) => count + 1);
+                warn(t("Could not save language."));
               }
             }}
           >
@@ -95,8 +98,13 @@ function Shell() {
               aria-label={t("Theme")}
               value={theme}
               onChange={(event) => {
-                savePreference("theme", event.target.value);
-                setTheme(event.target.value);
+                const value = event.target.value;
+                setTheme(value);
+                if (savePreference("theme", value)) {
+                  setWarning({ id: 0, message: "" });
+                } else {
+                  warn(t("Theme changed but could not be saved."));
+                }
               }}
             >
               <option value="system">{t("System")}</option>
@@ -107,9 +115,9 @@ function Shell() {
         </div>
         <p id="page-name" className="sr-only" tabIndex={-1} />
       </header>
-      {languageErrors > 0 && (
-        <Toast key={languageErrors} role="alert">
-          {t("Could not save language.")}
+      {warning.message && (
+        <Toast key={warning.id} role="alert">
+          {warning.message}
         </Toast>
       )}
       <Suspense
