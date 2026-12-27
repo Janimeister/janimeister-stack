@@ -253,12 +253,13 @@ test("passkeys can be told apart in both languages", async ({ page }) => {
   ] as const) {
     if (locale === "fi")
       await page.getByRole("button", { name: "FI · Suomi" }).click();
+    // Changing the language reloads the page, so wait for it first.
+    const buttons = page.getByRole("button", { name: remove });
+    await expect(buttons).toHaveCount(4);
     const time = await page.evaluate(
       ([created, locale]) => new Date(created).toLocaleString(locale),
       [created, locale] as const,
     );
-    const buttons = page.getByRole("button", { name: remove });
-    await expect(buttons).toHaveCount(4);
     for (const [index, label] of [
       `Bitwarden, ${added} ${time} · Firefox 140 (Windows)`,
       `${unnamed}, ${added} ${time} · Safari 19 (iPhone)`,
