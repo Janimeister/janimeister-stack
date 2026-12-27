@@ -221,6 +221,7 @@ test("passkeys can be told apart in both languages", async ({ page }) => {
         preview: false,
         twoFactorEnabled: false,
         recoveryCodes: null,
+        canAddPassword: false,
         passkeys,
         joined: created,
         sessions: [],

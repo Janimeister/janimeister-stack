@@ -22,6 +22,10 @@ export const emailChangeRequest = z.strictObject({
 export const emailChangeConfirm = z.strictObject({
   token: z.string().regex(/^[0-9a-f]{64}$/),
 });
+/** The same limits as in worker/auth.ts. */
+export const newPassword = z.strictObject({
+  newPassword: z.string().min(12).max(128),
+});
 /** The mailbox that has to confirm next, or null when the change is done. */
 export type EmailChangeResult = { next: "old" | "new" | null };
 
@@ -41,6 +45,8 @@ export type Account = {
   username: string | null;
   avatar: Avatar;
   providers: string[];
+  // Whether a member without a password may add one.
+  canAddPassword: boolean;
   admin: boolean;
   preview: boolean;
   twoFactorEnabled: boolean;

@@ -84,6 +84,94 @@ test("the password change names its account for password managers", async ({
   await expect(show).toBeVisible();
 });
 
+test("a member without a password can add one", async ({ page }) => {
+  // tests/production.test.mjs covers the real answers.
+  const email = randomUUID() + "@example.test";
+  await page.request.post("/api/auth/sign-up/email", {
+    headers: { origin: "http://localhost:5173" },
+    data: { name: "Member", email, password: randomUUID() },
+  });
+  const account = await (await page.request.get("/api/me")).json();
+  let added = false;
+  await page.route("**/api/me", (route) =>
+    route.fulfill({
+      json: {
+        ...account,
+        providers: added ? ["github", "credential"] : ["github"],
+        canAddPassword: !added,
+      },
+    }),
+  );
+  let answer: { status: number; json?: object } = { status: 500 };
+  const sent: unknown[] = [];
+  await page.route("**/api/me/password", (route) => {
+    const request = route.request();
+    sent.push([
+      request.method(),
+      request.headers()["x-language"],
+      request.postDataJSON(),
+    ]);
+    added = answer.status === 204;
+    return route.fulfill(answer);
+  });
+  await page.setViewportSize({ width: 360, height: 800 });
+  const newPassword = randomUUID();
+  for (const [locale, name, label, failed, leaked, done, title] of [
+    [
+      "en",
+      "Add a password",
+      "New password (at least 12 characters)",
+      "Could not add a password. Try again.",
+      "This password is known from data leaks. Choose one you don't use anywhere else.",
+      "Password added",
+      "Password",
+    ],
+    [
+      "fi",
+      "Lisää salasana",
+      "Uusi salasana (vähintään 12 merkkiä)",
+      "Salasanan lisääminen ei onnistunut. Yritä uudelleen.",
+      "Salasana on mukana tietovuodoissa. Valitse salasana, jota et käytä muualla.",
+      "Salasana lisätty",
+      "Salasana",
+    ],
+  ]) {
+    added = false;
+    sent.length = 0;
+    await page.goto("/settings/security");
+    if (locale === "fi")
+      await page.getByRole("button", { name: "FI · Suomi" }).click();
+    const form = page.getByRole("form", { name });
+    await expect(form.locator("[autocomplete=username]")).toHaveValue(email);
+    const field = form.getByLabel(label);
+    await expect(field).toHaveAttribute("autocomplete", "new-password");
+    await field.fill(newPassword);
+    const alert = form.getByRole("alert");
+    for (const [status, json, text] of [
+      [500, {}, failed],
+      [400, { code: "PASSWORD_LEAKED" }, leaked],
+    ] as const) {
+      answer = { status, json };
+      await field.press("Enter");
+      await expect(alert).toHaveText(text);
+      // What they typed stays, so they can try again.
+      await expect(field).toHaveValue(newPassword);
+      await expect(field).toBeFocused();
+    }
+    expect(
+      (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
+    ).toEqual([]);
+    answer = { status: 204 };
+    await field.press("Enter");
+    await expect(page.getByText(done, { exact: true })).toBeVisible();
+    await expect(form).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: title, exact: true }),
+    ).toBeFocused();
+    expect(sent).toEqual(Array(3).fill(["POST", locale, { newPassword }]));
+  }
+});
+
 test("a leaked password is explained on every page that asks for a new one", async ({
   page,
 }) => {

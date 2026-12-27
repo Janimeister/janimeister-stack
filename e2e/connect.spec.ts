@@ -70,9 +70,15 @@ test("the only sign-in method says why it cannot be disconnected", async ({
   });
   const account = await (await page.request.get("/api/me")).json();
   let providers = ["github"];
+  let canAddPassword = false;
   await page.route("**/api/me", (route) =>
     route.fulfill({
-      json: { ...account, providers, providerIds: { github: "github-id" } },
+      json: {
+        ...account,
+        providers,
+        canAddPassword,
+        providerIds: { github: "github-id" },
+      },
     }),
   );
   await page.route("**/api/providers", (route) =>
@@ -108,6 +114,13 @@ test("the only sign-in method says why it cannot be disconnected", async ({
     "Vähintään yhden näistä kirjautumistavoista on pysyttävä yhdistettynä.",
   );
   await page.getByRole("button", { name: "EN · English" }).click();
+
+  canAddPassword = true;
+  await page.reload();
+  await expect(disconnect).toHaveAccessibleDescription(
+    reason + " You can also add a password under Security.",
+  );
+  canAddPassword = false;
 
   // With another method there is nothing to explain.
   providers = ["github", "credential"];

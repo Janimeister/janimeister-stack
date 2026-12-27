@@ -8,7 +8,7 @@ A new password only had to be 12 to 128 characters long. Passwords such as `pass
 
 ## Decision
 
-- Registration, reset and password change refuse a password that is in [Pwned Passwords](https://haveibeenpwned.com/API/v3#PwnedPasswords). It is free and needs no key.
+- Registration, reset, password change and [adding a password](0009-add-password.md) refuse a password that is in [Pwned Passwords](https://haveibeenpwned.com/API/v3#PwnedPasswords). It is free and needs no key.
 - The Worker sends the first five characters of the password's SHA-1 hash and compares the rest itself. The service never gets the password, the member's address or their IP address. Padding makes the prefix harder to infer from the size of the answer.
 - If the service fails or takes over three seconds, the password is accepted and `password.check_failed` is logged without details. An outage must not stop registration and recovery.
 - The check runs before Better Auth looks at the request. Registration answers the same whether or not the address has an account, and a reset link still works after a refusal.
@@ -19,4 +19,4 @@ A new password only had to be 12 to 128 characters long. Passwords such as `pass
 
 - Passwords from before this check, or leaked later, still work. Checking at sign-in would need another flow for members who have to change theirs.
 - Setting a password waits for one more request, for at most three seconds.
-- When Better Auth gets a new way to set a password, add its path to `worker/leaked-password.ts`.
+- When there is a new way to set a password, add its path to `worker/leaked-password.ts`.

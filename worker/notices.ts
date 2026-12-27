@@ -4,6 +4,7 @@ import { deliver, mailEnabled, type Language } from "./mail";
 const copy = {
   en: {
     password: "Your password was changed",
+    "password-added": "A password was added to your account",
     "authenticator-on": "Two-factor authentication was turned on",
     "authenticator-off": "Two-factor authentication was turned off",
     "recovery-codes": "Your recovery codes were replaced",
@@ -34,6 +35,7 @@ const copy = {
   },
   fi: {
     password: "Salasanasi vaihdettiin",
+    "password-added": "Tilillesi lisättiin salasana",
     "authenticator-on": "Kaksivaiheinen tunnistautuminen otettiin käyttöön",
     "authenticator-off": "Kaksivaiheinen tunnistautuminen poistettiin käytöstä",
     "recovery-codes": "Palautuskoodisi uusittiin",

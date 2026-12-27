@@ -237,6 +237,14 @@ const fi = {
   "Current password": "Nykyinen salasana",
   "Change password": "Vaihda salasana",
   "Password changed": "Salasana vaihdettu",
+  "Add a password": "Lisää salasana",
+  "Password added": "Salasana lisätty",
+  "You can also add a password under Security.":
+    "Voit myös lisätä salasanan Tietoturva-sivulla.",
+  "With a password, you can also sign in with your email address.":
+    "Salasanan avulla voit kirjautua myös sähköpostiosoitteellasi.",
+  "Could not add a password. Try again.":
+    "Salasanan lisääminen ei onnistunut. Yritä uudelleen.",
   "Changing your password signs out your other devices.":
     "Salasanan vaihtaminen kirjaa ulos muut laitteesi.",
   "Could not change your password. Check your current password and try again.":

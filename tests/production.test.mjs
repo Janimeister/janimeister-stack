@@ -54,7 +54,7 @@ async function setup(t, mailbox, turnstile = false, outbound, settings = {}) {
             }),
           );
         }
-        const simulated = outbound?.(request);
+        const simulated = await outbound?.(request);
         if (simulated) return simulated;
         if (request.url.startsWith("https://api.pwnedpasswords.com/range/"))
           return new Response("");
@@ -1873,6 +1873,7 @@ test("sensitive changes name an old sign-in as the reason", async (t) => {
     ["auth/two-factor/disable", {}],
     ["auth/two-factor/generate-backup-codes", {}],
     ["me/email", {}],
+    ["me/password", {}],
     ["me", {}, "DELETE"],
   ])
     assert.deepEqual(
@@ -1981,6 +1982,113 @@ test("leaked passwords are refused wherever a new one is set", async (t) => {
     password: leaked,
   });
   assert.equal(old.status, 200);
+});
+
+test("a member without a password can add one, once", async (t) => {
+  const leaked = "password1234";
+  let duringCheck;
+  const {
+    db,
+    request,
+    password,
+    signIn,
+    change,
+    confirm,
+    receive,
+    email: address,
+  } = await emailSetup(t, async ({ url }) => {
+    if (!url.startsWith("https://api.pwnedpasswords.com/range/")) return;
+    await duringCheck?.();
+    return new Response(
+      url.endsWith("/E6B6A")
+        ? "FBD6D76BB5D2041542D7D2E3FAC5BB05593:443416"
+        : "",
+    );
+  });
+  const email = "old@example.test";
+  const cookie = await signIn();
+  const other = await signIn();
+  // The list shows the latest first.
+  const ending = await signIn();
+  const add = (newPassword, session = cookie) =>
+    request("me/password", session, { newPassword });
+  const account = async () => (await request("me", cookie)).json();
+  const credentials = () =>
+    db
+      .prepare(
+        "SELECT COUNT(*) n FROM account WHERE provider_id = 'credential'",
+      )
+      .first("n");
+  const signsIn = async (password) =>
+    (await request("auth/sign-in/email", "", { email, password })).status;
+
+  // Changing a password needs the current one, so this must not replace it.
+  assert.equal((await account()).canAddPassword, false);
+  assert.equal((await add(password + "1")).status, 409);
+
+  await db
+    .prepare("UPDATE account SET provider_id = 'github', password = NULL")
+    .run();
+  assert.equal((await account()).canAddPassword, true);
+  assert.equal((await request("me/password", "", {})).status, 401);
+  const raw = { newPassword: password };
+  assert.equal((await request("auth/set-password", cookie, raw)).status, 404);
+  for (const wrong of ["x".repeat(11), "x".repeat(129), undefined])
+    assert.equal((await add(wrong)).status, 400);
+  const known = await add(leaked);
+  assert.equal(known.status, 400);
+  assert.equal((await known.json()).code, "PASSWORD_LEAKED");
+
+  // The address has to be confirmed before a password works.
+  await db.prepare("UPDATE user SET email_verified = 0").run();
+  assert.equal((await account()).canAddPassword, false);
+  assert.equal((await add(password)).status, 403);
+  await db.prepare("UPDATE user SET email_verified = 1").run();
+
+  // So does the second factor, if there is one.
+  await db.prepare("UPDATE user SET two_factor_enabled = 1").run();
+  const factor = await add(password);
+  assert.equal(factor.status, 403);
+  assert.deepEqual(await factor.json(), { error: "Second factor required" });
+  await db.prepare("UPDATE user SET two_factor_enabled = 0").run();
+
+  // A session that ends while the password is checked cannot add it.
+  const { id } = (await account()).sessions.find((s) => !s.current);
+  duringCheck = () =>
+    db.prepare("DELETE FROM session WHERE id = ?").bind(id).run();
+  assert.equal((await add(password, ending)).status, 409);
+  duringCheck = undefined;
+  assert.equal(await credentials(), 0);
+  await receive();
+
+  // A refusal leaves an email change alone, so its first link still works.
+  assert.equal((await change(cookie, "new@example.test", {})).status, 202);
+  const first = await receive("old: " + leave);
+  assert.equal((await add(leaked)).status, 400);
+  assert.equal((await confirm(cookie, first)).status, 202);
+  const last = await receive("new: " + join);
+
+  // Only one of two that arrive together is kept and reported.
+  const both = [password + "a", password + "b"];
+  const statuses = (await Promise.all(both.map((p) => add(p)))).map(
+    (r) => r.status,
+  );
+  assert.deepEqual(statuses.toSorted(), [204, 409]);
+  const kept = both[statuses.indexOf(204)];
+  assert.equal((await add(password)).status, 409);
+  await receive("old: A password was added to your account");
+  // Someone else may have started the change, so a new password stops it.
+  assert.equal((await confirm(cookie, last)).status, 400);
+  assert.equal(await address(), email);
+  assert.equal(await credentials(), 1);
+  assert.equal(await signsIn(kept), 200);
+  for (const refused of [password, both[statuses.indexOf(409)]])
+    assert.equal(await signsIn(refused), 401);
+  const { canAddPassword, providers } = await account();
+  assert.equal(canAddPassword, false);
+  assert.deepEqual(providers.toSorted(), ["credential", "github"]);
+  // Other sessions go on, because nothing that worked before was replaced.
+  assert.equal((await request("me", other)).status, 200);
 });
 
 /** Moves the end of a lock, and of the mark that it was reported, to the past. */
@@ -2324,7 +2432,9 @@ test("the export has what is stored about the member and nothing secret", async 
   );
   // The page gets the same, without the parts it does not show.
   for (const session of sessions) delete session.ip;
-  assert.deepEqual(await load("me", cookie), { ...rest, sessions });
+  const { canAddPassword, ...shown } = await load("me", cookie);
+  assert.equal(typeof canAddPassword, "boolean");
+  assert.deepEqual(shown, { ...rest, sessions });
 
   const theirs = await load("me/export", other);
   assert.deepEqual(
