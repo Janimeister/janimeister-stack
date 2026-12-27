@@ -26,6 +26,7 @@ test("every notice is translated and has no link", async () => {
   const standard = { en: "sign out your other", fi: "muista istunnoista" };
   const advice: Record<Notice, { en: string; fi: string }> = {
     password: standard,
+    "password-added": standard,
     "authenticator-on": standard,
     "authenticator-off": standard,
     "recovery-codes": standard,

@@ -1,4 +1,5 @@
 import { verifyChallenge } from "./turnstile";
+import { addPassword, passwordAllowed } from "./add-password";
 import { admin } from "./admin";
 import { cleanup } from "./cleanup";
 import { mailLanguage } from "./mail";
@@ -254,6 +255,7 @@ app.use("/api/me/*", requireIdentity);
 app.use("/api/admin/*", requireIdentity);
 app.route("/api/admin", admin);
 app.route("/api/me/email", emailChange);
+app.route("/api/me/password", addPassword);
 app.on("GET", ["/api/me", "/api/me/export"], async (c) => {
   const { user: me, sessionId } = c.get("identity");
   const db = drizzle(c.env.DB);
@@ -330,8 +332,14 @@ app.on("GET", ["/api/me", "/api/me/export"], async (c) => {
       expires: s.expiresAt.toISOString(),
       agent: s.agent,
     })),
-  } satisfies Account;
-  if (c.req.path === "/api/me") return c.json(answer);
+  } satisfies Omit<Account, "canAddPassword">;
+  if (c.req.path === "/api/me")
+    return c.json({
+      ...answer,
+      canAddPassword:
+        !providers.some((p) => p.provider === "credential") &&
+        passwordAllowed(c.get("options"), me),
+    } satisfies Account);
   // The export also has what is stored about the member but not shown on a page.
   c.header("Content-Disposition", 'attachment; filename="account.json"');
   return c.json({

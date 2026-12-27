@@ -68,6 +68,7 @@ test("checks only new passwords", async () => {
   expect(request).toHaveBeenCalledOnce();
   expect(await check("/change-password", { newPassword: password })).toBe(true);
   expect(await check("/reset-password", { newPassword: password })).toBe(true);
+  expect(await check("/api/me/password", { newPassword: password })).toBe(true);
 });
 
 test.each([true, false])("asks the service only with email: %s", async (on) => {

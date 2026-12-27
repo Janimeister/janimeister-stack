@@ -2,6 +2,7 @@ const newPassword: Record<string, string | undefined> = {
   "/sign-up/email": "password",
   "/reset-password": "newPassword",
   "/change-password": "newPassword",
+  "/api/me/password": "newPassword",
 };
 
 /**
