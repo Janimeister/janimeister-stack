@@ -1,7 +1,8 @@
 import { test } from "@playwright/test";
-for (let run = 0; run < 1000; run++)
+const NAME = "pref";
+for (let run = 0; run < 330; run++)
   test("again " + run, async ({ page }) => {
-    const off = run % 2 === 1;
+    const off = false;
     await page.addInitScript((off) => {
       const w = window as unknown as { log: string[] };
       w.log = [];
@@ -80,11 +81,11 @@ for (let run = 0; run < 1000; run++)
         await check.click();
         await page.waitForTimeout(200);
         console.log(
-          `ZZLOST ${off ? "off" : "on"} run ${run} round ${i} late=${late} second=${await send.isEnabled()} ${JSON.stringify(log.slice(-22))}`,
+          `ZZLOST ${NAME} run ${run} round ${i} late=${late} second=${await send.isEnabled()} ${JSON.stringify(log.slice(-22))}`,
         );
         return;
       }
       await send.click();
     }
-    console.log("ZZOK " + (off ? "off" : "on"));
+    console.log("ZZOK " + NAME);
   });
