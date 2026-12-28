@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
-import { appDescription, appName } from "./shared/app";
+import { appDescription, appName } from "./shared/app.ts";
 
 export default defineConfig(({ command, mode }) => {
   if (command === "build" && !["production", "staging"].includes(mode))
