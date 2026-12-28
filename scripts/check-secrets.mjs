@@ -18,7 +18,9 @@ export function checkSecrets(secrets) {
         secrets[key + "_CLIENT_SECRET"]?.trim() === "<client secret>",
     )
   )
-    throw new Error("Replace the README placeholders in WORKER_SECRETS.");
+    throw new Error(
+      "Replace the placeholders from docs/deploy.md in WORKER_SECRETS.",
+    );
   for (const [left, right] of [
     ["TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY"],
     ["EMAIL_FROM", "RESEND_API_KEY"],

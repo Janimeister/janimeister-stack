@@ -1,6 +1,6 @@
 # Agent guide
 
-Janimeister Stack is a reusable account dashboard template: React and Hono on one Cloudflare Worker, with Better Auth, Drizzle and D1. Read `README.md` for features and setup, and `FOUNDATION.md` for scope.
+Janimeister Stack is a reusable account dashboard template: React and Hono on one Cloudflare Worker, with Better Auth, Drizzle and D1. Read `README.md` for features and setup, the guide in `docs/` that covers your task, and `FOUNDATION.md` for scope.
 
 ## Before using the shared status board
 
@@ -45,4 +45,4 @@ For a quick check of release secret validation, run `node --test tests/secrets.t
 - Keep migrations compatible with the Worker version that is already live. They are applied first.
 - Do not commit `.dev.vars`, credentials, local databases or build output.
 - Do not run the Deploy workflow or `npm run deploy`. Releases belong to the repository owner.
-- Update the README when setup, configuration or behavior changes.
+- When setup, configuration or behavior changes, update the guide that covers it: `docs/deploy.md`, `docs/operate.md`, `docs/accounts.md` or `docs/develop.md`. Keep `README.md` short: what the template is and the first steps.
