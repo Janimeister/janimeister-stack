@@ -8,6 +8,8 @@ export default defineConfig(({ command, mode }) => {
   if (command === "build" && !["production", "staging"].includes(mode))
     throw new Error("Choose production or staging for builds.");
   return {
+    // The site's content security policy blocks data URLs, even for small fonts.
+    build: { assetsInlineLimit: 0 },
     plugins: [
       react(),
       tailwindcss(),
