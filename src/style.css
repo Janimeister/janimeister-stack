@@ -232,6 +232,20 @@ input[name="password"] {
   justify-items: center;
   text-align: center;
 }
+/* In index.html, for a page whose script has not started. */
+.late {
+  animation: late 0s 8s backwards;
+}
+@media (scripting: none) {
+  .late {
+    display: none;
+  }
+}
+@keyframes late {
+  from {
+    visibility: hidden;
+  }
+}
 .banner {
   padding: 42px 5%;
   border-radius: 20px;

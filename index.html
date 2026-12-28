@@ -5,9 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark light" />
     <link rel="icon" href="/mark.svg" />
+    <!-- Loaded from here, so that the messages below have it without scripts. -->
+    <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- The app replaces this when it starts. It stays hidden at first. -->
+      <main class="notice late">
+        <h1>This page is taking too long to load</h1>
+        <p>Check your connection, then <a href="">reload the page</a>.</p>
+        <h2 lang="fi">Sivun lataaminen kestää liian kauan</h2>
+        <p lang="fi">
+          Tarkista verkkoyhteytesi ja <a href="">lataa sivu uudelleen</a>.
+        </p>
+      </main>
+    </div>
     <noscript>
       <main class="notice">
         <h1>This site needs JavaScript</h1>

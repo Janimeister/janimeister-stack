@@ -37,7 +37,6 @@ import { Login } from "./login";
 
 import "@fontsource-variable/manrope";
 import "@fontsource-variable/jetbrains-mono";
-import "./style.css";
 
 const Dashboard = lazy(() =>
   import("./dashboard").then((m) => ({ default: m.Dashboard })),

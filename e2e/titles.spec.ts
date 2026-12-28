@@ -41,9 +41,11 @@ test("the first HTML describes the app and explains a page without JavaScript", 
   await expect(
     plain.getByRole("heading", { name: "This site needs JavaScript" }),
   ).toBeVisible();
-  await expect(plain.locator("h2[lang=fi]")).toHaveText(
+  await expect(plain.locator("noscript h2[lang=fi]")).toHaveText(
     "Tämä sivusto tarvitsee JavaScriptin",
   );
+  // Reloading would not help here, so the other message never shows.
+  await expect(plain.locator("#root main")).toHaveCSS("display", "none");
   await context.close();
 });
 
