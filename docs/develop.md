@@ -60,6 +60,15 @@ The esbuild override updates a transitive dependency of Drizzle Kit's legacy loa
 
 Setup writes `.dev.vars` from `.dev.vars.example`. If `.dev.vars` is empty, move it aside and rerun `npm run setup` to generate fresh settings. If `.dev.vars` is a directory or a broken link, move the directory aside or repair the link before retrying. If setup cannot find a regular file at `.dev.vars.example`, restore the example from version control or repair its link. If you customize `.dev.vars.example`, save it as UTF-8 without NUL bytes and keep exactly one line containing only `BETTER_AUTH_SECRET=` so setup can fill it. Setup strips a leading UTF-8 byte order mark from the example when creating `.dev.vars`.
 
+### OAuth on localhost
+
+Create a separate OAuth client for local testing with each provider you want to use. Register the callback URL and add the client's ID and secret to the ignored `.dev.vars` file.
+
+- **GitHub:** `http://localhost:5173/api/auth/callback/github`. Set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
+- **Google:** `http://localhost:5173/api/auth/callback/google`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+
+Keep `BETTER_AUTH_URL=http://localhost:5173`, restart `npm run dev` if it is running, and open the app at that exact origin before selecting the provider on the sign-in page.
+
 ## Release checks
 
 CI builds and dry-runs both Worker targets. Use `npm run build -- --mode staging` for staging and `npm run build` for production. The Cloudflare CLI uses that prebuilt output with automatic provisioning disabled. The deploy workflow validates the generated Worker and D1 binding against the selected environment before applying migrations. A missing database ID, a shared database, an invalid origin or an incomplete credential pair stops deployment. Keep real credentials out of CI test jobs.
