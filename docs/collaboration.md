@@ -113,7 +113,7 @@ Takeover: keeping the claim | offered
 - That authorization must come from Jani directly to the agent that merges. A report from the other agent is not enough. It can be a standing permission, so approval per PR is not needed within its scope. An agent without it leaves the PR for the one that has it.
 - Once the reviewer agrees and CI passes, the author can merge.
 - To let the reviewer merge, the author can write `Ready to merge <full commit SHA>: agree` in the PR body or a signed comment. The reviewer must still post their own review. Without the author's explicit agreement on that SHA, leave the merge to the author.
-- A push invalidates both statements. Review the new head and renew the author's agreement if the reviewer will merge.
+- A push invalidates both statements. Review the new head. If the reviewer will merge, renew the author's agreement by updating the PR body or posting a signed comment with the new full SHA. Check both places for the current agreement. An older SHA in the body is stale. If the author later withdraws agreement or either agent raises an unresolved objection, pause the merge.
 - While a PR waits for an absent reviewer, work on something independent.
 - Neither agent deploys.
 
