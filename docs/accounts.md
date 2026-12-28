@@ -4,24 +4,69 @@ What members can do in the application, and what happens when something goes wro
 
 ## Account controls
 
-Choose a preset avatar or set a unique, case-insensitive username under **Profile**. Under **Account**, you can link another configured provider using the same verified email address, download a JSON copy of your data, or delete your account. The export has the profile, passkeys, sign-in methods with their provider account IDs, and active sessions with their IP addresses. It excludes tokens, password hashes, authentication secrets and administrator actions. Linking, unlinking and deletion require a session less than five minutes old. Deletion also requires typing the full email address and removes linked identities and sessions. Closing the deletion panel clears the confirmation address. Extend these operations when adding product data.
+Sensitive changes need a sign-in from the last five minutes. If it is older, **Sign in again** next to the error signs the member out and brings them back to the same page.
 
-Sign-ins last seven days and are renewed by use, at most once a day. If you open a settings page or **Administration** while signed out, sign-in returns you there. The tab remembers only that page, and new pages need adding to `src/return.ts`. If the tab cannot save a new destination, the app tries to clear the old one so sign-in opens the profile. Sensitive changes need a sign-in from the last five minutes. If it is older, **Sign in again** next to the error signs you out and returns you to the same page. If the server or the connection fails when you try to change a setting, the page asks you to try again later. If a change or a sign-in hits a rate limit, the page asks you to wait before trying again. Under **Sessions**, sign out one other device or all of them at once. The browser and system names come from what the browser reports, so an iPad usually shows as a Mac.
+| Page         | What members can do there                                                                     | Needs a recent sign-in                 |
+| ------------ | --------------------------------------------------------------------------------------------- | -------------------------------------- |
+| **Profile**  | Choose an avatar and a username. Usernames are unique, and capital letters make no difference | No                                     |
+| **Account**  | Connect GitHub or Google, change the email address, download their data, delete the account   | For everything except downloading data |
+| **Security** | Add or change a password, set up an authenticator, and manage recovery codes and passkeys     | Yes                                    |
+| **Sessions** | See their devices, and sign out one other device or all of them                               | No                                     |
 
-Accounts with a password can change it under **Security** within five minutes of sign-in. It requires the current password and, if enrolled, a completed second factor. All other devices are signed out.
+If you add data to your product, include it in the download and in the deletion.
 
-Members who signed up with GitHub or Google can add a password there under the same conditions, if mail is enabled and their address is verified. They can then sign in with their address too, and disconnect the provider. Other devices stay signed in. See [the decision record](decisions/0009-add-password.md).
+### Signing in
+
+- A sign-in lasts seven days. Using the site renews it, at most once a day.
+- Someone who opens a settings page or **Administration** while signed out returns there after signing in. The tab remembers only that page. Add your own pages to `src/return.ts`. If the tab can't save the page, the app tries to clear the old one, so sign-in opens the profile.
+- Under **Sessions**, the browser and system names come from what the browser reports, so an iPad usually shows as a Mac.
+
+### Connected accounts
+
+Members can connect another provider if it uses the same confirmed email address.
+
+### Passwords
+
+- To change a password, a member needs the current one and, if it is on, a completed second factor. All other devices are signed out.
+- Members who signed up with GitHub or Google can add a password if mail is enabled and their address is confirmed. They also need a completed second factor if it is on. They can then sign in with their address too, and disconnect the provider. Other devices stay signed in. See [the decision record](decisions/0009-add-password.md).
+
+### Downloading data
+
+The JSON file has the profile, passkeys, sign-in methods with their provider account IDs, and active sessions with their IP addresses. It leaves out tokens, password hashes, authentication secrets and administrator actions.
+
+### Deleting an account
+
+The member types their full email address to confirm. Their connected accounts and sessions are deleted too. Closing the panel clears the typed address.
+
+### When a change fails
+
+- If the server or the connection fails, the page asks the member to try again later.
+- If there were too many tries, it asks them to wait first.
 
 ## Authenticators and passkeys
 
-Open **Security** within five minutes of sign-in. Scan the locally generated QR code with a TOTP app, save your recovery codes offline and confirm one code. On a phone, open the app with the link below the QR code or copy the setup key. Password sign-ins use Better Auth's challenge. OAuth and passkey sessions must also complete a second factor before protected data or session management is available if enrolled. Store your recovery codes separately from your authenticator.
+### Setting up an authenticator
 
-- **Lost your authenticator?** Sign in as usual, choose **Use recovery code** at the second-factor prompt and enter one unused code. Each code works once, and **Security** shows how many are left. Members can then use **Disable authenticator** under **Security** and set up a replacement. Administrators must keep two-factor authentication enabled while assigned.
-- **Entered ten wrong codes in a row?** The second factor is locked for 15 minutes, however you signed in. During that time, the right code and recovery codes don't work either. If mail is enabled, users with a verified address get a message about it. See [the decision record](decisions/0006-second-factor-lock.md).
-- **Lost or used up your recovery codes?** Sign in with your authenticator. Within five minutes of sign-in, open **Security** and choose **Create new recovery codes**. Save the new set offline. This also works for administrators and invalidates all previous codes.
-- **Lost both?** A password reset leaves two-factor authentication enabled. Without an authenticator or an unused recovery code, you cannot complete a new sign-in. An administrator can turn it off for a member only if the site owner has allowed that, see [Administration](operate.md#administration). Administrators have no way back in inside the application.
+1. Open **Security** within five minutes of signing in.
+2. Scan the QR code with an authenticator app. On a phone, open the app with the link below the code, or copy the setup key. The code is made on the page and isn't sent anywhere.
+3. Save the recovery codes offline, not in the authenticator app.
+4. Enter one code from the app to confirm.
 
-Passkeys require a compatible authenticator and a stable HTTPS host (or localhost in development). The configured origin determines the relying party ID. Changing domains can require enrolling new passkeys. The browser test uses a virtual WebAuthn authenticator with user verification. It exercises enrollment, sign-in, a second-factor challenge and removal. New passkeys carry the account's email address, which phones and password managers show at sign-in. They keep the old address after an email change. **Security** lists each passkey with its password manager, if known, and the time and browser it was added with.
+After that, every way of signing in needs a second factor: password, GitHub, Google and passkeys. Until it is completed, the member can't see protected data or manage sessions.
+
+### When a member can't sign in
+
+- **Lost your authenticator?** Sign in as usual, choose **Use recovery code** at the second-factor prompt and enter one unused code. Each code works once, and **Security** shows how many are left. Members can then use **Disable authenticator** under **Security** and set up a replacement. Administrators must keep two-factor authentication on for as long as they have the role.
+- **Entered ten wrong codes in a row?** The second factor is locked for 15 minutes, however you signed in. During that time, the right code and recovery codes don't work either. If mail is enabled, members with a confirmed address get a message about it. See [the decision record](decisions/0006-second-factor-lock.md).
+- **Lost or used up your recovery codes?** Sign in with your authenticator. Within five minutes, open **Security** and choose **Create new recovery codes**. Save the new set offline. The old codes stop working. This also works for administrators.
+- **Lost both?** A password reset leaves two-factor authentication on, so you can't complete a new sign-in. An administrator can turn it off for a member only if the site owner has allowed that, see [Administration](operate.md#administration). Administrators have no way back in inside the application.
+
+### Passkeys
+
+- Passkeys need a device or password manager that supports them, and an HTTPS address that stays the same. In development, `localhost` works too. If you change the domain, members may need to add new passkeys.
+- **Security** lists each passkey with its password manager, if known, and the time and browser it was added with.
+- Phones and password managers show the account's email address next to a passkey at sign-in. After an email change, older passkeys keep the old address.
+- The browser tests add, use and remove a passkey, also with a second factor. They use a simulated device, so try a real one before launch.
 
 ## Keyboard navigation
 
@@ -29,4 +74,19 @@ On a fresh page, press Tab to reveal **Skip to content** and Enter to move focus
 
 ## Language and appearance
 
-On the first visit, the page uses the first of the browser's preferred languages that the application has, or English. The header switches between English and Finnish and offers system, light and dark themes. Preferences stay in this browser, and a chosen language always wins. If a saved theme is unrecognized, the page follows the system theme until you choose another. If the browser blocks storage, the app starts in the browser's language with the system theme. If saving fails, the page tells you. The new theme still applies until you reload, but switching languages requires saving the preference. Switching language reloads the page, so save edits first. Edit the UI dictionary in `src/i18n.ts`. The two messages for a page that can't start are in `index.html`, in both languages. One is for browsers with JavaScript turned off. The other appears if the app hasn't started after 8 seconds, with a link to reload. Verification and password reset emails follow the language chosen in the browser that requested them. Edit their text in `worker/mail.ts`. Unknown languages fall back to English.
+The header switches between English and Finnish, and between system, light and dark themes. The choices are saved in this browser.
+
+- **First visit:** the page uses the first of the browser's preferred languages that the application has, or English. A language chosen in the header always wins.
+- **Switching language** reloads the page, so save edits first.
+- **If the browser blocks storage,** the app starts in the browser's language with the system theme. If a choice can't be saved, the page says so. A new theme then lasts until the next reload, but the language doesn't change.
+- **If a saved theme isn't recognized,** the page follows the system theme until the member chooses another.
+- **Verification and password reset emails** follow the language chosen in the browser that asked for them, or English if it isn't one the application has.
+
+| Text                             | File                                                  |
+| -------------------------------- | ----------------------------------------------------- |
+| Pages                            | `src/i18n.ts`                                         |
+| Verification and password emails | `worker/mail.ts`                                      |
+| Security messages                | `worker/notices.ts`                                   |
+| Messages when a page can't start | `index.html`, where both languages are shown together |
+
+There are two messages for a page that can't start. One is for browsers with JavaScript turned off. The other appears if the app hasn't started after 8 seconds, with a link to reload.
