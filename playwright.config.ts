@@ -13,6 +13,9 @@ export default defineConfig({
     contextOptions: { reducedMotion: "reduce" },
     launchOptions: {
       executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+      // Firefox lists earlier entries under a field, and the next click may
+      // only close that list.
+      firefoxUserPrefs: { "browser.formfill.enable": false },
     },
   },
   webServer: {
