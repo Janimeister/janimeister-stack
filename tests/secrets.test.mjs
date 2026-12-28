@@ -44,12 +44,13 @@ test("administrator recovery requires an explicit release opt-in", () => {
     assert.throws(() => check(value), /non-empty strings/);
 });
 
-test("release checks reject each README placeholder independently", () => {
+test("release checks reject each documented placeholder independently", () => {
   const valid = mailSettings();
   checkSecrets(valid);
   const reject = (settings) =>
     assert.throws(() => checkSecrets(settings), {
-      message: "Replace the README placeholders in WORKER_SECRETS.",
+      message:
+        "Replace the placeholders from docs/deploy.md in WORKER_SECRETS.",
     });
   reject({ ...valid, BETTER_AUTH_URL: "https://app.example" });
   for (const provider of ["GITHUB", "GOOGLE"]) {
