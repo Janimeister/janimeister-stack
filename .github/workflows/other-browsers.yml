@@ -21,8 +21,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run setup
-      - run: npx playwright install --with-deps webkit firefox
+      - id: browsers
+        run: npx playwright install --with-deps webkit firefox
       - run: npm run test:e2e -- --browser=webkit
       - run: npm run test:e2e -- --browser=firefox
-        # Also after a failure in WebKit.
-        if: ${{ !cancelled() }}
+        # Still run after a WebKit failure if both browsers were installed.
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
