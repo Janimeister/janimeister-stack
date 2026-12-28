@@ -2,20 +2,41 @@
 
 How to put an application made from this template online, and what to set up before you let people register.
 
+You need a Cloudflare account, a GitHub repository [created from the template](../README.md#create-an-application), and at least one way to sign in: email, GitHub or Google. Email sign-in also needs a Resend account and [Cloudflare's paid Workers plan](#plan-and-cpu-time).
+
+Merging a pull request does not publish anything. You start each release by hand.
+
 ## Steps
 
-The template deliberately starts with a placeholder database ID and a manual release workflow. Merging a pull request does not publish an application.
+Do steps 1 to 4 for both staging and production. Use separate addresses, databases, secrets and OAuth apps for each.
 
-1. Choose separate HTTPS origins for staging and production. Create two D1 databases in Cloudflare. In `cloudflare.config.ts`, enter each database UUID in `targets.production.id` or `targets.staging.id`. Give each Worker and each database a distinct name. Review the changes in the generated repository.
-2. For social login, register at least one [GitHub OAuth app](https://github.com/settings/developers) or [Google web client](https://console.cloud.google.com/auth/clients). Replace `https://app.example` with that origin in the table below. Use GitHub's email permission. Accounts with matching addresses from different providers are not linked automatically.
-3. Create GitHub Actions environments named `staging` and `production`. Restrict both to the default branch and enable production approval where available. In each environment, configure its own credentials. Set the environment variable `CLOUDFLARE_ACCOUNT_ID` and secret `CLOUDFLARE_API_TOKEN`. Scope the token to the target account with Worker script and D1 edit permissions. See [Cloudflare's GitHub Actions guide](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/).
-4. Store the JSON object below as the environment secret `WORKER_SECRETS` in each environment. Use separate origins, secrets and OAuth apps per environment. Replace every placeholder, removing both keys for unused providers. Generate an independent random secret for each application, for example with `node -p "require('node:crypto').randomBytes(32).toString('hex')"`. The release check requires at least 32 characters excluding leading and trailing whitespace. It leaves the supplied value unchanged. Retain the secret across deployments because it also encrypts authenticator secrets and recovery codes. With a different secret, members with two-factor authentication cannot finish signing in.
-5. Run **Actions → Deploy → Run workflow** on the default branch. Select **staging** first. Tests run first. The deploy job checks configuration, applies remote migrations and uploads the Worker, assets and secrets together. Check `/api/health`, then sign in and out with each enabled provider on your configured origin. Exercise recovery, passkey enrollment and admin access using test accounts. Finish the [privacy and terms pages](#privacy-and-terms-pages) before the last staging run. After staging passes, run the workflow again for **production** from the same reviewed revision.
+### 1. Create the databases
+
+1. Choose an HTTPS address for staging and another for production.
+2. Create two D1 databases in Cloudflare.
+3. In `cloudflare.config.ts`, enter their UUIDs in `targets.staging.id` and `targets.production.id`. The template has placeholders there on purpose.
+4. In the same file, give each Worker and each database its own name.
+
+### 2. Register GitHub or Google sign-in
+
+Skip this if you only use email. Create a [GitHub OAuth app](https://github.com/settings/developers) or a [Google web client](https://console.cloud.google.com/auth/clients) with this callback URL, using your own address instead of `https://app.example`. If you register a GitHub App instead of an OAuth app, let it read email addresses.
 
 | Provider | Callback URL                                   |
 | -------- | ---------------------------------------------- |
 | GitHub   | `https://app.example/api/auth/callback/github` |
 | Google   | `https://app.example/api/auth/callback/google` |
+
+Accounts with the same email address from different providers are not linked automatically.
+
+### 3. Set up GitHub Actions
+
+1. In the repository settings, create environments named `staging` and `production`.
+2. Restrict both to the default branch. Turn on approval for production if your GitHub plan has it.
+3. In each environment, add the variable `CLOUDFLARE_ACCOUNT_ID` and the secret `CLOUDFLARE_API_TOKEN`. The token needs permission to edit Worker scripts and D1 in that account only. See [Cloudflare's GitHub Actions guide](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/).
+
+### 4. Add the application's settings
+
+In each environment, add a secret named `WORKER_SECRETS` with JSON like this. Replace every placeholder, and leave out both lines of a provider you don't use.
 
 ```json
 {
@@ -28,37 +49,112 @@ The template deliberately starts with a placeholder database ID and a manual rel
 }
 ```
 
-GitHub and Google are used only to sign in, so their tokens and picture addresses are not saved. To call their APIs for a member, remove `noTokens` from `worker/auth.ts` and the tokens from the cleanup in `worker/provider-data.ts`. Then request the scopes you need, mention the tokens in the privacy notice and ask members to sign in again. Tokens are encrypted with `BETTER_AUTH_SECRET`. See [the decision record](decisions/0007-provider-data.md).
+Create a new random secret for each environment:
 
-Before applying migrations, the workflow rejects the sample origin and OAuth placeholders shown above. Use the exact origin without a trailing slash. Additional hostnames will not accept sign-in. When removing a provider, also remove its secrets from the Worker in Cloudflare. Omitting keys from a deployment may leave existing secrets in place.
+```sh
+node -p "require('node:crypto').randomBytes(32).toString('hex')"
+```
+
+**Keep `BETTER_AUTH_SECRET` the same in later releases.** It also encrypts authenticator secrets and recovery codes, so with a different one, members with two-factor authentication can't finish signing in.
+
+The other settings are in [All settings](#all-settings).
+
+### 5. Release to staging, then production
+
+1. Finish the [privacy and terms pages](#privacy-and-terms-pages).
+2. Open **Actions → Deploy → Run workflow** on the default branch and choose **staging**. The workflow runs the tests, checks the settings, updates the database and uploads the Worker.
+3. On the staging site, open `/api/health`, then sign in and out with every provider you use. With test accounts, try account recovery, adding a passkey and the administrator pages.
+4. Go through [Before opening registration](#before-opening-registration).
+5. Run the workflow again from the same commit and choose **production**.
+
+## All settings
+
+These all go in `WORKER_SECRETS`, as text in quotes. You need the first two and at least one complete way to sign in.
+
+| Setting                                      | What it does                                                                                                                 |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_URL`                            | The site's exact HTTPS address, without a slash at the end. Sign-in doesn't work from any other hostname                     |
+| `BETTER_AUTH_SECRET`                         | A random secret of at least 32 characters, not counting spaces around it                                                     |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`   | Sign-in with GitHub                                                                                                          |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`   | Sign-in with Google                                                                                                          |
+| `RESEND_API_KEY`, `EMAIL_FROM`               | Sign-in with email and password, and all messages to members. See [Email](#email-registration-and-password-recovery)         |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | A check against bots on the email forms. See [Abuse controls](#abuse-controls)                                               |
+| `ADMIN_USER_IDS`                             | The account IDs of administrators, separated by commas. See [Administration](operate.md#administration)                      |
+| `ADMIN_MFA_RESET`                            | `"true"` lets administrators turn off a member's two-factor authentication. See [Administration](operate.md#administration)  |
+| `AUDIT_RETENTION_DAYS`                       | How many days to keep the history of administrator actions, for example `"365"`. See [Data cleanup](operate.md#data-cleanup) |
+
+Settings on the same row work only as a pair. Before it changes the database, the workflow stops if a pair is incomplete, a value is empty or not valid, or an address or a client ID is still the sample above.
+
+**To remove a setting**, take it out of `WORKER_SECRETS` and also delete it from the Worker in Cloudflare. A release without it may leave the old value in place.
 
 ## HTTPS
 
-Pages and API responses tell browsers to use only HTTPS on the application's hostname for 180 days (`Strict-Transport-Security`). Browsers remember this even after the header is removed, so keep HTTPS working on that hostname. Other subdomains are not affected. To cover them too, add `includeSubDomains` in both `public/_headers` and `worker/index.ts`, but only when every subdomain supports HTTPS.
+Pages and API responses tell browsers to use only HTTPS on the application's hostname for 180 days (`Strict-Transport-Security`). Browsers remember this even after the header is removed, so keep HTTPS working on that hostname.
+
+Other subdomains are not affected. To cover them too, add `includeSubDomains` in both `public/_headers` and `worker/index.ts`, but only when every subdomain supports HTTPS.
 
 ## Email registration and password recovery
 
-To enable production password accounts, include both `RESEND_API_KEY` and `EMAIL_FROM` in the same `WORKER_SECRETS` JSON. Use a sending-only Resend key and a sender on a verified domain. At least one complete provider (email, Google or GitHub) is required. Leave both mail keys out for local development and automated tests.
+To let people sign in with email and a password, add `RESEND_API_KEY` and `EMAIL_FROM` to `WORKER_SECRETS`. Use a Resend key that can only send, and a sender on a domain you have verified in Resend. Leave both out for local development and automated tests.
 
-Each verification or password reset email request to Resend times out after eight seconds. The Worker does not retry automatically.
+### Registering
 
-Sign-in requires verification when mail is enabled. Signing in again with valid credentials resends the verification link for unverified accounts. The page says so after registration. Registering with an address that already has an account gives the same answer as a new one, and the address gets a message that it already has an account. Recovery links go to every account with a password and expire after 15 minutes. Links that verify or change an address expire after an hour. Each message says how long its link works, and `linkMinutes` in `worker/mail.ts` sets it. A successful reset signs out existing sessions. It also verifies the address, because the link was sent there. This lets people recover an account that was never verified, including one that someone else registered with their address. Keep recovery URLs out of analytics, logs and email tracking.
+- Members must confirm their address before they can sign in. If they try to sign in with the right password before that, they get a new link.
+- Registering with an address that already has an account gives the same answer as a new one. The address gets a message that it already has an account.
 
-When mail is enabled, users can change their address under **Account**. Both the old and the new mailbox confirm it, unless the user has just completed a second factor that has been on for at least seven days. Test both paths with real mailboxes before launch. See [the decision record](decisions/0004-email-changes.md).
+### Links in messages
 
-Users with a verified address also get a message when their password, authenticator, recovery codes, passkeys, linked sign-in methods or email address change, or their account is deleted. It is sent after the change and never blocks it. They also get one, in both languages, when ten wrong codes lock their second factor, because only someone who completed the first step of a sign-in can do that. A successful sign-in with a recovery code also sends one bilingual message. It includes the number of unused codes when available, never the codes themselves. A failed delivery logs `mail.notice_failed` without details and is not retried. Edit the text in `worker/notices.ts`. See [the decision record](decisions/0003-security-emails.md).
+- Recovery links work for 15 minutes, and links that confirm or change an address for an hour. Each message says how long. Change the times with `linkMinutes` in `worker/mail.ts`.
+- Recovery links go to every account that has a password. A reset signs out all devices and also confirms the address, because the link was sent there. This lets people recover an account that was never confirmed, including one that someone else registered with their address.
+- Sending a confirmation or recovery message is given up after eight seconds and is not tried again.
+- Keep recovery links out of analytics, logs and email tracking.
 
-When mail is enabled, passwords known from data leaks are refused at registration, at reset and when one is added or changed. The Worker sends the first five characters of the password's SHA-1 hash to [Pwned Passwords](https://haveibeenpwned.com/API/v3#PwnedPasswords), never the password or anything about the member. If the service does not answer within three seconds, the password is accepted and `password.check_failed` is logged. Existing passwords keep working. To remove the check, delete its lines in the `before` hook in `worker/auth.ts` and in `worker/add-password.ts`. See [the decision record](decisions/0008-leaked-passwords.md).
+### Changing the address
 
-Password accounts need the Workers Paid plan. Checking one password takes about 60 ms of CPU time, because a slow hash protects stolen passwords. Workers Free [allows 10 ms per request](https://developers.cloudflare.com/workers/platform/limits/), so password sign-in can fail there with error 1102. Local development does not enforce this limit. GitHub, Google and passkey sign-in do not hash a password.
+Members can change their address under **Account**. Both the old and the new mailbox confirm it, unless the member has just used a second factor that has been on for at least seven days. See [the decision record](decisions/0004-email-changes.md).
 
-Test deliverability and Worker CPU usage on your chosen plan before launch.
+### Security messages
+
+Members with a confirmed address get a message when
+
+- their password, authenticator, recovery codes, passkeys, linked sign-in methods or email address change, or their account is deleted
+- ten wrong codes lock their second factor, because only someone who completed the first step of a sign-in can do that
+- someone signs in with a recovery code. The message says how many unused codes are left, if known, but never the codes.
+
+The last two are in both languages. Messages are sent after the change and never block it. If one can't be sent, the Worker logs `mail.notice_failed` without details and doesn't try again. Edit the text in `worker/notices.ts`. See [the decision record](decisions/0003-security-emails.md).
+
+### Leaked passwords
+
+When mail is enabled, passwords known from data leaks are refused at registration, at reset and when one is added or changed. Existing passwords keep working.
+
+The Worker sends the first five characters of the password's SHA-1 hash to [Pwned Passwords](https://haveibeenpwned.com/API/v3#PwnedPasswords), never the password or anything about the member. If the service does not answer within three seconds, the password is accepted and `password.check_failed` is logged.
+
+To remove the check, delete its lines in the `before` hook in `worker/auth.ts` and in `worker/add-password.ts`. See [the decision record](decisions/0008-leaked-passwords.md).
+
+### Plan and CPU time
+
+Signing in with a password needs the Workers Paid plan. Checking one password takes about 60 ms of CPU time, because a slow hash protects stolen passwords. Workers Free [allows 10 ms per request](https://developers.cloudflare.com/workers/platform/limits/), so password sign-in can fail there with error 1102. Local development does not enforce this limit.
+
+GitHub, Google and passkey sign-in do not hash a password.
+
+## GitHub and Google data
+
+GitHub and Google are used only to sign in, so their tokens and picture addresses are not saved. To call their APIs for a member:
+
+1. Remove `noTokens` from `worker/auth.ts` and the tokens from the cleanup in `worker/provider-data.ts`. Tokens are then saved, encrypted with `BETTER_AUTH_SECRET`.
+2. Request the scopes you need.
+3. Mention the tokens in the privacy notice.
+4. Ask members to sign in again.
+
+See [the decision record](decisions/0007-provider-data.md).
 
 ## Abuse controls
 
-Better Auth rate limits use D1 storage and Cloudflare's connecting IP in production. For public email forms, register a [Turnstile widget](https://developers.cloudflare.com/turnstile/get-started/) restricted to the intended hostname. Add both `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` to that environment's `WORKER_SECRETS`. The site key is public. Omit both keys to skip the widget. Removing a key also requires deleting the old secret from the Worker.
+In production, the number of sign-in and account requests from one IP address is limited. The counts are kept in D1.
 
-Email registration, email sign-in and password reset requests then require a fresh challenge. The Worker checks [Siteverify](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/), the hostname and the form action. Verification errors block the request. Before launch, test the real widget, review edge rate limits for the API, monitor delivery volumes and update the privacy notice for the providers in use.
+To also keep bots away from the email forms, create a [Turnstile widget](https://developers.cloudflare.com/turnstile/get-started/) that works only on your hostname. Add its `TURNSTILE_SITE_KEY`, which is public, and `TURNSTILE_SECRET_KEY` to `WORKER_SECRETS`.
+
+Registration, email sign-in and password reset then need a fresh check. The Worker confirms it with [Siteverify](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/), including the hostname and the form. If that fails, the request is refused.
 
 ## Privacy and terms pages
 
@@ -87,4 +183,9 @@ The template sets cookies only for signing in and has no analytics.
 
 ## Before opening registration
 
-No account is an administrator by default. Before opening registration to the public, review your privacy and retention requirements, configure abuse controls, and test the live OAuth consent and callback flows.
+- Create the first administrator. No account is one by default. See [Administration](operate.md#administration).
+- Check the [privacy and terms pages](#privacy-and-terms-pages), and decide how long to keep data.
+- Sign in with a real GitHub and Google account, if you use them. The tests can't do that.
+- If you use email, check that messages reach real mailboxes, and try both ways to change an address. Check the Worker's CPU time on your plan.
+- If you use Turnstile, try the real widget.
+- Decide if the API needs [Cloudflare's own rate limits](https://developers.cloudflare.com/waf/rate-limiting-rules/) too, and keep an eye on how many messages are sent.
