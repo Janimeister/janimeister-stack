@@ -161,6 +161,18 @@ test("pages and API responses send the same HTTPS policy", async (t) => {
   );
 });
 
+test("built stylesheets contain no inline font data", () => {
+  const assets = resolve(output, "assets");
+  const styles = readdirSync(assets, { recursive: true }).filter((name) =>
+    name.endsWith(".css"),
+  );
+  assert.ok(styles.length > 0, "No built stylesheets found");
+  for (const name of styles) {
+    const css = readFileSync(resolve(assets, name), "utf8");
+    assert.ok(!/data:font/i.test(css), `Inline font in ${name}`);
+  }
+});
+
 test("email verification, one-use recovery and session revocation", async (t) => {
   const mail = [];
   const mf = await setup(t, mail);
