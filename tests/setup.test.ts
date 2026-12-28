@@ -64,16 +64,23 @@ test("setup removes a UTF-8 BOM before filling the first line", () => {
   }
 });
 
-test("setup rejects invalid UTF-8 without printing the example", () => {
+test.each([
+  Buffer.from("BETTER_AUTH_SECRET=\nNAME=café\n", "latin1"),
+  // Appending UTF-16LE text can leave valid UTF-8 containing NUL bytes.
+  Buffer.concat([
+    Buffer.from("BETTER_AUTH_SECRET=\r\n"),
+    Buffer.from("NAME=sample\r\n", "utf16le"),
+  ]),
+])("setup rejects invalid encoding %# without printing settings", (example) => {
   const cwd = mkdtempSync(join(tmpdir(), "stack-setup-"));
   try {
     const file = join(cwd, ".dev.vars");
-    const example = Buffer.from("BETTER_AUTH_SECRET=\nNAME=café\n", "latin1");
     writeFileSync(file + ".example", example);
     const script = resolve("scripts/setup.mjs");
     const result = spawnSync(process.execPath, [script], { cwd });
     expect(result.status).toBe(1);
     expect(result.stderr.toString()).toContain("UTF-8");
+    expect(result.stderr.includes(example)).toBe(false);
     expect(result.stderr.toString()).not.toContain("NAME=");
     expect(existsSync(file)).toBe(false);
 

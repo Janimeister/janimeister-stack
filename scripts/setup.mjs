@@ -8,8 +8,10 @@ function localSettings() {
     throw new Error("Expected .dev.vars.example to point to a regular file.");
   }
   const example = readFileSync(path);
-  if (!isUtf8(example)) {
-    throw new Error("Save .dev.vars.example as UTF-8 before running setup.");
+  if (!isUtf8(example) || example.includes(0)) {
+    throw new Error(
+      "Save .dev.vars.example as UTF-8 without NUL bytes before running setup.",
+    );
   }
   const template = example.toString("utf8").replace(/^\uFEFF/, "");
   const assignments = template.match(
