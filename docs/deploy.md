@@ -85,6 +85,8 @@ These all go in `WORKER_SECRETS`, as text in quotes. You need the first two and 
 
 Settings on the same row work only as a pair. Before it changes the database, the workflow stops if a pair is incomplete, a value is empty or not valid, or an address or a client ID is still the sample above.
 
+A release stops if `WORKER_SECRETS` contains an unknown name. The error lists the names without their values. If your application needs a new secret, add its name to `worker-secret-names.ts` before setting its value. The same list controls which secrets the development server reads from `.dev.vars`.
+
 **To remove a setting**, take it out of `WORKER_SECRETS` and also delete it from the Worker in Cloudflare. A release without it may leave the old value in place.
 
 ## HTTPS

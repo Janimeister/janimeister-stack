@@ -1,3 +1,7 @@
+import { workerSecretNames } from "../worker-secret-names.ts";
+
+const knownNames = new Set(workerSecretNames);
+
 export function checkSecrets(secrets) {
   if (
     !secrets ||
@@ -9,6 +13,15 @@ export function checkSecrets(secrets) {
   )
     throw new Error(
       "Use non-empty strings in WORKER_SECRETS and omit unused keys.",
+    );
+  const unknownNames = Object.keys(secrets).filter(
+    (name) => !knownNames.has(name),
+  );
+  if (unknownNames.length)
+    throw new Error(
+      "Unknown settings in WORKER_SECRETS: " +
+        unknownNames.map((name) => JSON.stringify(name)).join(", ") +
+        ". Check worker-secret-names.ts.",
     );
   if (
     secrets.BETTER_AUTH_URL === "https://app.example" ||

@@ -23,9 +23,29 @@ test("release settings must be an object of non-empty strings", () => {
   for (const input of [null, true, 42, "sample", [], ["sample"]]) reject(input);
 
   const valid = mailSettings();
-  checkSecrets({ ...valid, CUSTOM: "sample" });
+  checkSecrets({ ...valid, ADMIN_USER_IDS: "test-id" });
   const invalid = [null, false, 0, "", " \t", ["sample"], { key: "sample" }];
-  for (const value of invalid) reject({ ...valid, CUSTOM: value });
+  for (const value of invalid) reject({ ...valid, ADMIN_USER_IDS: value });
+});
+
+test("release rejects unknown settings and reports only their names", () => {
+  const typos = [
+    ["TURNSTILE_SITEKEY", "TURNSTILE_SECRETKEY"],
+    ["AUDIT_RETENTION_DAY"],
+    ["ADMIN_USERS_IDS"],
+    ["DB"],
+  ];
+  for (const names of typos) {
+    const unknown = Object.fromEntries(
+      names.map((name) => [name, "sample-value-that-must-stay-private"]),
+    );
+    assert.throws(() => checkSecrets({ ...mailSettings(), ...unknown }), {
+      message:
+        "Unknown settings in WORKER_SECRETS: " +
+        names.map((name) => JSON.stringify(name)).join(", ") +
+        ". Check worker-secret-names.ts.",
+    });
+  }
 });
 
 test("administrator recovery requires an explicit release opt-in", () => {

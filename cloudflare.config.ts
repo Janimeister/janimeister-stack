@@ -1,4 +1,5 @@
 import { bindings, defineConfig, triggers } from "cf/config";
+import { workerSecretNames } from "./worker-secret-names.ts";
 
 export const localId = "22efbcd4-14ac-46e7-9e90-37675ea825a4";
 export const targets = {
@@ -37,21 +38,9 @@ export default defineConfig(({ mode }) => {
       env: {
         // Plugin 2 only forwards declared .dev.vars keys. Never bundle values.
         ...(mode === "development"
-          ? {
-              BETTER_AUTH_URL: bindings.secret(),
-              BETTER_AUTH_SECRET: bindings.secret(),
-              ADMIN_USER_IDS: bindings.secret(),
-              ADMIN_MFA_RESET: bindings.secret(),
-              AUDIT_RETENTION_DAYS: bindings.secret(),
-              TURNSTILE_SITE_KEY: bindings.secret(),
-              TURNSTILE_SECRET_KEY: bindings.secret(),
-              EMAIL_FROM: bindings.secret(),
-              RESEND_API_KEY: bindings.secret(),
-              GITHUB_CLIENT_ID: bindings.secret(),
-              GITHUB_CLIENT_SECRET: bindings.secret(),
-              GOOGLE_CLIENT_ID: bindings.secret(),
-              GOOGLE_CLIENT_SECRET: bindings.secret(),
-            }
+          ? Object.fromEntries(
+              workerSecretNames.map((name) => [name, bindings.secret()]),
+            )
           : {}),
         DB: bindings.d1({
           name: database,
