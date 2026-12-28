@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { randomUUID } from "node:crypto";
 
@@ -64,10 +64,14 @@ test("a failed change offers a new sign-in only if the old one is the problem", 
   const email = await register(page);
   const account = await (await page.request.get("/api/me")).json();
   let enrolled = true;
-  let answer: { status: number; json: object } = old;
+  let answer: { status: number; json: object } | "offline" = old;
+  const respond = (route: Route) =>
+    answer === "offline"
+      ? route.abort("internetdisconnected")
+      : route.fulfill(answer);
   await page.route("**/api/me", (route) =>
     route.request().method() === "DELETE"
-      ? route.fulfill(answer)
+      ? respond(route)
       : route.fulfill({
           json: {
             ...account,
@@ -80,7 +84,7 @@ test("a failed change offers a new sign-in only if the old one is the problem", 
           },
         }),
   );
-  await page.route("**/api/me/email", (route) => route.fulfill(answer));
+  await page.route("**/api/me/email", respond);
   for (const path of [
     "two-factor/*",
     "passkey/*",
@@ -88,7 +92,7 @@ test("a failed change offers a new sign-in only if the old one is the problem", 
     "unlink-account",
     "change-password",
   ])
-    await page.route("**/api/auth/" + path, (route) => route.fulfill(answer));
+    await page.route("**/api/auth/" + path, respond);
   await page.route("**/api/providers", (route) =>
     route.fulfill({
       json: { local: true, email: true, github: true, google: true },
@@ -103,16 +107,19 @@ test("a failed change offers a new sign-in only if the old one is the problem", 
     change: () => Promise<void>,
     limited = "Too many attempts. Wait a minute, then try again.",
   ) => {
-    answer = { status: 429, json: {} };
-    await change();
-    await expect(page.getByText(limited, { exact: true })).toBeVisible();
-    await expect(again).toHaveCount(shown);
-
-    answer = { status: 403, json: { error: "Another reason" } };
-    await change();
-    await expect(alert).toHaveCount(shown + 1);
-    await expect(page.getByText(message, { exact: true })).toBeVisible();
-    await expect(again).toHaveCount(shown);
+    const says = async (given: typeof answer, text: string) => {
+      answer = given;
+      await change();
+      await expect(page.getByText(text, { exact: true })).toBeVisible();
+      await expect(alert).toHaveCount(shown + 1);
+      await expect(again).toHaveCount(shown);
+    };
+    // Nothing looked at the input here, so the message must not blame it.
+    const failed = "Request failed. Please try again later.";
+    await says({ status: 503, json: {} }, failed);
+    await says({ status: 429, json: {} }, limited);
+    await says("offline", failed);
+    await says({ status: 403, json: { error: "Another reason" } }, message);
     answer = old;
     await change();
     await expect(again).toHaveCount(++shown);
@@ -146,16 +153,9 @@ test("a failed change offers a new sign-in only if the old one is the problem", 
   await check(details, submit("Recovery codes", "Create new recovery codes"));
   page.on("dialog", (dialog) => dialog.accept());
   await check(passkeys, click("Remove passkey: Passkey, Key"));
-  const changePassword = submit("Change password", "Change password");
-  answer = { status: 503, json: {} };
-  await changePassword();
-  await expect(
-    page.getByText("Request failed. Please try again later.", { exact: true }),
-  ).toBeVisible();
-  await expect(again).toHaveCount(shown);
   await check(
     "Could not change your password. Check your current password and try again.",
-    changePassword,
+    submit("Change password", "Change password"),
   );
   await accessible();
   enrolled = false;

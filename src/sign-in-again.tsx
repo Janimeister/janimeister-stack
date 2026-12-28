@@ -37,17 +37,11 @@ export function ChangeError({
   error: Error;
   children: string;
 }) {
-  if (
-    error instanceof RequestError &&
-    (error.status >= 500 || error.status === 429 || error.leaked)
-  )
-    return <p role="alert">{failureText(error, children)}</p>;
-
-  return error instanceof RequestError && error.signIn ? (
-    <SignInAgain>
-      {t("For security, sign in again before this change.")}
-    </SignInAgain>
-  ) : (
-    <p role="alert">{children}</p>
-  );
+  if (error instanceof RequestError && error.signIn)
+    return (
+      <SignInAgain>
+        {t("For security, sign in again before this change.")}
+      </SignInAgain>
+    );
+  return <p role="alert">{failureText(error, children)}</p>;
 }
