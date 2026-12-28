@@ -25,7 +25,7 @@ On every administrator request, the Worker checks that the account has the role,
 - **Switch the preview on or off.** It changes a banner for signed-in members.
 - **Read the history** of administrator actions, 50 at a time.
 
-Each action and its history entry are saved together. An entry has the account IDs, the action, its target and the time, and stays after an account is deleted. See [Data cleanup](#data-cleanup) to limit how long entries are kept.
+Each change by an administrator is saved together with its history entry. An entry has the account IDs, the action, its target and the time, and stays after an account is deleted. See [Data cleanup](#data-cleanup) to limit how long entries are kept.
 
 ### Helping a member who lost everything
 
@@ -68,15 +68,22 @@ To keep everything again, also delete the setting from the Worker in Cloudflare.
 
 ## Worker error logs
 
-Production and staging save logs in [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/), without a log line for every request. The Worker writes two error events. Each has only its name and a random ID.
+Production and staging save logs in [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/), without a log line for every request.
 
-| Event                   | When                                                          | How to find it                                                                   |
-| ----------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `worker.request_failed` | An unexpected error with status 500, also in sign-in routes   | Search `requestId` for the `X-Request-Id` of the response                        |
-| `auth.error`            | An error in Better Auth that was handled or in the background | By time. Its ID doesn't match any response, and the original message is left out |
+The Worker writes these events. None of them has details about the member or the error.
 
-A handled error may have no event at all.
+| Event                       | When                                                                                                 |
+| --------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `worker.request_failed`     | An unexpected error with status 500, also in sign-in routes                                          |
+| `auth.error`                | An error in Better Auth that it handled itself or that was in the background                         |
+| `mail.notice_failed`        | A message to a member couldn't be sent. See [Security messages](deploy.md#security-messages)         |
+| `mail.change_failed`        | A message about changing an email address couldn't be sent                                           |
+| `password.check_failed`     | A password couldn't be checked, and was accepted. See [Leaked passwords](deploy.md#leaked-passwords) |
+| `cleanup.failed`            | The daily cleanup didn't finish. See [Data cleanup](#data-cleanup)                                   |
+| `cleanup.invalid_retention` | `AUDIT_RETENTION_DAYS` isn't valid. See [Administrator history](#administrator-history)              |
+
+The first two also have a random `requestId`. For `worker.request_failed`, it is the same as the `X-Request-Id` of the response. For `auth.error`, it doesn't match any response. A handled error may have no event at all.
 
 Cloudflare can add its own details to the logs, and also collects other console output and uncaught exceptions. Before release, decide who can read the logs, how long they are kept and if another service gets them. Never write request data or raw errors to the console.
 
-Run `npm test -- tests/worker-errors.test.ts` to see both events with made-up errors. The [release checks](develop.md#release-checks) make sure that logging is set up right for each target.
+Run `npm test -- tests/worker-errors.test.ts` to try the first two events with made-up errors. The [release checks](develop.md#release-checks) make sure that logging is set up right for each target.
