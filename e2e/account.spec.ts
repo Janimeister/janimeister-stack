@@ -90,6 +90,36 @@ test("account, profile persistence, session revocation and logout", async ({
   expect((await page.request.get("/api/me")).status()).toBe(401);
 });
 
+test("account navigation keeps phone-sized touch targets", async ({ page }) => {
+  const width = 320;
+  await page.setViewportSize({ width, height: 800 });
+  const signup = await page.request.post("/api/auth/sign-up/email", {
+    headers: { origin },
+    data: {
+      email: randomUUID() + "@example.test",
+      password,
+      name: "Mobile User",
+    },
+  });
+  expect(signup.ok()).toBe(true);
+  await page.goto("/dashboard");
+
+  const nav = page.getByRole("navigation", { name: "Account" });
+  const links = nav.getByRole("link");
+  const signOut = nav.getByRole("button", { name: "Sign out", exact: true });
+  await expect(links.first()).toBeVisible();
+  await expect(signOut).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+
+  for (const control of await links.or(signOut).all()) {
+    const bounds = await control.boundingBox();
+    if (!bounds) throw new Error("Missing account navigation target");
+    expect(bounds.height).toBeGreaterThanOrEqual(48);
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+  }
+});
+
 test("enforces authentication, origin checks, input shape and account isolation", async ({
   request,
   playwright,
