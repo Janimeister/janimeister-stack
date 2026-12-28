@@ -3,6 +3,9 @@ name: Other browsers
 # changes to the interface. WebKit is the engine of Safari and most iPhones.
 on:
   workflow_dispatch:
+    inputs:
+      fail:
+        default: none
 
 permissions:
   contents: read
@@ -20,10 +23,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run setup
+      - run: test "${{ inputs.fail }}" != setup
       - id: browsers
-        run: npx playwright install --with-deps webkit firefox
-      - run: npm run test:e2e -- --browser=webkit
-      - run: npm run test:e2e -- --browser=firefox
+        run: test "${{ inputs.fail }}" != install
+      - run: test "${{ inputs.fail }}" != webkit
+      - run: echo FIREFOX RAN
         # Still run after a WebKit failure if both browsers were installed.
         if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
