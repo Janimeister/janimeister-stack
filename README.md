@@ -113,6 +113,14 @@ Run `npm test -- tests/worker-errors.test.ts` for synthetic failures. The releas
 
 CI builds and dry-runs both Worker targets. Use `npm run build -- --mode staging` for staging and `npm run build` for production. The Cloudflare CLI uses that prebuilt output with automatic provisioning disabled. The deploy workflow validates the generated Worker and D1 binding against the selected environment before applying migrations. A missing database ID, a shared database, an invalid origin or an incomplete credential pair stops deployment. Keep real credentials out of CI test jobs.
 
+To reproduce the **Build staging with Vite’s native config loader** step in Test, run this from the repository root after `npm ci`:
+
+```sh
+npm exec -- vite build --configLoader native --mode staging
+```
+
+This runs the Vite build directly. In Test, the earlier `npm run build` already runs the TypeScript check. The staging release command above uses Vite’s default loader.
+
 See [the foundation checklist](FOUNDATION.md) for the template's scope.
 
 ## Development checks
