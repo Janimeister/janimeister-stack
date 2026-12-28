@@ -68,6 +68,32 @@ for (const path of ["/register", "/dashboard"]) {
   }
 }
 
+test("a page whose main script is missing explains itself after a while", async ({
+  page,
+}) => {
+  await page.route("**/src/main.tsx*", (route) => route.abort());
+  await page.goto("/login?return=%2Fsettings%2Fsecurity");
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(page.locator("h1")).toHaveText(
+    "This page is taking too long to load",
+  );
+  await expect(page.locator("h1")).toBeHidden();
+  // Skips the wait of several seconds.
+  await page.evaluate(() =>
+    document.getAnimations().forEach((animation) => animation.finish()),
+  );
+  await expect(heading).toBeVisible();
+  await expect(page.locator("h2[lang=fi]")).toBeVisible();
+  expect(
+    (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
+  ).toEqual([]);
+
+  await page.unroute("**/src/main.tsx*");
+  await page.getByRole("link", { name: "lataa sivu uudelleen" }).click();
+  await expect(heading).toHaveText("Welcome back");
+  await expect(page).toHaveURL("/login?return=%2Fsettings%2Fsecurity");
+});
+
 test("a missing file shows a translated page that recovers on reload", async ({
   page,
 }) => {
