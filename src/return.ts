@@ -13,7 +13,8 @@ export function rememberPage(path: string) {
   try {
     sessionStorage.setItem(key, path);
   } catch {
-    // Browser policy can block storage. Sign-in then opens the profile.
+    // Full session storage can still hold an older destination.
+    forgetPage();
   }
 }
 
@@ -31,6 +32,6 @@ export function forgetPage() {
   try {
     sessionStorage.removeItem(key);
   } catch {
-    // Nothing was saved either.
+    // Browser policy can also block removal.
   }
 }
