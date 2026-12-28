@@ -146,9 +146,16 @@ test("a failed change offers a new sign-in only if the old one is the problem", 
   await check(details, submit("Recovery codes", "Create new recovery codes"));
   page.on("dialog", (dialog) => dialog.accept());
   await check(passkeys, click("Remove passkey: Passkey, Key"));
+  const changePassword = submit("Change password", "Change password");
+  answer = { status: 503, json: {} };
+  await changePassword();
+  await expect(
+    page.getByText("Request failed. Please try again later.", { exact: true }),
+  ).toBeVisible();
+  await expect(again).toHaveCount(shown);
   await check(
     "Could not change your password. Check your current password and try again.",
-    submit("Change password", "Change password"),
+    changePassword,
   );
   await accessible();
   enrolled = false;

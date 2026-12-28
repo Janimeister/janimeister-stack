@@ -37,7 +37,10 @@ export function ChangeError({
   error: Error;
   children: string;
 }) {
-  if (error instanceof RequestError && (error.status === 429 || error.leaked))
+  if (
+    error instanceof RequestError &&
+    (error.status >= 500 || error.status === 429 || error.leaked)
+  )
     return <p role="alert">{failureText(error, children)}</p>;
 
   return error instanceof RequestError && error.signIn ? (
