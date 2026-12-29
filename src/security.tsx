@@ -233,6 +233,12 @@ export function Security({ account }: { account: Account }) {
     },
     onSuccess: () => client.invalidateQueries(accountQuery),
   });
+  // Shown in the row of the passkey, or under the button that adds one.
+  const keysFailure = keys.isError && (
+    <ChangeError error={keys.error}>
+      {t("Could not update passkeys. Check device support and try again.")}
+    </ChangeError>
+  );
   const [passwordKey, setPasswordKey] = useState(0);
   const password = useMutation({
     mutationFn: async (form: FormData) => {
@@ -411,6 +417,9 @@ export function Security({ account }: { account: Account }) {
             >
               {t("Remove passkey")}
             </Button>
+            {keys.variables === key.id && keysFailure && (
+              <div className="basis-full">{keysFailure}</div>
+            )}
           </div>
         );
       })}
@@ -421,11 +430,7 @@ export function Security({ account }: { account: Account }) {
       >
         {t("Add passkey")}
       </Button>
-      {keys.isError && (
-        <ChangeError error={keys.error}>
-          {t("Could not update passkeys. Check device support and try again.")}
-        </ChangeError>
-      )}
+      {!keys.variables && keysFailure}
       {(account.canAddPassword || account.providers.includes("credential")) && (
         <h2>{t("Password")}</h2>
       )}
