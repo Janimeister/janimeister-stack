@@ -25,6 +25,7 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         shell: bash
         run: |
           # Read the commit directly because a shallow log hides its parents.
@@ -44,9 +45,12 @@ jobs:
               print "### Tested commits\n" >> summary
               print "| Revision | Commit |" >> summary
               print "| --- | --- |" >> summary
-              print "| Tested merge | `" merge "` |" >> summary
-              print "| Base | `" parent[1] "` |" >> summary
-              print "| PR head | `" parent[2] "` |" >> summary
+              repo = ENVIRON["GITHUB_SERVER_URL"] "/" ENVIRON["GITHUB_REPOSITORY"]
+              commits = repo "/commit/"
+              pr_commits = repo "/pull/" ENVIRON["PR_NUMBER"] "/commits/"
+              printf "| Tested merge | [`%s`](%s%s) |\n", merge, commits, merge >> summary
+              printf "| Base | [`%s`](%s%s) |\n", parent[1], commits, parent[1] >> summary
+              printf "| PR head | [`%s`](%s%s) |\n", parent[2], pr_commits, parent[2] >> summary
             }
           '
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
