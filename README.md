@@ -42,7 +42,7 @@ Open [localhost:5173](http://localhost:5173), choose **Create account** and use 
 
 ## Create an application
 
-1. Choose **Use this template → Create a new repository** on GitHub and copy the default branch. Each generated repository has independent history.
+1. Choose **Use this template → Create a new repository** on GitHub and copy the default branch. Each generated repository has independent history. Clone the new repository, then run `npm ci` and `npm run setup` in it.
 2. Rename the package in `package.json`, run `npm install --package-lock-only`, and set both Worker names and both D1 database names in `cloudflare.config.ts`. Keep the binding named `DB`.
 3. Set the product name and description in `shared/app.ts`. The name is used in page titles, the header, email subjects, authenticator apps and passkeys. Search engines and link previews can show the description. Customize the artwork in `public/` and colors in `src/style.css`.
 4. Remove the instructions specific to this repository.
