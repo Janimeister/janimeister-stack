@@ -50,7 +50,9 @@ Open [localhost:5173](http://localhost:5173), choose **Create account** and use 
    - Delete `docs/collaboration.md` and `.github/ISSUE_TEMPLATE/jani.md`.
    - If you keep `AGENTS.md`, remove the entire **Before using the shared status board** section and keep **Layout** and everything below it.
    - In `.github/ISSUE_TEMPLATE/task.md` and `.github/pull_request_template.md`, remove the two agent signature lines. Rewrite the task description for your team and remove the reviewer merge instructions from the PR template.
-   - In `.prettierignore`, remove the comment `# Keep both agent signature lines adjacent in GitHub templates.` and the three paths immediately below it. Run `npx prettier --write .github/ISSUE_TEMPLATE/task.md .github/pull_request_template.md` to format the two remaining templates.
-5. Add your first product feature under `src/` and its server routes under `worker/`. Validate inputs on the server. Derive ownership from a verified session and scope each read and write to that owner. See `/api/me` and the two-account test.
+   - In `.prettierignore`, remove the comment `# Keep both agent signature lines adjacent in GitHub templates.` and the three paths immediately below it.
+5. Run `npm run format`, because CI checks formatting and a new name or description can change where a line wraps. Then run the [checks](docs/develop.md#development-checks), commit and push.
+6. Add your first product feature under `src/` and its server routes under `worker/`. Validate inputs on the server. Derive ownership from a verified session and scope each read and write to that owner. See `/api/me` and the two-account test.
+7. When you no longer need these steps, remove this section.
 
 When you're ready to put it online, continue with [Deploy an application](docs/deploy.md).

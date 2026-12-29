@@ -2,7 +2,7 @@
 
 How to put an application made from this template online, and what to set up before you let people register.
 
-You need a Cloudflare account, a GitHub repository [created from the template](../README.md#create-an-application), and at least one way to sign in: email, GitHub or Google. Email sign-in also needs a Resend account and [Cloudflare's paid Workers plan](#plan-and-cpu-time).
+You need a Cloudflare account, your application's own GitHub repository, and at least one way to sign in: email, GitHub or Google. Email sign-in also needs a Resend account and [Cloudflare's paid Workers plan](#plan-and-cpu-time).
 
 Merging a pull request does not publish anything. You start each release by hand.
 
