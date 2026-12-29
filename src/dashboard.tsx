@@ -202,6 +202,9 @@ function Sessions({ account }: { account: Account }) {
                   {t("Sign out session")}
                 </Button>
               )}
+              {revokeOne.isError && revokeOne.variables === session.id && (
+                <p role="alert">{t("Could not sign out the session.")}</p>
+              )}
             </div>
           </div>
         );
@@ -220,9 +223,6 @@ function Sessions({ account }: { account: Account }) {
         <p role="alert">{t("Could not sign out other sessions.")}</p>
       )}
       {revoke.isSuccess && <Toast>{t("Other sessions signed out.")}</Toast>}
-      {revokeOne.isError && (
-        <p role="alert">{t("Could not sign out the session.")}</p>
-      )}
       {revokeOne.isSuccess && (
         <Toast key={revokeOne.variables}>{t("Session signed out.")}</Toast>
       )}
