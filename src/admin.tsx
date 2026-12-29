@@ -16,7 +16,7 @@ import type {
   AdminMembers,
   adminChange,
 } from "../shared/contracts";
-import { accountQuery } from "./api";
+import { accountQuery, failureText, refused, RequestError } from "./api";
 import { SignInAgain } from "./sign-in-again";
 
 function activitySummary(count: number, hasMore: boolean) {
@@ -92,10 +92,7 @@ export function Admin() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (!response.ok)
-        throw new Error(
-          data.type === "mfa-reset" && response.status === 403 ? "stale" : "",
-        );
+      if (!response.ok) throw await refused(response);
     },
     onSuccess: () =>
       Promise.all([
@@ -134,6 +131,22 @@ export function Admin() {
   const { stats, flags } = info.data;
   const events = activity.data?.pages.flatMap((page) => page?.events ?? []);
   const { users, total } = members.data ?? { users: [], total: 0 };
+  // Shown next to what was pressed, because the list of members can be long.
+  const failure =
+    change.isError &&
+    (change.error instanceof RequestError && change.error.signIn ? (
+      <SignInAgain>
+        {t(
+          "Sign in again with your second factor and retry within five minutes.",
+        )}
+      </SignInAgain>
+    ) : (
+      <p role="alert">
+        {failureText(change.error, t("Update failed. Please refresh."))}
+      </p>
+    ));
+  const failedFor =
+    change.variables && "id" in change.variables && change.variables.id;
   return (
     <section className="grid gap-6 min-w-0">
       <h2>{t("Administration")}</h2>
@@ -183,16 +196,7 @@ export function Admin() {
           </Button>
         ))}
       </fieldset>
-      {change.isError &&
-        (change.error.message === "stale" ? (
-          <SignInAgain>
-            {t(
-              "Sign in again with your second factor and retry within five minutes.",
-            )}
-          </SignInAgain>
-        ) : (
-          <span role="alert">{t("Update failed. Please refresh.")}</span>
-        ))}
+      {change.variables?.type === "flag" && failure}
       {change.isSuccess && <Toast>{t("Update saved")}</Toast>}
       <h3 className="font-bold">{t("Members")}</h3>
       <form
@@ -301,6 +305,9 @@ export function Admin() {
                   {u.suspended ? t("Reactivate") : t("Suspend")}
                 </Button>
               </div>
+            )}
+            {failedFor === u.id && failure && (
+              <div className="basis-full">{failure}</div>
             )}
           </li>
         ))}

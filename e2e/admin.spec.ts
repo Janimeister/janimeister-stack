@@ -33,7 +33,11 @@ test("administrators can search members and read activity", async ({
     if (route.request().method() === "POST") {
       changes.push(route.request().postDataJSON());
       reset = fresh;
-      return route.fulfill({ status: fresh ? 200 : 403, json: {} });
+      return route.fulfill(
+        fresh
+          ? { json: { ok: true } }
+          : { status: 403, json: { error: "Sign in again" } },
+      );
     }
     return route.fulfill({
       json: {
@@ -401,4 +405,88 @@ test("administrators can read older activity", async ({ page }) => {
   });
   await expect(alert).toContainText("Administration unavailable");
   await expect(rows).toHaveCount(0);
+});
+
+test("a failed change is explained next to the button that was pressed", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.request.post("/api/auth/sign-up/email", {
+    headers: { origin: "http://localhost:5173" },
+    data: {
+      name: "Boss",
+      email: randomUUID() + "@example.test",
+      password: randomUUID(),
+    },
+  });
+  const account = await (await page.request.get("/api/me")).json();
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ json: { ...account, admin: true } }),
+  );
+  let answer: { status: number; error: string } | null = null;
+  await page.route("**/api/admin", (route) => {
+    if (route.request().method() === "POST")
+      return answer
+        ? route.fulfill({
+            status: answer.status,
+            json: { error: answer.error },
+          })
+        : route.abort();
+    return route.fulfill({
+      json: {
+        stats: { members: 20, activeSessions: 1, suspended: 0 },
+        flags: { registration: true, preview: false },
+      } satisfies AdminData,
+    });
+  });
+  await page.route("**/api/admin/members", (route) =>
+    route.fulfill({
+      json: {
+        total: 20,
+        users: Array.from({ length: 20 }, (_, i) => ({
+          id: "u" + i,
+          name: "Member " + i,
+          email: "member" + i + "@example.test",
+          emailVerified: true,
+          username: null,
+          suspended: false,
+          admin: false,
+          mfaReset: true,
+        })),
+      } satisfies AdminMembers,
+    }),
+  );
+  await page.goto("/admin");
+  page.on("dialog", (dialog) => dialog.accept());
+  const alert = page.getByRole("alert");
+  const row = page.getByRole("listitem").filter({ hasText: "Member 15" });
+  const suspend = row.getByRole("button", { name: /^Suspend/ });
+  const failed = async (text: string) => {
+    await expect(alert).toHaveText(text);
+    await expect(alert).toBeInViewport();
+  };
+
+  await suspend.click();
+  await failed("Request failed. Please try again later.");
+  await expect(row.getByRole("alert")).toBeVisible();
+  // Refused, but a new sign-in would not help.
+  answer = { status: 403, error: "Protected administrator" };
+  await row.getByRole("button", { name: /^Turn off two-factor/ }).click();
+  await failed("Update failed. Please refresh.");
+  await expect(page.getByRole("button", { name: "Sign in again" })).toHaveCount(
+    0,
+  );
+  answer = { status: 403, error: "Sign in again" };
+  await row.getByRole("button", { name: /^Turn off two-factor/ }).click();
+  await failed(
+    "Sign in again with your second factor and retry within five minutes.",
+  );
+  await expect(
+    row.getByRole("button", { name: "Sign in again" }),
+  ).toBeInViewport();
+
+  answer = { status: 500, error: "Request failed" };
+  await page.getByRole("button", { name: /^Preview banner/ }).click();
+  await failed("Request failed. Please try again later.");
+  await expect(row.getByRole("alert")).toHaveCount(0);
 });
