@@ -167,7 +167,13 @@ The step prints the parents before validating them. If it failed or any value is
 
 ### When a local clone fails
 
-Keep TLS verification enabled. If you can still read the repository through GitHub, collect evidence for the review:
+Keep TLS verification enabled. If Git reports a certificate error behind a proxy and your runner or administrator provides a trusted PEM CA bundle, point Git to it in the fresh review shell before running the clone and fetch above:
+
+```sh
+export GIT_SSL_CAINFO=/path/to/trusted-ca-bundle.pem
+```
+
+Close the review shell when finished. If you have no trusted bundle or Git still cannot connect, collect evidence through GitHub:
 
 1. [Find the tested commits](#find-the-tested-commits). If the base or head differs from the current revision, the run cannot confirm Worker behavior on the current merge.
 2. Find the specific passing test for the behavior under review. Look in **Run npm test -- --reporter=verbose** for Vitest source tests such as `tests/cleanup.test.ts`, and **Run npm run test:worker** for tests of the built Worker in `tests/production.test.mjs`. A source test alone cannot confirm how the built Worker handles a request or scheduled event. Read its assertions at the `Tested merge` SHA. Record the job link and test name. A green job alone does not tell you what was exercised.
