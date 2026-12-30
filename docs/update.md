@@ -21,8 +21,9 @@ You can do this at any time, even after you have changed the application. Start 
 
    ```sh
    git merge -s ours --allow-unrelated-histories -m "Link to the template" '<template commit>'
-   git push
    ```
+
+3. [Check the issue numbers](#check-the-issue-numbers), then run `git push`.
 
 This changes no files. It only records where your application started. If `main` accepts only pull requests, do it on a branch and [merge that without squashing](#merge-the-pull-request).
 
@@ -44,7 +45,8 @@ In a new clone, add the remote again. The link itself is in the history.
    - **Files you deleted**, such as `docs/collaboration.md`: delete them again with `git rm`.
    - **`package-lock.json`:** resolve `package.json` first. Then run `git checkout --theirs package-lock.json` and `npm install`.
 3. [Check the migrations](#check-the-migrations), even if Git reports no conflict in them.
-4. Run `npm ci`, `npm run setup` and the [checks](develop.md#development-checks). Commit, push and open a pull request.
+4. Run `npm ci`, `npm run setup` and the [checks](develop.md#development-checks), and commit.
+5. [Check the issue numbers](#check-the-issue-numbers). Then push and open a pull request.
 
 ### Check the migrations
 
@@ -67,6 +69,17 @@ If it prints nothing, carry on. If your application has never had a migration of
    ```
 
 4. Review the new SQL and add the statements you noted. Never edit or rename a migration that has already been released.
+
+### Check the issue numbers
+
+Many of the template's commit messages contain text such as `Closes #107`, meaning an issue in the template. When those commits reach your `main`, GitHub reads them as your own issue numbers and [can close those issues](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue). List the numbers after you have committed the merge and before you push it:
+
+```sh
+git fetch origin
+git log origin/main..HEAD --format=%B | grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?):? +#[0-9]+' | sort -u
+```
+
+If any of them is an open issue in your application, write it down and reopen it once the commits are on `main`. A new application has no issues, so there is nothing to reopen.
 
 ### Merge the pull request
 
