@@ -33,7 +33,7 @@ test("a button keeps focus and works once while it is busy", async ({
       password: randomUUID(),
     },
   });
-  await page.goto("/dashboard");
+  await page.goto("/settings/profile");
   const name = page.getByLabel("Display name");
   const save = page.getByRole("button", { name: "Save changes" });
   const avatar = page.getByRole("button", { name: "forest" });

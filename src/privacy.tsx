@@ -121,7 +121,7 @@ export function Privacy({ account }: { account: Account }) {
         >
           <p>
             {t(
-              "Deletion permanently removes your profile, linked sign-ins and sessions. Sign in again if more than five minutes have passed.",
+              "Deletion permanently removes your profile, workouts, linked sign-ins and sessions. Sign in again if more than five minutes have passed.",
             )}
           </p>
           <label>

@@ -23,6 +23,7 @@ On every administrator request, the Worker checks that the account has the role,
 - **Suspend and reactivate members.** Suspending signs out all their devices. After that, signing in with the right password, a passkey or a provider says that the account is suspended, while a wrong password gets the usual answer.
 - **Close registration.** Nobody can then create an account by email, GitHub or Google. The sign-in and registration pages say so, and so does a sign-in with GitHub or Google that has no account yet. Email registration says it for every address and sends no mail. Existing members can still sign in.
 - **Switch the preview on or off.** It changes a banner for signed-in members.
+- **Switch the AI coach on or off.** It needs an API key first. See [AI coach](training.md#ai-coach).
 - **Read the history** of administrator actions, 50 at a time.
 
 Each change by an administrator is saved together with its history entry. An entry has the account IDs, the action, its target and the time, and stays after an account is deleted. See [Data cleanup](#data-cleanup) to limit how long entries are kept.
@@ -79,6 +80,7 @@ The Worker writes these events. None of them has details about the member or the
 | `mail.notice_failed`        | A message to a member couldn't be sent. See [Security messages](deploy.md#security-messages)         |
 | `mail.change_failed`        | A message about changing an email address couldn't be sent                                           |
 | `password.check_failed`     | A password couldn't be checked, and was accepted. See [Leaked passwords](deploy.md#leaked-passwords) |
+| `coach.failed`              | An AI review couldn't be written. See [AI coach](training.md#ai-coach)                               |
 | `cleanup.failed`            | The daily cleanup didn't finish. See [Data cleanup](#data-cleanup)                                   |
 | `cleanup.invalid_retention` | `AUDIT_RETENTION_DAYS` isn't valid. See [Administrator history](#administrator-history)              |
 

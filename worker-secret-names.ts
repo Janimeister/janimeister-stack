@@ -9,6 +9,7 @@ export const workerSecretNames = [
   "TURNSTILE_SECRET_KEY",
   "EMAIL_FROM",
   "RESEND_API_KEY",
+  "ANTHROPIC_API_KEY",
   "GITHUB_CLIENT_ID",
   "GITHUB_CLIENT_SECRET",
   "GOOGLE_CLIENT_ID",

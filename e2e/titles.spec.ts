@@ -84,13 +84,13 @@ test("a link moves focus to the new page", async ({ page }) => {
   await expect(page.locator(":focus")).toHaveCount(0);
   await follow("Terms");
   // Here the account and the page's code load first, after a redirect.
-  await follow(appName, "Profile");
+  await follow(appName, "Workouts");
   await expect(page.getByRole("heading", { name: "Member" })).toBeVisible();
-  await expect(page.locator(":focus")).toHaveText("Profile");
+  await expect(page.locator(":focus")).toHaveText("Workouts");
   await page.goto("/settings/security");
   await follow("Account");
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Profile" })).toBeFocused();
+  await expect(page.getByRole("link", { name: "Workouts" })).toBeFocused();
   expect(
     (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id),
   ).toEqual([]);

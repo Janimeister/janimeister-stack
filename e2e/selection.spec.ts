@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("the chosen avatar stays visible under the pointer", async ({ page }) => {
-  await page.goto("/dashboard");
+  await page.goto("/settings/profile");
   const mountains = page.getByRole("button", { name: "mountains" });
   const forest = page.getByRole("button", { name: "forest" });
   await expect(mountains).toHaveAttribute("aria-pressed", "true");
@@ -33,7 +33,7 @@ test("the chosen avatar stays visible under the pointer", async ({ page }) => {
 
 test("a long name leaves room for the avatar on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto("/dashboard");
+  await page.goto("/settings/profile");
   const name = "Maximiliana Featherstonehaugh";
   await page.getByLabel("Display name").fill(name);
   await page.getByRole("button", { name: "Save changes" }).click();
@@ -47,7 +47,7 @@ test("high contrast mode shows buttons and selections", async ({
 }) => {
   test.skip(browserName === "webkit", "WebKit has no such mode.");
   await page.emulateMedia({ forcedColors: "active" });
-  await page.goto("/dashboard");
+  await page.goto("/settings/profile");
   const banner = page.locator(".banner");
   for (const box of [
     page.getByRole("button", { name: "Save changes" }),

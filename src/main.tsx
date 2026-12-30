@@ -28,6 +28,7 @@ import { Moon, Sun, Monitor } from "lucide-react";
 import { Information } from "./information";
 import { accountQuery } from "./api";
 import { returnPage } from "./return";
+import type { TrainingPage } from "./training";
 import { keepPlace } from "./lost-focus";
 
 import { Recovery } from "./recovery";
@@ -40,6 +41,9 @@ import "@fontsource-variable/jetbrains-mono";
 
 const Dashboard = lazy(() =>
   import("./dashboard").then((m) => ({ default: m.Dashboard })),
+);
+const TrainingPages = lazy(() =>
+  import("./training").then((m) => ({ default: m.TrainingPages })),
 );
 const Challenge = lazy(() =>
   import("./security").then((m) => ({ default: m.Challenge })),
@@ -153,7 +157,8 @@ function Screen({
   mode:
     | "login"
     | "register"
-    | "dashboard"
+    | TrainingPage
+    | "profile"
     | "sessions"
     | "account"
     | "security"
@@ -178,16 +183,17 @@ function Screen({
         </button>
       </main>
     );
-  if (
-    mode === "dashboard" ||
-    mode === "sessions" ||
-    mode === "account" ||
-    mode === "security" ||
-    mode === "admin"
-  ) {
+  if (mode !== "login" && mode !== "register") {
     if (!me.data) return <Navigate to="/login" replace />;
     if (mode === "admin" && !me.data.admin)
       return <Navigate to="/dashboard" replace />;
+    if (
+      mode === "workouts" ||
+      mode === "new" ||
+      mode === "edit" ||
+      mode === "insights"
+    )
+      return <TrainingPages key={me.data.id} account={me.data} page={mode} />;
     return <Dashboard key={me.data.id} account={me.data} page={mode} />;
   }
   return me.data ? (
@@ -296,7 +302,27 @@ const routeTree = root.addChildren([
   createRoute({
     getParentRoute: () => root,
     path: "/dashboard",
-    component: titled("Profile", <Screen mode="dashboard" />),
+    component: titled("Workouts", <Screen mode="workouts" />),
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/workouts/new",
+    component: titled("Log a workout", <Screen mode="new" />),
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/workouts/$id",
+    component: titled("Edit workout", <Screen mode="edit" />),
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/insights",
+    component: titled("Insights", <Screen mode="insights" />),
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/settings/profile",
+    component: titled("Profile", <Screen mode="profile" />),
   }),
   createRoute({
     getParentRoute: () => root,

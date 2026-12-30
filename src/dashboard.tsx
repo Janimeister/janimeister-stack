@@ -23,6 +23,8 @@ import {
 import type { Account, Avatar } from "../shared/contracts";
 import { auth, accountQuery } from "./api";
 import { browserName } from "./browser";
+import { clearDraft } from "./draft";
+import { MainNav } from "./main-nav";
 import { forgetPage } from "./return";
 
 const Admin = lazy(() =>
@@ -235,19 +237,22 @@ export function Dashboard({
   page,
 }: {
   account: Account;
-  page: "dashboard" | "sessions" | "account" | "security" | "admin";
+  page: "profile" | "sessions" | "account" | "security" | "admin";
 }) {
   const Avatar = icons[account.avatar];
-  // The visitor has arrived, so the next sign-in opens the profile again.
+  // The visitor has arrived, so the next sign-in opens the first page again.
   useEffect(forgetPage, []);
   const logout = useMutation({
     mutationFn: async () => {
       if ((await auth.signOut()).error) throw new Error();
+      // Someone else may use this device next.
+      clearDraft(account.id);
       location.replace("/login");
     },
   });
   return (
     <main className="dashboard">
+      <MainNav current="settings" />
       {account.preview && (
         <p role="status" className="mb-4">
           {t("Preview · Features may change.")}
@@ -272,7 +277,7 @@ export function Dashboard({
               {t("Administration")}
             </Link>
           )}
-          <Link to="/dashboard">
+          <Link to="/settings/profile">
             <UserRound />
             {t("Profile")}
           </Link>

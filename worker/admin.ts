@@ -70,6 +70,7 @@ admin.get("/", async (c) => {
       suspended: blocked[0].n,
     },
     flags: await flags(c.env.DB),
+    aiReady: Boolean(c.env.ANTHROPIC_API_KEY),
   } satisfies AdminData);
 });
 

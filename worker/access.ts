@@ -12,6 +12,7 @@ export async function flags(binding: D1Database) {
   return {
     registration: map.get("registration") ?? true,
     preview: map.get("preview") ?? false,
+    ai: map.get("ai") ?? false,
   };
 }
 

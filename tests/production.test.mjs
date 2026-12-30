@@ -5,7 +5,7 @@ import { setTimeout } from "node:timers";
 import { Response, Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { readFileSync, readdirSync } from "node:fs";
 import { Buffer } from "node:buffer";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
@@ -2429,7 +2429,12 @@ test("the export has what is stored about the member and nothing secret", async 
     return response.json();
   };
   const exported = await load("me/export", cookie);
-  const { signInMethods, sessions, ...rest } = exported;
+  const { signInMethods, sessions, training, ...rest } = exported;
+  assert.deepEqual(training, {
+    workouts: [],
+    hiddenInsights: [],
+    coachReview: null,
+  });
   const { created_at: linked } = await db
     .prepare("SELECT created_at FROM account WHERE user_id = ?1")
     .bind(id)
@@ -2607,4 +2612,86 @@ test("each link works for as long as its message says", async (t) => {
     .run();
   await request("me/email/confirm", cookie, { token });
   await check(stored("email-change:%"));
+});
+
+test("the built Worker saves workouts and asks the AI coach only when it is on", async (t) => {
+  const asked = [];
+  const written = { summary: "Good week.", tips: [] };
+  const mf = await setup(
+    t,
+    [],
+    false,
+    async (request) => {
+      if (!request.url.startsWith("https://api.anthropic.com/")) return;
+      asked.push({
+        authorization: request.headers.get("authorization"),
+        body: await request.json(),
+      });
+      return Response.json({
+        id: "msg_test",
+        type: "message",
+        role: "assistant",
+        model: "test",
+        content: [{ type: "text", text: JSON.stringify(written) }],
+        stop_reason: "end_turn",
+        usage: { input_tokens: 1, output_tokens: 1 },
+      });
+    },
+    { ANTHROPIC_API_KEY: "coach-key" },
+  );
+  const db = await mf.getD1Database("DB");
+  const request = client(mf);
+  const password = randomBytes(16).toString("hex");
+  await addMember(db, "member", "member@example.test", password);
+  const cookie = sessionCookie(
+    await request("auth/sign-in/email", "", {
+      email: "member@example.test",
+      password,
+    }),
+  );
+  const today = new Date().toISOString().slice(0, 10);
+  const overview = async () =>
+    (await request("me/training?today=" + today, cookie)).json();
+  const change = (method, path, session, body, from = origin) =>
+    mf.dispatchFetch(origin + "/api/me/training" + path, {
+      method,
+      headers: {
+        origin: from,
+        cookie: session,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+  const path = "/workouts/" + randomUUID();
+  const workout = {
+    date: today,
+    effort: "hard",
+    note: "Private note",
+    exercises: [
+      { kind: "strength", name: "Squat", sets: [{ reps: 5, grams: 60_000 }] },
+    ],
+  };
+  assert.equal((await change("PUT", path, "", workout)).status, 401);
+  assert.equal(
+    (await change("PUT", path, cookie, workout, "https://other.example"))
+      .status,
+    403,
+  );
+  assert.equal((await change("PUT", path, cookie, workout)).status, 204);
+
+  assert.equal((await overview()).coach, null);
+  assert.equal((await change("POST", "/coach", cookie, { today })).status, 404);
+  assert.equal(asked.length, 0);
+  await db.prepare("INSERT INTO feature_flag VALUES ('ai', 1)").run();
+  assert.equal((await change("POST", "/coach", cookie, { today })).status, 204);
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0].authorization, "Bearer coach-key");
+  const sent = JSON.stringify(asked[0].body);
+  assert.ok(sent.includes("Squat"));
+  assert.ok(!sent.includes("Private note"));
+  assert.ok(!sent.includes("example.test"));
+  assert.equal((await overview()).coach.review.summary, written.summary);
+  const exported = await (await request("me/export", cookie)).json();
+  assert.equal(exported.training.workouts[0].note, "Private note");
+  assert.equal(exported.training.coachReview.summary, written.summary);
 });

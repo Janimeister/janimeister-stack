@@ -35,6 +35,7 @@ function auditText(value: string) {
       "reactivated",
       "registration",
       "preview",
+      "ai",
     ] as const
   ).find((k) => k === value);
   return key ? t(key) : value;
@@ -128,7 +129,7 @@ export function Admin() {
     );
   if (!info.data)
     return <section role="status">{t("Loading administration…")}</section>;
-  const { stats, flags } = info.data;
+  const { stats, flags, aiReady } = info.data;
   const events = activity.data?.pages.flatMap((page) => page?.events ?? []);
   const { users, total } = members.data ?? { users: [], total: 0 };
   // Shown next to what was pressed, because the list of members can be long.
@@ -179,11 +180,15 @@ export function Admin() {
       </dl>
       <fieldset className="grid gap-2 min-w-0">
         <legend className="font-bold mb-3">{t("Feature flags")}</legend>
-        {(["registration", "preview"] as const).map((key) => (
+        {(["registration", "preview", "ai"] as const).map((key) => (
           <Button
             key={key}
             className="secondary"
-            disabled={change.isPending}
+            // Without a key it can still be turned off.
+            disabled={
+              change.isPending || (key === "ai" && !aiReady && !flags.ai)
+            }
+            aria-describedby={key === "ai" && !aiReady ? "ai-key" : undefined}
             aria-pressed={flags[key]}
             onClick={() =>
               change.mutate({ type: "flag", key, enabled: !flags[key] })
@@ -191,10 +196,19 @@ export function Admin() {
           >
             {key === "registration"
               ? t("New registrations")
-              : t("Preview banner")}{" "}
+              : key === "ai"
+                ? t("AI coach")
+                : t("Preview banner")}{" "}
             · {flags[key] ? t("On") : t("Off")}
           </Button>
         ))}
+        {!aiReady && (
+          <p id="ai-key" className="text-sm">
+            {t(
+              "To turn on the AI coach, add ANTHROPIC_API_KEY to the Worker first.",
+            )}
+          </p>
+        )}
       </fieldset>
       {change.variables?.type === "flag" && failure}
       {change.isSuccess && <Toast>{t("Update saved")}</Toast>}

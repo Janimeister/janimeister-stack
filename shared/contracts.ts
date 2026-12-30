@@ -71,7 +71,9 @@ export type Account = {
 
 export type AdminData = {
   stats: { members: number; activeSessions: number; suspended: number };
-  flags: { registration: boolean; preview: boolean };
+  flags: { registration: boolean; preview: boolean; ai: boolean };
+  // Whether the Worker has the API key that the AI coach needs.
+  aiReady: boolean;
 };
 export type AdminActivity = {
   events: {
@@ -120,7 +122,7 @@ export const adminChange = z.discriminatedUnion("type", [
   }),
   z.strictObject({
     type: z.literal("flag"),
-    key: z.enum(["registration", "preview"]),
+    key: z.enum(["registration", "preview", "ai"]),
     enabled: z.boolean(),
   }),
 ]);

@@ -4,13 +4,13 @@ import { workerSecretNames } from "./worker-secret-names.ts";
 export const localId = "22efbcd4-14ac-46e7-9e90-37675ea825a4";
 export const targets = {
   production: {
-    name: "janimeister-stack",
-    database: "janimeister-stack",
+    name: "treeni",
+    database: "treeni",
     id: "00000000-0000-0000-0000-000000000000",
   },
   staging: {
-    name: "janimeister-stack-staging",
-    database: "janimeister-stack-staging",
+    name: "treeni-staging",
+    database: "treeni-staging",
     id: "00000000-0000-0000-0000-000000000000",
   },
 };

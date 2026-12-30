@@ -1,11 +1,12 @@
 {
-  "name": "janimeister-stack",
+  "name": "treeni",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=24.14.0"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@better-auth/passkey": "^1.7.32",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@fontsource-variable/manrope": "^5.3.2",

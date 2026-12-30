@@ -13,12 +13,12 @@ Sensitive changes need a sign-in from the last five minutes. If it is older, **S
 | **Security** | Add or change a password, set up an authenticator, and manage recovery codes and passkeys     | Yes                                    |
 | **Sessions** | See their devices, and sign out one other device or all of them                               | No                                     |
 
-If you add data to your product, include it in the download and in the deletion.
+The download and the deletion also cover workouts, hidden insights and the latest AI review. If you add more data, include it in both.
 
 ### Signing in
 
 - A sign-in lasts seven days. Using the site renews it, at most once a day.
-- Someone who opens a settings page or **Administration** while signed out returns there after signing in. The tab remembers only that page. Add your own pages to `src/return.ts`. If the tab can't save the page, the app tries to clear the old one, so sign-in opens the profile.
+- Someone who opens **Insights**, a settings page or **Administration** while signed out returns there after signing in. The tab remembers only that page. Add your own pages to `src/return.ts`. If the tab can't save the page, the app tries to clear the old one, so sign-in opens the workouts.
 - Under **Sessions**, the browser and system names come from what the browser reports, so an iPad usually shows as a Mac.
 
 ### Connected accounts

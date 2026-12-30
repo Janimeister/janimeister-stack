@@ -82,6 +82,7 @@ These all go in `WORKER_SECRETS`, as text in quotes. You need the first two and 
 | `ADMIN_USER_IDS`                             | The account IDs of administrators, separated by commas. See [Administration](operate.md#administration)                      |
 | `ADMIN_MFA_RESET`                            | `"true"` lets administrators turn off a member's two-factor authentication. See [Administration](operate.md#administration)  |
 | `AUDIT_RETENTION_DAYS`                       | How many days to keep the history of administrator actions, for example `"365"`. See [Data cleanup](operate.md#data-cleanup) |
+| `ANTHROPIC_API_KEY`                          | Lets an administrator turn on the AI coach. See [AI coach](training.md#ai-coach)                                             |
 
 Settings on the same row work only as a pair. Before it changes the database, the workflow stops if a pair is incomplete, a value is empty or not valid, or an address or a client ID is still the sample above.
 

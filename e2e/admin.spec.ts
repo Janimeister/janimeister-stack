@@ -42,7 +42,8 @@ test("administrators can search members and read activity", async ({
     return route.fulfill({
       json: {
         stats: { members: 45, activeSessions: 1, suspended: 0 },
-        flags: { registration: true, preview: false },
+        flags: { registration: true, preview: false, ai: false },
+        aiReady: false,
       } satisfies AdminData,
     });
   });
@@ -183,7 +184,8 @@ test("a failed request keeps the administration page usable", async ({
       : route.fulfill({
           json: {
             stats: { members: 45, activeSessions: 1, suspended: 0 },
-            flags: { registration: true, preview: false },
+            flags: { registration: true, preview: false, ai: false },
+            aiReady: false,
           } satisfies AdminData,
         }),
   );
@@ -326,7 +328,8 @@ test("administrators can read older activity", async ({ page }) => {
     route.fulfill({
       json: {
         stats: { members: 0, activeSessions: 1, suspended: 0 },
-        flags: { registration: true, preview: false },
+        flags: { registration: true, preview: false, ai: false },
+        aiReady: false,
       } satisfies AdminData,
     }),
   );
@@ -435,7 +438,8 @@ test("a failed change is explained next to the button that was pressed", async (
     return route.fulfill({
       json: {
         stats: { members: 20, activeSessions: 1, suspended: 0 },
-        flags: { registration: true, preview: false },
+        flags: { registration: true, preview: false, ai: false },
+        aiReady: false,
       } satisfies AdminData,
     });
   });

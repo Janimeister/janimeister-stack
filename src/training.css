@@ -1,0 +1,257 @@
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 26px;
+  border-bottom: 1px solid var(--border);
+}
+.tabs a {
+  width: auto;
+  padding: 12px 14px;
+  border-radius: 10px 10px 0 0;
+  border-bottom: 3px solid transparent;
+}
+.tabs a.active {
+  background: none;
+  border-bottom-color: var(--accent);
+}
+.training {
+  width: min(92%, 720px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.training .tabs {
+  margin-bottom: 6px;
+}
+.training h1 {
+  margin-bottom: 4px;
+}
+.training h2 {
+  font-size: 1.25rem;
+}
+.training h3 {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.card,
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: clamp(18px, 4vw, 26px);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+}
+.card > button,
+.hero > button {
+  justify-self: start;
+}
+.hero {
+  border: 2px solid var(--accent);
+}
+.hero li {
+  padding: 8px 0;
+  color: var(--secondary);
+  overflow-wrap: anywhere;
+}
+.hero li strong {
+  display: block;
+  color: var(--ink);
+}
+.workout-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+  color: var(--secondary);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--border);
+}
+.workout-row strong {
+  color: var(--ink);
+}
+.workout-row svg {
+  flex-shrink: 0;
+}
+.workout-row:hover {
+  background: var(--hover);
+  text-decoration: none;
+}
+li:last-child > .workout-row {
+  border-bottom: 0;
+}
+.insights {
+  display: grid;
+  gap: 12px;
+}
+.insights .card {
+  grid-template-columns: 24px minmax(0, 1fr);
+}
+.insights h2 {
+  font-size: 1rem;
+  letter-spacing: 0;
+}
+.insights .card > svg {
+  color: var(--accent);
+}
+.quiet {
+  min-height: 32px;
+  padding: 0;
+  margin-top: 6px;
+  color: var(--secondary);
+  font-size: 0.83rem;
+  text-decoration: underline;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+}
+.tiles .card {
+  gap: 4px;
+  padding: 16px;
+}
+.tiles dt {
+  color: var(--secondary);
+  font-size: 0.83rem;
+}
+.tiles dd {
+  font-size: 1.7rem;
+  font-weight: 800;
+}
+.chip {
+  min-height: 44px;
+  padding: 6px 14px;
+  gap: 6px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.chip svg {
+  flex-shrink: 0;
+  width: 16px;
+  color: var(--accent);
+}
+.date-field {
+  max-width: 240px;
+}
+.training select,
+.training textarea {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px 15px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.sets {
+  display: grid;
+  gap: 8px;
+}
+.set-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) 42px;
+  align-items: center;
+  gap: 8px;
+  color: var(--secondary);
+  font-size: 0.83rem;
+  font-weight: 700;
+}
+.set-row input {
+  margin-top: 0;
+}
+.set-row input[aria-invalid="true"] {
+  border: 2px solid var(--error);
+}
+.review {
+  color: var(--ink);
+}
+.training summary {
+  width: fit-content;
+  color: var(--secondary);
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.chart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.chart svg {
+  display: block;
+  /* The width comes from the box, so the box must not grow with it. */
+  position: relative;
+  max-width: 100%;
+}
+.chart text {
+  fill: var(--secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.grid-line {
+  stroke: var(--border);
+}
+.crosshair {
+  stroke: var(--secondary);
+}
+.mark {
+  fill: var(--accent);
+}
+.mark.active {
+  opacity: 0.75;
+}
+.series {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.dot {
+  fill: var(--accent);
+  stroke: var(--panel);
+  stroke-width: 2;
+}
+.chart-tip {
+  position: absolute;
+  top: -14px;
+  display: grid;
+  width: max-content;
+  max-width: 200px;
+  padding: 6px 10px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 4px 16px #0002;
+}
+.chart-tip span {
+  color: var(--secondary);
+  font-size: 0.75rem;
+}
+.chart table {
+  width: 100%;
+  margin-top: 10px;
+  font-size: 0.875rem;
+}
+.chart :is(th, td) {
+  padding: 6px 0;
+  text-align: start;
+  border-bottom: 1px solid var(--border);
+}
+@media (max-width: 740px) {
+  .tabs a {
+    flex: 1;
+    justify-content: center;
+    padding: 10px 4px;
+  }
+}

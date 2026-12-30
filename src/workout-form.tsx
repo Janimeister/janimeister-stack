@@ -1,0 +1,545 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { Plus, Trash2, X } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import type { Account } from "../shared/contracts";
+import type { Advice, Effort, Kind, Training } from "../shared/training";
+import { maxSets } from "../shared/app";
+import { RequestError } from "./api";
+import { Button } from "./button";
+import {
+  clearDraft,
+  emptySet,
+  loadDraft,
+  localToday,
+  newDraft,
+  readSet,
+  saveDraft,
+  toDraft,
+  toInput,
+  type Draft,
+  type DraftExercise,
+  type DraftSet,
+} from "./draft";
+import { t } from "./i18n";
+import {
+  refreshTraining,
+  send,
+  setOutcome,
+  workoutQuery,
+  type Outcome,
+} from "./training-api";
+import { dateText, fill, sets } from "./training-format";
+
+const adviceText = {
+  heavier: "Last time went well, so this adds a little weight.",
+  reps: "One more rep than last time.",
+  longer: "Last time felt easy, so this is a little longer.",
+  repeat: "Same as last time.",
+  ease: "It has been a while, so this starts a little lighter.",
+} as const satisfies Record<Advice, string>;
+const effortText = {
+  easy: "Easy",
+  right: "Just right",
+  hard: "Hard",
+} as const satisfies Record<Effort, string>;
+const efforts = Object.keys(effortText) as Effort[];
+const starters: [Parameters<typeof t>[0], Kind][] = [
+  ["Squat", "strength"],
+  ["Bench press", "strength"],
+  ["Deadlift", "strength"],
+  ["Overhead press", "strength"],
+  ["Barbell row", "strength"],
+  ["Pull-up", "strength"],
+  ["Push-up", "strength"],
+  ["Plank", "endurance"],
+  ["Running", "endurance"],
+  ["Walking", "endurance"],
+  ["Cycling", "endurance"],
+  ["Swimming", "endurance"],
+];
+
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+const nameOf = (text: string) => text.replace(/\s+/g, " ").trim();
+
+function Picker({
+  training,
+  taken,
+  onAdd,
+}: {
+  training: Training;
+  taken: DraftExercise[];
+  onAdd: (exercise: DraftExercise) => void;
+}) {
+  const [search, setSearch] = useState("");
+  const name = nameOf(search);
+  const known = training.exercises.map((e) => ({
+    name: e.last.exercise.name,
+    kind: e.last.exercise.kind,
+    draft: () => toDraft(e.next.exercise),
+  }));
+  const fresh = (name: string, kind: Kind): DraftExercise => ({
+    key: crypto.randomUUID(),
+    name,
+    kind,
+    sets: [emptySet()],
+  });
+  const choices = [
+    ...known,
+    ...starters
+      .map(([key, kind]) => ({ name: t(key), kind }))
+      .filter((s) => !known.some((k) => same(k.name, s.name)))
+      .map((s) => ({ ...s, draft: () => fresh(s.name, s.kind) })),
+  ];
+  const free = choices.filter(
+    (choice) =>
+      !taken.some((e) => same(e.name, choice.name) && e.kind === choice.kind),
+  );
+  const matches = free
+    .filter((c) => c.name.toLowerCase().includes(name.toLowerCase()))
+    .slice(0, name ? 12 : 8);
+  const exact = [...choices, ...taken].some((c) => same(c.name, name));
+  const add = (exercise: DraftExercise) => {
+    setSearch("");
+    onAdd(exercise);
+  };
+  return (
+    <section className="card">
+      <h2>{t("Add an exercise")}</h2>
+      <label>
+        {t("Search or type a new name")}
+        <input
+          type="search"
+          value={search}
+          maxLength={60}
+          autoComplete="off"
+          onChange={(event) => setSearch(event.target.value)}
+          onKeyDown={(event) => {
+            // Enter would save the whole workout.
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+            if (name && matches[0]) add(matches[0].draft());
+          }}
+        />
+      </label>
+      {known.length > 0 && !name && (
+        <p className="text-sm">{t("Your usual choices come first.")}</p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {matches.map((choice) => (
+          <button
+            type="button"
+            className="secondary chip"
+            key={choice.kind + choice.name}
+            onClick={() => add(choice.draft())}
+          >
+            <Plus aria-hidden />
+            {choice.name}
+          </button>
+        ))}
+        {name &&
+          !exact &&
+          (["strength", "endurance"] as const).map((kind) => (
+            <button
+              type="button"
+              className="secondary chip"
+              key={kind}
+              onClick={() => add(fresh(name, kind))}
+            >
+              <Plus aria-hidden />
+              {fill(
+                kind === "strength"
+                  ? "Add “{name}” with weight and reps"
+                  : "Add “{name}” with time and distance",
+                { name },
+              )}
+            </button>
+          ))}
+      </div>
+    </section>
+  );
+}
+
+function ExerciseCard({
+  exercise,
+  training,
+  checked,
+  full,
+  onChange,
+  onRemove,
+}: {
+  exercise: DraftExercise;
+  training?: Training;
+  checked: boolean;
+  full: boolean;
+  onChange: (sets: DraftSet[]) => void;
+  onRemove: () => void;
+}) {
+  const { name, kind, sets: rows } = exercise;
+  const help = useId();
+  const known = training?.exercises.find(
+    ({ last }) => same(last.exercise.name, name) && last.exercise.kind === kind,
+  );
+  const [first, second] =
+    kind === "strength"
+      ? ([t("Weight (kg)"), t("Reps")] as const)
+      : ([t("Time (min)"), t("Distance (km)")] as const);
+  const change = (key: string, value: Partial<DraftSet>) =>
+    onChange(rows.map((set) => (set.key === key ? { ...set, ...value } : set)));
+  return (
+    <section className="card">
+      <div className="flex justify-between items-start gap-3">
+        <h2 className="min-w-0" id={exercise.key} tabIndex={-1}>
+          {name}
+        </h2>
+        <button
+          type="button"
+          className="icon shrink-0"
+          aria-label={`${t("Remove exercise")}: ${name}`}
+          onClick={onRemove}
+        >
+          <Trash2 />
+        </button>
+      </div>
+      {known && (
+        <p className="text-sm">
+          {t("Last time:")} {sets(known.last.exercise)} (
+          {dateText(known.last.date, { day: "numeric", month: "short" })}).{" "}
+          {t(adviceText[known.next.advice])}
+        </p>
+      )}
+      <div className="sets">
+        <div className="set-row" aria-hidden="true">
+          <span>{t("Set")}</span>
+          <span>{first}</span>
+          <span>{second}</span>
+        </div>
+        {rows.map((set, i) => {
+          const read = readSet(kind, set);
+          const field = (key: "first" | "second", label: string) => (
+            <input
+              // A time can have a colon, which number keyboards on phones lack.
+              inputMode={label === t("Time (min)") ? "text" : "decimal"}
+              autoComplete="off"
+              maxLength={10}
+              aria-label={`${name}, ${t("Set").toLowerCase()} ${i + 1}, ${label}`}
+              aria-describedby={i ? undefined : help}
+              aria-invalid={checked && read[key] === null}
+              value={set[key]}
+              onChange={(event) =>
+                change(set.key, { [key]: event.target.value })
+              }
+            />
+          );
+          return (
+            <div className="set-row" key={set.key}>
+              <span aria-hidden="true">{i + 1}</span>
+              {field("first", first)}
+              {field("second", second)}
+              <Button
+                type="button"
+                className="icon"
+                disabled={rows.length === 1}
+                aria-label={`${t("Remove set")} ${i + 1}: ${name}`}
+                onClick={() => onChange(rows.filter((s) => s.key !== set.key))}
+              >
+                <X />
+              </Button>
+            </div>
+          );
+        })}
+      </div>
+      <p className="text-sm" id={help}>
+        {kind === "strength"
+          ? t("Leave the weight empty for body weight.")
+          : t("The distance is optional.")}
+      </p>
+      <Button
+        type="button"
+        className="secondary"
+        disabled={full}
+        aria-label={`${t("Add set")}: ${name}`}
+        onClick={() =>
+          onChange([...rows, { ...rows[rows.length - 1], key: emptySet().key }])
+        }
+      >
+        <Plus aria-hidden />
+        {t("Add set")}
+      </Button>
+    </section>
+  );
+}
+
+function WorkoutForm({
+  title,
+  filled,
+  initial,
+  training,
+  hints,
+  onEdit,
+  onDone,
+  remove,
+}: {
+  title: string;
+  filled?: boolean;
+  initial: Draft;
+  training: Training;
+  hints: boolean;
+  onEdit?: (draft: Draft) => void;
+  onDone: () => void;
+  remove: { label: string; question: string; saved: boolean };
+}) {
+  const client = useQueryClient();
+  const navigate = useNavigate();
+  const form = useRef<HTMLFormElement>(null);
+  const [draft, setDraft] = useState(initial);
+  const [problem, setProblem] = useState("");
+  const [added, setAdded] = useState("");
+  // The new exercise appears above the button that was pressed.
+  useEffect(() => {
+    if (added) document.getElementById(added)?.focus();
+  }, [added]);
+  const edit = (change: Partial<Draft>) => {
+    const next = { ...draft, ...change };
+    setDraft(next);
+    onEdit?.(next);
+  };
+  const leave = async (outcome?: Outcome) => {
+    onDone();
+    if (outcome) setOutcome(client, outcome);
+    // The next page then starts with what this workout changed.
+    await refreshTraining(client);
+    await navigate({ to: "/dashboard" });
+  };
+  const path = "/workouts/" + draft.id;
+  const save = useMutation({
+    mutationFn: async () => {
+      const input = toInput(draft);
+      if (!input) throw new Error();
+      await send("PUT", path, input);
+    },
+    onSuccess: () => leave("Workout saved"),
+  });
+  const discard = useMutation({
+    mutationFn: async () => {
+      if (remove.saved)
+        await send("DELETE", path).catch((error) => {
+          // Someone who pressed twice, or on another device, has the same wish.
+          if (!(error instanceof RequestError && error.status === 404))
+            throw error;
+        });
+    },
+    onSuccess: () => leave(remove.saved ? "Workout deleted" : undefined),
+  });
+  const busy = save.isPending || discard.isPending;
+  const count = draft.exercises.reduce((sum, e) => sum + e.sets.length, 0);
+  const full = count >= maxSets;
+  const submit = () => {
+    if (busy) return;
+    save.reset();
+    if (!draft.exercises.length)
+      return setProblem(t("Add at least one exercise first."));
+    if (!draft.date || draft.date > localToday())
+      return setProblem(t("Choose a date that is not in the future."));
+    if (!toInput(draft)) {
+      setProblem(
+        t(
+          "Check the marked fields. Use numbers such as 62.5, or 25:30 for a time.",
+        ),
+      );
+      // After the fields have been marked.
+      requestAnimationFrame(() =>
+        form.current
+          ?.querySelector<HTMLElement>('[aria-invalid="true"]')
+          ?.focus(),
+      );
+      return;
+    }
+    setProblem("");
+    save.mutate();
+  };
+  return (
+    <form
+      ref={form}
+      noValidate
+      className="contents"
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+    >
+      <h1>{title}</h1>
+      {filled && (
+        <p>
+          {t(
+            "Filled in from what you did before. Change anything that went differently.",
+          )}
+        </p>
+      )}
+      <label className="date-field">
+        {t("Date")}
+        <input
+          type="date"
+          required
+          max={localToday()}
+          value={draft.date}
+          onChange={(event) => edit({ date: event.target.value })}
+        />
+      </label>
+      {draft.exercises.map((exercise) => (
+        <ExerciseCard
+          key={exercise.key}
+          exercise={exercise}
+          training={hints ? training : undefined}
+          checked={Boolean(problem)}
+          full={full}
+          onChange={(sets) =>
+            edit({
+              exercises: draft.exercises.map((e) =>
+                e.key === exercise.key ? { ...e, sets } : e,
+              ),
+            })
+          }
+          onRemove={() =>
+            edit({
+              exercises: draft.exercises.filter((e) => e.key !== exercise.key),
+            })
+          }
+        />
+      ))}
+      {draft.exercises.length < 30 && !full && (
+        <Picker
+          training={training}
+          taken={draft.exercises}
+          onAdd={(exercise) => {
+            setProblem("");
+            edit({ exercises: [...draft.exercises, exercise] });
+            setAdded(exercise.key);
+          }}
+        />
+      )}
+      <section className="card">
+        <fieldset>
+          <legend className="font-bold text-sm mb-2">
+            {t("How did it feel? (optional)")}
+          </legend>
+          <div className="flex flex-wrap gap-2">
+            {efforts.map((effort) => (
+              <button
+                key={effort}
+                type="button"
+                className="secondary"
+                aria-pressed={draft.effort === effort}
+                onClick={() =>
+                  edit({ effort: draft.effort === effort ? null : effort })
+                }
+              >
+                {t(effortText[effort])}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <label>
+          {t("Note (optional)")}
+          <textarea
+            rows={2}
+            maxLength={500}
+            value={draft.note}
+            onChange={(event) => edit({ note: event.target.value })}
+          />
+        </label>
+        <div className="flex flex-wrap gap-3">
+          <Button className="primary" disabled={busy}>
+            {t("Save workout")}
+          </Button>
+          <Button
+            type="button"
+            className="secondary danger"
+            disabled={busy}
+            onClick={() => {
+              if (window.confirm(remove.question)) discard.mutate();
+            }}
+          >
+            {remove.label}
+          </Button>
+        </div>
+        {problem && <p role="alert">{problem}</p>}
+        {save.isError && (
+          <p role="alert">
+            {t(
+              "Could not save the workout. Your entries are still here, so try again.",
+            )}
+          </p>
+        )}
+        {discard.isError && (
+          <p role="alert">{t("Could not delete the workout. Try again.")}</p>
+        )}
+      </section>
+    </form>
+  );
+}
+
+export function NewWorkout({
+  account,
+  training,
+}: {
+  account: Account;
+  training: Training;
+}) {
+  const [initial] = useState(() => loadDraft(account.id) ?? newDraft());
+  return (
+    <WorkoutForm
+      title={t("Log a workout")}
+      filled={initial.exercises.length > 0}
+      initial={initial}
+      training={training}
+      hints
+      onEdit={(draft) => saveDraft(account.id, draft)}
+      onDone={() => clearDraft(account.id)}
+      remove={{
+        label: t("Discard workout"),
+        question: t("Discard this workout?"),
+        saved: false,
+      }}
+    />
+  );
+}
+
+export function EditWorkout({
+  id,
+  training,
+}: {
+  id: string;
+  training: Training;
+}) {
+  const workout = useQuery(workoutQuery(id));
+  if (workout.isPending) return <p role="status">{t("Loading workouts…")}</p>;
+  if (workout.isError)
+    return (
+      <section className="card">
+        <p role="alert">
+          {workout.error instanceof RequestError && workout.error.status === 404
+            ? t("This workout was not found.")
+            : t("Could not load your workouts.")}
+        </p>
+        <button className="secondary" onClick={() => workout.refetch()}>
+          {t("Retry")}
+        </button>
+      </section>
+    );
+  const { exercises, ...rest } = workout.data;
+  return (
+    <WorkoutForm
+      title={t("Edit workout")}
+      initial={{ ...rest, exercises: exercises.map(toDraft) }}
+      training={training}
+      hints={false}
+      onDone={() => {}}
+      remove={{
+        label: t("Delete workout"),
+        question: t("Delete this workout?"),
+        saved: true,
+      }}
+    />
+  );
+}

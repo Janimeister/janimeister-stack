@@ -20,11 +20,11 @@ test("Tab can skip the header", async ({ page }) => {
   await expect(name).toBeFocused();
 });
 
-for (const path of ["/register", "/dashboard"]) {
+for (const path of ["/register", "/settings/profile"]) {
   for (const move of [false, true]) {
     const target = move ? "the footer" : "the content";
     test(`${path} keeps focus in ${target} after loading`, async ({ page }) => {
-      if (path === "/dashboard") {
+      if (path === "/settings/profile") {
         await page.request.post("/api/auth/sign-up/email", {
           headers: { origin: "http://localhost:5173" },
           data: {
@@ -59,8 +59,8 @@ for (const path of ["/register", "/dashboard"]) {
         await expect(page.locator("main")).toBeFocused();
         await page.keyboard.press("Tab");
         const first =
-          path === "/dashboard"
-            ? page.getByRole("link", { name: "Profile" })
+          path === "/settings/profile"
+            ? page.getByRole("link", { name: "Workouts" })
             : page.getByLabel("Display name");
         await expect(first).toBeFocused();
       }
@@ -163,7 +163,7 @@ test("a failed background check keeps the page and what was typed", async ({
 
   // There is nothing to keep when the first load fails.
   await fail();
-  await page.goto("/dashboard");
+  await page.goto("/settings/profile");
   await expect(
     page.getByRole("heading", { name: "Account unavailable" }),
   ).toBeVisible();

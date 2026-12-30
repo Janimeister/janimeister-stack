@@ -1,6 +1,8 @@
 import { chooseLanguage, readPreference } from "./preferences";
+import { trainingText } from "./training-text";
 
 const fi = {
+  ...trainingText,
   "Skip to content": "Siirry sisältöön",
   "Theme changed but could not be saved.":
     "Teema vaihtui, mutta sitä ei voitu tallentaa.",
@@ -175,8 +177,8 @@ const fi = {
   "Your data": "Omat tiedot",
   "Download my account data (JSON)": "Lataa tilin tiedot (JSON)",
   "Delete account": "Poista tili",
-  "Deletion permanently removes your profile, linked sign-ins and sessions. Sign in again if more than five minutes have passed.":
-    "Poistaminen hävittää profiilin, tilien yhteydet ja istunnot pysyvästi. Kirjaudu uudelleen, jos kirjautumisesta on yli viisi minuuttia.",
+  "Deletion permanently removes your profile, workouts, linked sign-ins and sessions. Sign in again if more than five minutes have passed.":
+    "Poistaminen hävittää profiilin, treenit, tilien yhteydet ja istunnot pysyvästi. Kirjaudu uudelleen, jos kirjautumisesta on yli viisi minuuttia.",
   "Type your email to confirm": "Vahvista kirjoittamalla sähköpostiosoitteesi",
   "Permanently delete my account": "Poista tilini pysyvästi",
   "Could not delete this account. Try again.":
@@ -319,6 +321,7 @@ const fi = {
   disabled: "pois käytöstä",
   registration: "rekisteröityminen",
   preview: "esikatselu",
+  ai: "tekoälyvalmentaja",
 } as const;
 export const locale = chooseLanguage(
   readPreference("language"),

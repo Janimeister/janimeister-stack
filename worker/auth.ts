@@ -38,6 +38,7 @@ export type Bindings = {
   AUDIT_RETENTION_DAYS?: string;
   EMAIL_FROM?: string;
   RESEND_API_KEY?: string;
+  ANTHROPIC_API_KEY?: string;
   BETTER_AUTH_URL: string;
   BETTER_AUTH_SECRET: string;
   GITHUB_CLIENT_ID?: string;

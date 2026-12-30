@@ -1,4 +1,6 @@
 const pages = [
+  "/insights",
+  "/settings/profile",
   "/settings/sessions",
   "/settings/account",
   "/settings/security",

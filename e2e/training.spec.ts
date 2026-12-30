@@ -1,0 +1,268 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import type { Performed, Training } from "../shared/training";
+import { register } from "./register";
+
+const origin = "http://localhost:5173";
+
+/** The local date, some days ago. */
+function daysAgo(days: number) {
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
+const lift = (name: string, kg: number, reps: number[]): Performed => ({
+  kind: "strength",
+  name,
+  sets: reps.map((r) => ({ reps: r, grams: kg * 1000 })),
+});
+async function put(page: Page, days: number, exercises: Performed[]) {
+  const response = await page.request.put(
+    "/api/me/training/workouts/" + randomUUID(),
+    {
+      headers: { origin },
+      data: { date: daysAgo(days), effort: null, note: "", exercises },
+    },
+  );
+  expect(response.status()).toBe(204);
+}
+async function accessible(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations).toEqual([]);
+}
+
+test("log, change and delete a workout", async ({ page }) => {
+  await register(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await accessible(page);
+  await page.getByRole("button", { name: "Log a workout" }).click();
+  await expect(page).toHaveTitle(/^Log a workout/);
+  await page.getByRole("button", { name: "Save workout" }).click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Add at least one exercise first.",
+  );
+
+  await page.getByRole("button", { name: "Squat" }).click();
+  await expect(page.getByRole("heading", { name: "Squat" })).toBeFocused();
+  const weight = page.getByLabel("Squat, set 1, Weight (kg)");
+  const reps = page.getByLabel("Squat, set 1, Reps");
+  await weight.fill("heavy");
+  await page.getByRole("button", { name: "Save workout" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Check the marked fields",
+  );
+  await expect(weight).toBeFocused();
+  await expect(reps).toHaveAttribute("aria-invalid", "true");
+  await accessible(page);
+  // As on a Finnish keyboard.
+  await weight.fill("62,5");
+  await reps.fill("8");
+  await page.getByRole("button", { name: "Add set: Squat" }).click();
+  await page.getByLabel("Squat, set 2, Reps").fill("6");
+
+  const search = page.getByLabel("Search or type a new name");
+  await search.fill("Rowing machine");
+  await page
+    .getByRole("button", { name: "Add “Rowing machine” with time" })
+    .click();
+  await page.getByLabel("Rowing machine, set 1, Time (min)").fill("12:30");
+  await page.getByRole("button", { name: "Just right" }).click();
+  await page.getByRole("button", { name: "Save workout" }).click();
+
+  await expect(page.getByText("Workout saved")).toBeVisible();
+  await expect(page.getByText("Done for today")).toBeVisible();
+  const row = page.getByRole("link", { name: /Squat: 62.5 kg × 8, 6/ });
+  await expect(row).toContainText("Rowing machine: 12:30 min");
+  await row.click();
+  await expect(
+    page.getByRole("heading", { name: "Edit workout" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Just right" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Remove set 2: Squat" }).click();
+  await page
+    .getByRole("button", { name: "Remove exercise: Rowing machine" })
+    .click();
+  await page.getByRole("button", { name: "Save workout" }).click();
+  const changed = page.getByRole("link", { name: /Squat: 62.5 kg × 8$/ });
+  await expect(changed).toBeVisible();
+
+  await changed.click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Delete workout" }).click();
+  await expect(page.getByText("Workout deleted")).toBeVisible();
+  await expect(page.getByText("Log your first workout")).toBeVisible();
+});
+
+test("an unfinished workout survives a reload and a failed save", async ({
+  page,
+}) => {
+  await register(page);
+  await page.getByRole("button", { name: "Log a workout" }).click();
+  await page.getByRole("button", { name: "Push-up" }).click();
+  await page.getByLabel("Push-up, set 1, Reps").fill("20");
+  await page.reload();
+  const reps = page.getByLabel("Push-up, set 1, Reps");
+  await expect(reps).toHaveValue("20");
+  await page.route("**/api/me/training/workouts/*", (route) => route.abort());
+  await page.getByRole("button", { name: "Save workout" }).click();
+  await expect(page.getByRole("alert")).toContainText("Could not save");
+  await expect(reps).toHaveValue("20");
+
+  await page.getByRole("link", { name: "Workouts" }).click();
+  await expect(page.getByText("Unfinished workout")).toBeVisible();
+  await page.unroute("**/api/me/training/workouts/*");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Save workout" }).click();
+  await expect(
+    page.getByRole("link", { name: /Push-up: 20 reps/ }),
+  ).toBeVisible();
+  await expect(page.getByText("Unfinished workout")).toBeHidden();
+
+  // The next person on this device must not find one.
+  await page.getByRole("button", { name: "Log another workout" }).click();
+  await page.getByRole("button", { name: "Plank" }).click();
+  const drafts = () =>
+    page.evaluate(
+      () => Object.keys(localStorage).filter((k) => /draft/.test(k)).length,
+    );
+  expect(await drafts()).toBe(1);
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  expect(await drafts()).toBe(0);
+});
+
+test("the app suggests the usual workout and shows insights", async ({
+  page,
+}) => {
+  await register(page);
+  for (let week = 6; week >= 1; week--) {
+    await put(page, week * 7, [
+      lift("Deadlift", 100, [5, 5]),
+      lift("Barbell row", 50, [8]),
+    ]);
+    await put(page, week * 7 - 3, [lift("Bench press", 60 - week, [8])]);
+  }
+  await page.goto("/dashboard");
+  await expect(
+    page.getByText("You usually do this on this day of the week."),
+  ).toBeVisible();
+  await accessible(page);
+  await page.getByRole("button", { name: "Start this workout" }).click();
+  await expect(page.getByText(/^Last time: 100 kg × 5, 5/)).toBeVisible();
+  await expect(page.getByLabel("Deadlift, set 1, Weight (kg)")).toHaveValue(
+    "102.5",
+  );
+  await expect(page.getByLabel("Barbell row, set 1, Reps")).toHaveValue("8");
+  // The learned choices come before the starter exercises.
+  await expect(
+    page.getByRole("button", { name: /^(Bench press|Squat)$/ }).first(),
+  ).toHaveText("Bench press");
+
+  await page.getByRole("link", { name: "Insights" }).click();
+  await expect(page.getByText("New best: Bench press")).toBeVisible();
+  await expect(page.getByText("Levelled off: Deadlift")).toBeVisible();
+  await page
+    .getByRole("button", {
+      name: "Don't show this kind: Levelled off: Deadlift",
+    })
+    .click();
+  await expect(page.getByText(/^Levelled off/)).toHaveCount(0);
+  await expect(page.getByText("New best: Bench press")).toBeVisible();
+  await page.getByRole("button", { name: "Show hidden kinds again" }).click();
+  await expect(page.getByText("Levelled off: Deadlift")).toBeVisible();
+
+  await page.getByLabel("Exercise").selectOption("Bench press");
+  const progress = page.locator("section", {
+    has: page.getByRole("heading", { name: "Progress", exact: true }),
+  });
+  await progress.getByRole("img").press("ArrowLeft");
+  await expect(progress.locator(".chart-tip")).toContainText("73.5 kg");
+  await progress.getByText("Show as a table").click();
+  await expect(progress.getByRole("row")).toHaveCount(7);
+  await accessible(page);
+  await page.getByLabel("Theme").selectOption("dark");
+  await accessible(page);
+
+  await progress.getByText("Rename exercise").click();
+  await progress.getByLabel("New name").fill("deadlift");
+  await progress.getByRole("button", { name: "Rename" }).click();
+  await expect(progress.getByRole("alert")).toContainText("already have");
+  await progress.getByLabel("New name").fill("Dumbbell press");
+  await progress.getByRole("button", { name: "Rename" }).click();
+  await expect(page.getByText("New best: Dumbbell press")).toBeVisible();
+});
+
+test("the pages fit a small phone in Finnish", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await register(page);
+  await put(page, 3, [lift("Kulmasoutu käsipainolla vuorotellen", 22.5, [12])]);
+  await page.getByRole("button", { name: "FI · Suomi" }).click();
+  await expect(page.getByText("Ehdotus tälle päivälle")).toBeVisible();
+  const fits = async () =>
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+  await fits();
+  await page.getByRole("button", { name: "Aloita tämä treeni" }).click();
+  await expect(page.getByLabel(/sarja 1, Paino \(kg\)/)).toHaveValue("22,5");
+  await fits();
+  await page.getByRole("link", { name: "Oivallukset" }).click();
+  await expect(page.getByText("Treenejä viikossa")).toBeVisible();
+  await fits();
+});
+
+test("the AI coach shows only when it is on, and asks only on request", async ({
+  page,
+}) => {
+  await register(page);
+  await put(page, 2, [lift("Squat", 60, [5])]);
+  await page.goto("/insights");
+  await expect(page.getByText("Workouts per week")).toBeVisible();
+  await expect(page.getByText("AI coach")).toHaveCount(0);
+
+  // The development server has no key, so stand in for the Worker.
+  let coach: Training["coach"] = { left: 3, review: null };
+  let answer = 502;
+  let asked = 0;
+  await page.route("**/api/me/training?*", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ json: { ...(await response.json()), coach } });
+  });
+  await page.route("**/api/me/training/coach", async (route) => {
+    asked++;
+    if (answer === 204)
+      coach = {
+        left: 2,
+        review: {
+          created: new Date().toISOString(),
+          summary: "You squatted <b>60 kg</b>.",
+          tips: [{ title: "Squat again", detail: "Repeat it on Monday." }],
+        },
+      };
+    await route.fulfill({ status: answer });
+  });
+  await page.reload();
+  const card = page.locator("section", {
+    has: page.getByRole("heading", { name: "AI coach" }),
+  });
+  await expect(card).toContainText("Asking sends your last 20 workouts");
+  expect(asked).toBe(0);
+  await card.getByRole("button", { name: "Ask for a review" }).click();
+  await expect(card.getByRole("alert")).toBeVisible();
+  answer = 204;
+  await card.getByRole("button", { name: "Ask for a review" }).click();
+  // Shown as text and never as HTML.
+  await expect(card.getByText("You squatted <b>60 kg</b>.")).toBeVisible();
+  await expect(card.getByText("Squat again")).toBeVisible();
+  await expect(card.getByText("Reviews left today: 2")).toBeVisible();
+  await expect(card.getByRole("alert")).toHaveCount(0);
+  expect(asked).toBe(2);
+  await accessible(page);
+});

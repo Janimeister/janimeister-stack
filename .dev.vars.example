@@ -14,3 +14,5 @@ TURNSTILE_SITE_KEY=
 TURNSTILE_SECRET_KEY=
 EMAIL_FROM=
 RESEND_API_KEY=
+# For the AI coach. An administrator also has to turn it on.
+ANTHROPIC_API_KEY=

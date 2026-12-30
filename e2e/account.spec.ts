@@ -24,6 +24,7 @@ test("account, profile persistence, session revocation and logout", async ({
   await page.getByLabel("Display name").fill(" First User ");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: "First User" })).toBeVisible();
+  await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByLabel("Display name")).toHaveValue("First User");
   const me = await page.request.get("/api/me");
   expect(me.headers()["cache-control"]).toContain("no-store");
@@ -102,7 +103,7 @@ test("account navigation keeps phone-sized touch targets", async ({ page }) => {
     },
   });
   expect(signup.ok()).toBe(true);
-  await page.goto("/dashboard");
+  await page.goto("/settings/profile");
 
   const nav = page.getByRole("navigation", { name: "Account" });
   const links = nav.getByRole("link");
@@ -205,7 +206,7 @@ test("profile controls, safe export and deliberate deletion", async ({
     data: { email, password, name: "Sample" },
   });
   expect(signup.ok()).toBe(true);
-  await page.goto("/dashboard");
+  await page.goto("/settings/profile");
   await page.getByLabel("Username").fill("USER_" + randomUUID().slice(0, 8));
   await page.getByRole("button", { name: "moon", exact: true }).click();
   await page.getByRole("button", { name: "Save changes" }).click();

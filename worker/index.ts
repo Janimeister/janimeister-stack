@@ -5,6 +5,7 @@ import { cleanup } from "./cleanup";
 import { mailLanguage } from "./mail";
 import { cancelEmailChange, emailChange } from "./email-change";
 import { noticeFor, sendNotice } from "./notices";
+import { exportTraining, training } from "./training";
 import { active, administrator, flags, recent } from "./access";
 import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
@@ -256,6 +257,7 @@ app.use("/api/admin/*", requireIdentity);
 app.route("/api/admin", admin);
 app.route("/api/me/email", emailChange);
 app.route("/api/me/password", addPassword);
+app.route("/api/me/training", training);
 app.on("GET", ["/api/me", "/api/me/export"], async (c) => {
   const { user: me, sessionId } = c.get("identity");
   const db = drizzle(c.env.DB);
@@ -350,6 +352,7 @@ app.on("GET", ["/api/me", "/api/me/export"], async (c) => {
       created: p.createdAt.toISOString(),
     })),
     sessions: answer.sessions.map((s, i) => ({ ...s, ip: sessions[i].ip })),
+    training: await exportTraining(c.env.DB, me.id),
   });
 });
 

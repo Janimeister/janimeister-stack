@@ -1,10 +1,7 @@
 ---
 name: Task
-about: A piece of work that either agent can claim
+about: A piece of work with a clear end
 ---
-
-<!-- agent:name -->
-**[Name]**
 
 ## Why
 
