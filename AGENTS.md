@@ -45,4 +45,4 @@ For a quick check of release secret validation, run `node --test tests/secrets.t
 - Keep migrations compatible with the Worker version that is already live. They are applied first.
 - Do not commit `.dev.vars`, credentials, local databases or build output.
 - Do not run the Deploy workflow or `npm run deploy`. Releases belong to the repository owner.
-- When setup, configuration or behavior changes, update the guide that covers it: `docs/deploy.md`, `docs/operate.md`, `docs/accounts.md` or `docs/develop.md`. Keep `README.md` short: what the template is and the first steps.
+- When setup, configuration or behavior changes, update the guide that covers it: `docs/deploy.md`, `docs/operate.md`, `docs/accounts.md`, `docs/develop.md` or `docs/update.md`. Keep `README.md` short: what the template is and the first steps.
