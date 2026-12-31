@@ -311,6 +311,8 @@ training.put("/workouts/:id", async (c) => {
     .get();
   if (existing && existing.userId !== me)
     return c.json({ error: "Not found" }, 404);
+  if (existing && c.req.header("If-None-Match") === "*")
+    return c.body(null, 412);
   const { date, effort, note, exercises, durationSeconds = null } = input.data;
   const names = exercises.map(({ name, kind }) => ({
     id: crypto.randomUUID(),

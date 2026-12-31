@@ -21,10 +21,12 @@ export async function send(
   path: string,
   body?: unknown,
   owner?: string,
+  createOnly = false,
 ) {
   const response = await fetch(root + path, {
     method,
     headers: {
+      ...(createOnly && { "If-None-Match": "*" }),
       ...(owner && { "X-Workout-Owner": owner }),
       "Content-Type": "application/json",
       "X-Language": locale,

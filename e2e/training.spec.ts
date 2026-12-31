@@ -417,3 +417,24 @@ test("calendar counts and muscle group choices", async ({ page }) => {
   await expect(page.getByText("Arms", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("2 sets · 100%")).toBeVisible();
 });
+
+test("CSV preview and repeat import", async ({ page }) => {
+  await register(page);
+  await page.getByText("Import workouts", { exact: true }).click();
+  await page.getByLabel("Workout CSV").setInputFiles({
+    name: "log.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "Date,Workout Name,Exercise Name,Weight,Reps\n2025-01-01,A,Squat,75,5",
+    ),
+  });
+  const preview = page.getByText("Preview CSV");
+  for (const result of [
+    "Imported: 1 · Skipped: 0",
+    "Imported: 0 · Skipped: 1",
+  ]) {
+    await preview.click();
+    await page.getByText("Import workouts (1)").click();
+    await expect(page.getByText(result)).toBeVisible();
+  }
+});

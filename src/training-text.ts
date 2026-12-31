@@ -1,5 +1,21 @@
 /** The training pages in English and Finnish, for the dictionary in i18n.ts. */
 export const trainingText = {
+  "Import workouts": "Tuo treenejä",
+  "CSV with one set per row. Use Date, Workout Name, Exercise Name, Weight, Reps, Seconds and Distance. Use YYYY-MM-DD or a start timestamp. Up to 250 workouts and 2 MB per file.":
+    "CSV, yksi sarja rivillä. Sarakkeet: Date, Workout Name, Exercise Name, Weight, Reps, Seconds ja Distance. Käytä päivää muodossa VVVV-KK-PP tai aloitusaikaa. Enintään 250 treeniä ja 2 Mt tiedostossa.",
+  "Workout CSV": "Treenitiedosto (CSV)",
+  "Units for Weight and Distance without labels":
+    "Painon ja matkan yksiköt, jos niitä ei ole otsikoissa",
+  "Preview CSV": "Esikatsele CSV",
+  "Check the file size, dates, columns and set values. Nothing was imported.":
+    "Tarkista tiedostokoko, päivämäärät, sarakkeet ja sarjat. Mitään ei tuotu.",
+  "Matching start times and titles are grouped. Previously imported workouts are skipped. Notes are ignored.":
+    "Saman aloitusajan ja nimen rivit yhdistetään. Aiemmin tuodut treenit ja muistiinpanot ohitetaan.",
+  "Import workouts ({count})": "Tuo treenit ({count})",
+  "Imported: {added} · Skipped: {skipped}":
+    "Tuotu: {added} · Ohitettu: {skipped}",
+  "Import stopped after {count}. Retry to resume.":
+    "Tuonti pysähtyi, käsitelty {count}. Jatka yrittämällä uudelleen.",
   "Muscle groups": "Lihasryhmät",
   "Strength sets in the last 28 days. Each set counts toward one group.":
     "Voimaharjoittelun sarjat viimeisten 28 päivän ajalta. Kukin sarja kuuluu yhteen ryhmään.",

@@ -89,3 +89,16 @@ Use Save as template in a new or saved workout. Name the routine and include all
 ## Muscle groups
 
 The chart counts recorded strength sets over 28 days, including today. Starter names have suggested groups. Assign custom lifts or change any group on this device. Each set counts once, regardless of load or reps. The chart shows set counts.
+
+## Importing from another tracker
+
+Open Import workouts in Workouts. Choose a UTF-8 comma- or semicolon-separated CSV, one set per row, up to 2 MB and 250 workouts. Preview before importing. Rename unfamiliar export headers to match these examples.
+
+```csv
+Date,Workout Name,Exercise Name,Weight,Reps,Seconds,Distance
+2026-03-02 18:30,Monday,Squat,60,8,,
+2026-03-02 18:30,Monday,Squat,60,7,,
+2026-03-04 09:00,Run,Running,,,1800,5
+```
+
+The importer also recognizes start_time, title, exercise_title, weight_kg, weight_lbs, duration_seconds and distance_meters. Use ISO dates or English dates like 2 Mar 2026. Choose metric or imperial for unlabeled weight and distance. Use reps for strength and seconds for endurance. Check the preview for missing or incorrect units. Only exercise names, dates and set values are uploaded. Start time and title identify a workout within an account. Reimporting the same key skips it even if its sets changed. Changing either field makes a separate workout. Each workout saves separately, so a failed import can be retried.
