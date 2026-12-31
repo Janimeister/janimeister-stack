@@ -1,5 +1,11 @@
 /** The training pages in English and Finnish, for the dictionary in i18n.ts. */
 export const trainingText = {
+  "Workout calendar": "Treenikalenteri",
+  "Previous month": "Edellinen kuukausi",
+  "Next month": "Seuraava kuukausi",
+  "{date} · Workouts: {count}": "{date} · Treenit: {count}",
+  "Small numbers show workouts per day in the last two years.":
+    "Pienet numerot näyttävät päivittäiset treenimäärät kahdelta viime vuodelta.",
   "Personal best!": "Uusi ennätys!",
   "(estimated one-rep max)": "(arvioitu yhden toiston maksimi)",
   "Offline logging": "Treenaaminen ilman verkkoyhteyttä",

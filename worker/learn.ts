@@ -231,8 +231,10 @@ export function weeklyStats(
   today: string,
 ): Omit<Training["stats"], "total"> {
   const now = week(dayNumber(today));
+  const days: Record<string, number> = {};
   const counts = new Map<number, number>();
   for (const { date } of sessions) {
+    days[date] = (days[date] ?? 0) + 1;
     const w = week(dayNumber(date));
     counts.set(w, (counts.get(w) ?? 0) + 1);
   }
@@ -246,6 +248,7 @@ export function weeklyStats(
   let streak = 0;
   for (let w = at(now) ? now : now - 1; at(w); w--) streak++;
   return {
+    days,
     trainedToday: sessions.some((s) => s.date === today),
     thisWeek: at(now),
     usual: full.length < 2 ? null : median(full.map(at)) || null,

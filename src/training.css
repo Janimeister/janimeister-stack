@@ -341,3 +341,34 @@ li:last-child > .workout-row {
     transform: rotate(12deg) scale(1.25);
   }
 }
+
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+  font-size: 0.8rem;
+}
+.calendar span {
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  border-radius: 8px;
+}
+.calendar [data-count] {
+  background: var(--hover);
+  color: var(--ink);
+}
+.calendar [data-count="1"] {
+  background: color-mix(in srgb, var(--accent) 17%, var(--panel));
+}
+.calendar [data-count="2"] {
+  background: color-mix(in srgb, var(--accent) 35%, var(--panel));
+}
+.calendar [data-count="3"] {
+  background: var(--accent);
+  color: var(--on);
+}
+.calendar b {
+  font-size: 0.68rem;
+}

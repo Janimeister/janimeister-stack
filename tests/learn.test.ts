@@ -313,3 +313,8 @@ test("progress uses the unit that most workouts have", () => {
     },
   ]);
 });
+
+test("the calendar counts multiple workouts on the same local day", () => {
+  const a = session(monday, [lift("Squat", 50, [5])]);
+  expect(learn([a, a], monday, []).stats.days).toEqual({ [monday]: 2 });
+});

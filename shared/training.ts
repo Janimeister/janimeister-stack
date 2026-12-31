@@ -123,6 +123,7 @@ export type Training = {
   hidden: InsightKind[];
   stats: {
     total: number;
+    days: Record<string, number>;
     trainedToday: boolean;
     thisWeek: number;
     // Null until there are two full weeks to learn from.

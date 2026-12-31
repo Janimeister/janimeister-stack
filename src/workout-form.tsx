@@ -843,6 +843,7 @@ export function OfflineWorkout() {
           hidden: [],
           stats: {
             total: 0,
+            days: {},
             trainedToday: false,
             thisWeek: 0,
             usual: null,

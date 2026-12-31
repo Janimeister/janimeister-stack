@@ -77,3 +77,7 @@ On a private device, enable offline logging under Workouts while connected. Afte
 ## Personal bests
 
 After saving a new workout online, a trophy highlights improvements over previous results in the same unit within the two-year history. Hide record insights to turn this off. The effect respects reduced motion.
+
+## Workout calendar
+
+Insights shows one month at a time, starting each week on Monday. Shading distinguishes one, two and three or more workouts. Small numbers show exact daily counts. Only the last 730 days are included.

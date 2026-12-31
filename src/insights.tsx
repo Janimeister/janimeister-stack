@@ -243,6 +243,78 @@ function Coach({
   );
 }
 
+function Calendar({ days }: { days: Record<string, number> }) {
+  const now = new Date();
+  const current = now.getFullYear() * 12 + now.getMonth();
+  const [month, select] = useState(current);
+  const start = new Date(Date.UTC(Math.floor(month / 12), month % 12, 1));
+  const length = new Date(
+    Date.UTC(Math.floor(month / 12), (month % 12) + 1, 0),
+  ).getUTCDate();
+  const first = start.toISOString().slice(0, 8);
+  return (
+    <section className="card">
+      <h2>{t("Workout calendar")}</h2>
+      <div className="flex items-center justify-between">
+        <Button
+          type="button"
+          className="icon"
+          aria-label={t("Previous month")}
+          disabled={month <= current - 24}
+          onClick={() => select(month - 1)}
+        >
+          ‹
+        </Button>
+        <strong role="status">
+          {dateText(first + "01", { month: "long", year: "numeric" })}
+        </strong>
+        <Button
+          type="button"
+          className="icon"
+          aria-label={t("Next month")}
+          disabled={month >= current}
+          onClick={() => select(month + 1)}
+        >
+          ›
+        </Button>
+      </div>
+      <div className="calendar">
+        {Array.from({ length: 7 }, (_, i) => (
+          <span key={i}>
+            {dateText("2024-01-0" + (i + 1), { weekday: "short" })}
+          </span>
+        ))}
+        {Array.from({ length }, (_, i) => {
+          const date = first + String(i + 1).padStart(2, "0");
+          const count = days[date] ?? 0;
+          const label = fill("{date} · Workouts: {count}", {
+            date: dateText(date),
+            count,
+          });
+          return (
+            <span
+              key={date}
+              role="img"
+              aria-label={label}
+              title={label}
+              style={{
+                gridColumnStart:
+                  i === 0 ? ((start.getUTCDay() + 6) % 7) + 1 : undefined,
+              }}
+              data-count={Math.min(3, count)}
+            >
+              {i + 1}
+              {count > 0 && <b>{count}</b>}
+            </span>
+          );
+        })}
+      </div>
+      <p className="text-sm">
+        {t("Small numbers show workouts per day in the last two years.")}
+      </p>
+    </section>
+  );
+}
 export function Insights({ data }: { data: Training }) {
   const { stats, exercises, coach } = data;
   return (
@@ -263,6 +335,7 @@ export function Insights({ data }: { data: Training }) {
           </div>
         ))}
       </dl>
+      <Calendar days={stats.days} />
       <Learned data={data} />
       {coach && <Coach coach={coach} empty={!exercises.length} />}
       {exercises.length > 0 && (
