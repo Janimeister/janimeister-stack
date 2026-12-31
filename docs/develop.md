@@ -71,7 +71,7 @@ Keep `BETTER_AUTH_URL=http://localhost:5173`, restart `npm run dev` if it is run
 
 ## Release checks
 
-CI builds and dry-runs both Worker targets. Use `npm run build -- --mode staging` for staging and `npm run build` for production. The Cloudflare CLI uses that prebuilt output with automatic provisioning disabled. The deploy workflow validates the generated Worker and D1 binding against the selected environment before applying migrations. A missing database ID, a shared database, an invalid origin or an incomplete credential pair stops deployment. Keep real credentials out of CI test jobs.
+CI builds and dry-runs both Worker targets. Use `npm run build -- --mode staging` for staging and `npm run build` for production. The Cloudflare CLI uses that prebuilt output with automatic provisioning disabled. The release regression test consumes the existing bundle, so CI runs it once after the production build and again after the staging build; keep those builds outside the test. The deploy workflow validates the generated Worker and D1 binding against the selected environment before applying migrations. A missing database ID, a shared database, an invalid origin or an incomplete credential pair stops deployment. Keep real credentials out of CI test jobs.
 
 To reproduce the **Build staging with Vite’s native config loader** step in Test, run this from the repository root after `npm ci`:
 
