@@ -23,6 +23,8 @@ export type DraftExercise = {
   sets: DraftSet[];
 };
 export type Draft = {
+  restSeconds?: number;
+  rest?: { set: string; until: number };
   id: string;
   date: string;
   effort: Effort | null;

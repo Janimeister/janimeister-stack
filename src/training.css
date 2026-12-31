@@ -288,3 +288,23 @@ li:last-child > .workout-row {
     min-width: 0;
   }
 }
+
+.rest-bar {
+  position: sticky;
+  top: 8px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  padding: 8px;
+  background: var(--panel);
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.rest-bar button {
+  padding-inline: 8px;
+}

@@ -1,5 +1,9 @@
 /** The training pages in English and Finnish, for the dictionary in i18n.ts. */
 export const trainingText = {
+  "Rest after each set": "Tauko sarjan jälkeen",
+  Rest: "Tauko",
+  "Rest over": "Tauko päättyi",
+  "Skip rest": "Ohita tauko",
   "Completed set {n} of {name}": "{name}, sarja {n} tehty",
   "{done} of {total} sets complete": "Sarjoja tehty {done}/{total}",
   "Check sets as you go to save only those sets. Leave all unchecked to log every set.":

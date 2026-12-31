@@ -294,6 +294,45 @@ function ExerciseCard({
   );
 }
 
+function Rest({
+  until,
+  extend,
+  skip,
+}: {
+  until: number;
+  extend: () => void;
+  skip: () => void;
+}) {
+  const remaining = () => Math.max(0, Math.ceil((until - Date.now()) / 1000));
+  const [seconds, setSeconds] = useState(remaining);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+      setSeconds(left);
+      if (!left) window.clearInterval(timer);
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [until]);
+  return (
+    <div className="rest-bar">
+      {seconds ? (
+        <strong role="timer">
+          {t("Rest")} {Math.floor(seconds / 60)}:
+          {String(seconds % 60).padStart(2, "0")}
+        </strong>
+      ) : (
+        <strong role="status">{t("Rest over")}</strong>
+      )}
+      <button type="button" className="secondary chip" onClick={extend}>
+        +30 s
+      </button>
+      <button type="button" className="secondary chip" onClick={skip}>
+        {seconds ? t("Skip rest") : t("Dismiss")}
+      </button>
+    </div>
+  );
+}
+
 function WorkoutForm({
   title,
   filled,
@@ -325,6 +364,22 @@ function WorkoutForm({
   }, [added]);
   const edit = (change: Partial<Draft>) => {
     const next = { ...draft, ...change };
+    if (hints && change.exercises) {
+      const previouslyDone = new Set(
+        draft.exercises.flatMap((e) =>
+          e.sets.filter((s) => s.done).map((s) => s.key),
+        ),
+      );
+      const done = change.exercises.flatMap((e) =>
+        e.sets.filter((s) => s.done),
+      );
+      const added = done.find((s) => !previouslyDone.has(s.key));
+      const seconds = draft.restSeconds ?? 90;
+      if (added && seconds)
+        next.rest = { set: added.key, until: Date.now() + seconds * 1000 };
+      else if (!done.some((s) => s.key === draft.rest?.set))
+        next.rest = undefined;
+    }
     setDraft(next);
     onEdit?.(next);
   };
@@ -437,6 +492,42 @@ function WorkoutForm({
               )}
             </p>
           </div>
+        )}
+        {hints && (
+          <label className="date-field">
+            {t("Rest after each set")}
+            <select
+              value={draft.restSeconds ?? 90}
+              onChange={(event) =>
+                edit({
+                  restSeconds: Number(event.target.value),
+                  rest: undefined,
+                })
+              }
+            >
+              {[0, 30, 60, 90, 120, 180, 300].map((s) => (
+                <option key={s} value={s}>
+                  {s ? s + " s" : t("Off")}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {draft.rest && (
+          <Rest
+            key={draft.rest.until}
+            until={draft.rest.until}
+            skip={() => edit({ rest: undefined })}
+            extend={() => {
+              if (draft.rest)
+                edit({
+                  rest: {
+                    ...draft.rest,
+                    until: Math.max(Date.now(), draft.rest.until) + 30000,
+                  },
+                });
+            }}
+          />
         )}
         {draft.exercises.map((exercise) => (
           <ExerciseCard

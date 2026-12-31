@@ -326,3 +326,22 @@ test("checked sets survive reload and only performed sets enter history", async 
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Squat" })).toHaveCount(0);
 });
+
+test("rest follows a checked set across reloads", async ({ page }) => {
+  await register(page);
+  await page.getByRole("button", { name: "Log a workout" }).click();
+  await page.getByRole("button", { name: "Squat" }).click();
+  const box = page.getByLabel("Completed set 1 of Squat");
+  await box.check();
+  const timer = page.getByRole("timer");
+  await expect(timer).toBeVisible();
+  await page.reload();
+  await expect(timer).toBeVisible();
+  await page.getByText("+30 s").click();
+  await page.getByText("Skip rest").click();
+  await expect(timer).toHaveCount(0);
+  await box.uncheck();
+  await page.getByLabel("Rest after each set").selectOption("0");
+  await box.check();
+  await expect(timer).toHaveCount(0);
+});

@@ -53,3 +53,7 @@ If a review fails, the Worker logs `coach.failed` without details. Check that th
 ## Checking off sets
 
 In a new workout, check the sets you finish. The draft remembers your checks on this device. Adding a set copies the numbers but starts unchecked. If some sets are checked, confirm before saving just those sets. Unchecked exercises are left out of history and suggestions. Leave every box unchecked to log the whole workout at once. Saved workouts contain performed sets only.
+
+## Rest between sets
+
+Checking a set starts a 90-second rest by default. Choose another interval or turn it off for this workout. Skip the rest or add 30 seconds. The draft keeps the deadline across reloads. Unchecking the set cancels its timer.
