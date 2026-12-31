@@ -314,3 +314,30 @@ li:last-child > .workout-row {
   font-weight: 500;
   overflow-wrap: anywhere;
 }
+
+.celebration {
+  background: linear-gradient(115deg, var(--hover), var(--panel));
+  border-color: var(--accent);
+  grid-template-columns: 32px 1fr;
+  align-items: center;
+}
+.celebration svg {
+  color: var(--accent);
+}
+.celebration p {
+  grid-column: 2;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .celebration svg {
+    animation: win 0.65s ease-out;
+  }
+}
+@keyframes win {
+  0% {
+    transform: rotate(-18deg) scale(0.5);
+  }
+  60% {
+    transform: rotate(12deg) scale(1.25);
+  }
+}

@@ -26,6 +26,9 @@ import { enqueue, offlineUser } from "./offline";
 import { clock, parseSeconds, secondsText } from "./units";
 import { t } from "./i18n";
 import {
+  bestsKey,
+  newBests,
+  trainingQuery,
   refreshTraining,
   send,
   setOutcome,
@@ -471,6 +474,14 @@ function WorkoutForm({
     if (outcome) setOutcome(client, outcome);
     // The next page then starts with what this workout changed.
     await refreshTraining(client);
+    if (user && outcome === "Workout saved") {
+      const after = client.getQueryData(trainingQuery(user).queryKey);
+      if (after)
+        client.setQueryData(
+          bestsKey(user),
+          newBests(training, after, draft.date),
+        );
+    }
     await navigate({ to: "/dashboard" });
   };
   const path = "/workouts/" + draft.id;

@@ -4,12 +4,12 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { ChevronRight, Plus } from "lucide-react";
+import { Trophy, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Account } from "../shared/contracts";
 import type { Suggestion, Training, Workout } from "../shared/training";
 import { Button } from "./button";
-import { dateText, fill, sets } from "./training-format";
+import { dateText, fill, sets, valueText } from "./training-format";
 import { loadDraft, newDraft, saveDraft, toDraft } from "./draft";
 import { clock } from "./units";
 import { Sync } from "./offline";
@@ -20,6 +20,8 @@ import { Insights } from "./insights";
 import { MainNav } from "./main-nav";
 import { forgetPage } from "./return";
 import {
+  bestsKey,
+  type newBests,
   forgetOutcome,
   getOutcome,
   historyQuery,
@@ -190,7 +192,15 @@ function History() {
 function Home({ account, data }: { account: Account; data: Training }) {
   const client = useQueryClient();
   const [outcome] = useState(() => getOutcome(client));
-  useEffect(() => forgetOutcome(client), [client]);
+  const [bests] = useState(
+    () =>
+      client.getQueryData<ReturnType<typeof newBests>>(bestsKey(account.id)) ??
+      [],
+  );
+  useEffect(() => {
+    forgetOutcome(client);
+    client.removeQueries({ queryKey: bestsKey(account.id) });
+  }, [client, account.id]);
   const { total, thisWeek, usual, streak } = data.stats;
   return (
     <>
@@ -209,6 +219,18 @@ function Home({ account, data }: { account: Account; data: Training }) {
           </p>
         )}
       </div>
+      {bests.length > 0 && (
+        <section className="card celebration" role="status">
+          <Trophy aria-hidden />
+          <h2>{t("Personal best!")}</h2>
+          {bests.map(({ name, value, unit }, i) => (
+            <p key={i}>
+              {name} · {valueText(value, unit)}{" "}
+              {unit === "kg" && t("(estimated one-rep max)")}
+            </p>
+          ))}
+        </section>
+      )}
       <Start account={account} data={data} />
       <InsightList insights={data.insights.slice(0, 1)} />
       <History />

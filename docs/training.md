@@ -73,3 +73,7 @@ On the deployed HTTPS site, use the browser's install option or Add to Home Scre
 ## Offline logging
 
 On a private device, enable offline logging under Workouts while connected. After installation, opening Workouts offline offers a new log or the local draft. History, suggestions and editing saved workouts need a connection. Save while offline to queue a new workout on this device. Open Workouts online with the same account to sync automatically. Keep browser storage until sync completes. Signing out turns off offline access but preserves pending uploads for the same account. Account deletion clears this device's pending uploads.
+
+## Personal bests
+
+After saving a new workout online, a trophy highlights improvements over previous results in the same unit within the two-year history. Hide record insights to turn this off. The effect respects reduced motion.

@@ -1,5 +1,7 @@
 /** The training pages in English and Finnish, for the dictionary in i18n.ts. */
 export const trainingText = {
+  "Personal best!": "Uusi ennätys!",
+  "(estimated one-rep max)": "(arvioitu yhden toiston maksimi)",
   "Offline logging": "Treenaaminen ilman verkkoyhteyttä",
   "Use only on a private device. Anyone using this browser offline can open the unfinished workout. New workouts sync when you return to Workouts online.":
     "Käytä vain omalla laitteellasi. Kuka tahansa tätä selainta käyttävä voi avata keskeneräisen treenin ilman verkkoyhteyttä. Treenit synkronoidaan, kun palaat Treenit-sivulle verkossa.",

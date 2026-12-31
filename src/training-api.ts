@@ -86,3 +86,25 @@ export const getOutcome = (client: QueryClient) =>
   client.getQueryData<Outcome>(outcome);
 export const forgetOutcome = (client: QueryClient) =>
   client.removeQueries({ queryKey: outcome });
+
+// Only celebrate a new point. A changed unit or a stale overview isn't a record.
+export function newBests(before: Training, after: Training, date: string) {
+  if (after.hidden.includes("record")) return [];
+  return after.exercises.flatMap(({ id, last, progress }) => {
+    const prior = before.exercises.find((e) => e.id === id)?.progress;
+    const point = progress.points.at(-1);
+    if (
+      !prior?.points.length ||
+      prior.unit !== progress.unit ||
+      progress.points.length !== prior.points.length + 1 ||
+      point?.date !== date ||
+      last.date !== date ||
+      prior.points.some((p) => p.value >= point.value)
+    )
+      return [];
+    return [
+      { name: last.exercise.name, unit: progress.unit, value: point.value },
+    ];
+  });
+}
+export const bestsKey = (user: string) => ["workout-bests", user];

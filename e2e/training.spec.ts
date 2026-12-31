@@ -376,3 +376,16 @@ test("offline saves sync on return to Workouts", async ({ page, context }) => {
     page.getByRole("link", { name: /Squat: 11 reps/ }),
   ).toBeVisible();
 });
+
+test("a new personal best is celebrated once", async ({ page }) => {
+  await register(page);
+  await put(page, 3, [lift("Pull-up", 0, [6])]);
+  await page.goto("/dashboard");
+  await page.getByText("Start this workout").click();
+  await page.getByLabel("Pull-up, set 1, Reps").fill("8");
+  await page.getByRole("button", { name: "Save workout" }).click();
+  await expect(page.getByText("Personal best!")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Done for today")).toBeVisible();
+  await expect(page.getByText("Personal best!")).toHaveCount(0);
+});
