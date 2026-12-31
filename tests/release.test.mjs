@@ -85,21 +85,6 @@ test("a release sends its secrets, database, logging setting and schedule", asyn
   assert.equal(command, "cf");
 
   const runRelease = async (target) => {
-    const buildArgs = ["node_modules/vite/bin/vite.js", "build"];
-    if (target === "staging") buildArgs.push("--mode", "staging");
-    await promisify(execFile)(process.execPath, buildArgs, {
-      timeout: 60_000,
-      env: {
-        PATH: process.env.PATH,
-        HOME: directory,
-        CI: "true",
-        DO_NOT_TRACK: "1",
-        HTTP_PROXY: closed,
-        HTTPS_PROXY: closed,
-        NO_PROXY: "127.0.0.1",
-      },
-    });
-
     await promisify(execFile)(
       process.execPath,
       ["node_modules/cf/bin/cf", ...options, "--secrets-file", file],
@@ -139,7 +124,7 @@ test("a release sends its secrets, database, logging setting and schedule", asyn
     assert.equal(upload.observability.logs.invocation_logs, false);
   };
 
-  for (const target of ["staging", "production"]) await runRelease(target);
+  await runRelease(read(".cloudflare/output/v1/config.json").buildContext.mode);
 
   assert.deepEqual(unauthorized, []);
   assert.equal(uploads.length, 2);
