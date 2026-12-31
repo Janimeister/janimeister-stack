@@ -83,46 +83,68 @@ test("a release sends its secrets, database, logging setting and schedule", asyn
   const closed = "http://127.0.0.1:9";
   const [command, ...options] = read("package.json").scripts.deploy.split(" ");
   assert.equal(command, "cf");
-  await promisify(execFile)(
-    process.execPath,
-    ["node_modules/cf/bin/cf", ...options, "--secrets-file", file],
-    {
+
+  const runRelease = async (target) => {
+    const buildArgs = ["node_modules/vite/bin/vite.js", "build"];
+    if (target === "staging") buildArgs.push("--mode", "staging");
+    await promisify(execFile)(process.execPath, buildArgs, {
       timeout: 60_000,
       env: {
         PATH: process.env.PATH,
         HOME: directory,
         CI: "true",
         DO_NOT_TRACK: "1",
-        CLOUDFLARE_API_BASE_URL: api,
-        CLOUDFLARE_API_TOKEN: "fake-token",
-        CLOUDFLARE_ACCOUNT_ID: "0".repeat(32),
         HTTP_PROXY: closed,
         HTTPS_PROXY: closed,
         NO_PROXY: "127.0.0.1",
       },
-    },
-  );
+    });
+
+    await promisify(execFile)(
+      process.execPath,
+      ["node_modules/cf/bin/cf", ...options, "--secrets-file", file],
+      {
+        timeout: 60_000,
+        env: {
+          PATH: process.env.PATH,
+          HOME: directory,
+          CI: "true",
+          DO_NOT_TRACK: "1",
+          CLOUDFLARE_API_BASE_URL: api,
+          CLOUDFLARE_API_TOKEN: "fake-token",
+          CLOUDFLARE_ACCOUNT_ID: "0".repeat(32),
+          HTTP_PROXY: closed,
+          HTTPS_PROXY: closed,
+          NO_PROXY: "127.0.0.1",
+        },
+      },
+    );
+
+    const { buildContext } = read(".cloudflare/output/v1/config.json");
+    assert.equal(buildContext.mode, target);
+    const upload = uploads.at(-1);
+    const { name, id } = targets[target];
+    assert.equal(upload.name, name);
+    const sent = upload.bindings.filter((b) => b.type === "secret_text");
+    assert.deepEqual(
+      Object.fromEntries(sent.map((b) => [b.name, b.text])),
+      secrets,
+    );
+    const database = upload.bindings.find((b) => b.name === "DB");
+    assert.equal(database.type, "d1");
+    assert.equal(database.database_id ?? database.id, id);
+    // Secrets that were set earlier stay in place.
+    assert.ok(upload.keep_bindings.includes("secret_text"));
+    assert.equal(upload.observability.logs.enabled, true);
+    assert.equal(upload.observability.logs.invocation_logs, false);
+  };
+
+  for (const target of ["production", "staging"]) await runRelease(target);
 
   assert.deepEqual(unauthorized, []);
-  assert.equal(uploads.length, 1);
-  const [upload] = uploads;
-  const { buildContext } = read(".cloudflare/output/v1/config.json");
-  const { name, id } = targets[buildContext.mode];
-  assert.equal(upload.name, name);
-  const sent = upload.bindings.filter((b) => b.type === "secret_text");
-  assert.deepEqual(
-    Object.fromEntries(sent.map((b) => [b.name, b.text])),
-    secrets,
-  );
-  const database = upload.bindings.find((b) => b.name === "DB");
-  assert.equal(database.type, "d1");
-  assert.equal(database.database_id ?? database.id, id);
-  // Secrets that were set earlier stay in place.
-  assert.ok(upload.keep_bindings.includes("secret_text"));
-  assert.equal(upload.observability.logs.enabled, true);
-  assert.equal(upload.observability.logs.invocation_logs, false);
+  assert.equal(uploads.length, 2);
   assert.deepEqual(
     schedules.map((s) => s.cron),
-    ["23 3 * * *"],
+    ["23 3 * * *", "23 3 * * *"],
   );
 });
