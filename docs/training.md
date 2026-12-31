@@ -49,3 +49,7 @@ Turning it off hides the coach at once. The rest of the app doesn't depend on it
 **What is stored:** only the latest successful review, which is also in the member's data download. Each successful review clears older review text. Request IDs and timestamps enforce the daily limit. The next successful review removes request records older than 24 hours. Deleting the account removes all records.
 
 If a review fails, the Worker logs `coach.failed` without details. Check that the key is valid and the Anthropic account has credit. The model, the instructions and the limit are in `worker/coach.ts`.
+
+## Checking off sets
+
+In a new workout, check the sets you finish. The draft remembers your checks on this device. Adding a set copies the numbers but starts unchecked. If some sets are checked, confirm before saving just those sets. Unchecked exercises are left out of history and suggestions. Leave every box unchecked to log the whole workout at once. Saved workouts contain performed sets only.

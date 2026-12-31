@@ -10,7 +10,12 @@ import {
 } from "./units";
 
 /** What is typed in the two fields of a set, before it is checked. */
-export type DraftSet = { key: string; first: string; second: string };
+export type DraftSet = {
+  done?: boolean;
+  key: string;
+  first: string;
+  second: string;
+};
 export type DraftExercise = {
   key: string;
   name: string;
@@ -87,8 +92,11 @@ export function readSet(kind: Kind, set: DraftSet) {
 /** Null if a field has to be corrected. */
 export function toInput(draft: Draft): WorkoutInput | null {
   const exercises: Performed[] = [];
+  const tracking = draft.exercises.some((e) => e.sets.some((s) => s.done));
   for (const { name, kind, sets } of draft.exercises) {
-    const read = sets.map((set) => readSet(kind, set));
+    const included = tracking ? sets.filter((s) => s.done) : sets;
+    if (!included.length) continue;
+    const read = included.map((set) => readSet(kind, set));
     if (read.some((s) => s.first === null || s.second === null)) return null;
     exercises.push(
       kind === "strength"

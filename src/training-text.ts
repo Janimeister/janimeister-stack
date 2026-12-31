@@ -1,5 +1,11 @@
 /** The training pages in English and Finnish, for the dictionary in i18n.ts. */
 export const trainingText = {
+  "Completed set {n} of {name}": "{name}, sarja {n} tehty",
+  "{done} of {total} sets complete": "Sarjoja tehty {done}/{total}",
+  "Check sets as you go to save only those sets. Leave all unchecked to log every set.":
+    "Merkitse tehdyt sarjat tallentaaksesi vain ne. Jos et merkitse yhtään, kaikki sarjat tallennetaan.",
+  "Save only the checked sets? Unchecked sets will be discarded.":
+    "Tallennetaanko vain merkityt sarjat? Muut sarjat poistetaan.",
   Main: "Päävalikko",
   Workouts: "Treenit",
   Insights: "Oivallukset",

@@ -164,6 +164,7 @@ function ExerciseCard({
   exercise,
   training,
   checked,
+  tracking,
   full,
   onChange,
   onRemove,
@@ -171,6 +172,7 @@ function ExerciseCard({
   exercise: DraftExercise;
   training?: Training;
   checked: boolean;
+  tracking: boolean;
   full: boolean;
   onChange: (sets: DraftSet[]) => void;
   onRemove: () => void;
@@ -208,7 +210,7 @@ function ExerciseCard({
           {t(adviceText[known.next.advice])}
         </p>
       )}
-      <div className="sets">
+      <div className={training ? "sets live-sets" : "sets"}>
         <div className="set-row" aria-hidden="true">
           <span>{t("Set")}</span>
           <span>{first}</span>
@@ -224,7 +226,11 @@ function ExerciseCard({
               maxLength={10}
               aria-label={`${name}, ${t("Set").toLowerCase()} ${i + 1}, ${label}`}
               aria-describedby={i ? undefined : help}
-              aria-invalid={checked && read[key] === null}
+              aria-invalid={
+                checked &&
+                (!tracking || Boolean(set.done)) &&
+                read[key] === null
+              }
               value={set[key]}
               onChange={(event) =>
                 change(set.key, { [key]: event.target.value })
@@ -232,10 +238,25 @@ function ExerciseCard({
             />
           );
           return (
-            <div className="set-row" key={set.key}>
+            <div className="set-row" data-done={set.done} key={set.key}>
               <span aria-hidden="true">{i + 1}</span>
               {field("first", first)}
               {field("second", second)}
+              {training && (
+                <label className="set-check">
+                  <input
+                    type="checkbox"
+                    aria-label={fill("Completed set {n} of {name}", {
+                      n: i + 1,
+                      name,
+                    })}
+                    checked={Boolean(set.done)}
+                    onChange={(event) =>
+                      change(set.key, { done: event.target.checked })
+                    }
+                  />
+                </label>
+              )}
               <Button
                 type="button"
                 className="icon"
@@ -260,7 +281,10 @@ function ExerciseCard({
         disabled={full}
         aria-label={`${t("Add set")}: ${name}`}
         onClick={() =>
-          onChange([...rows, { ...rows[rows.length - 1], key: emptySet().key }])
+          onChange([
+            ...rows,
+            { ...rows[rows.length - 1], key: emptySet().key, done: false },
+          ])
         }
       >
         <Plus aria-hidden />
@@ -333,6 +357,10 @@ function WorkoutForm({
   });
   const busy = save.isPending || discard.isPending;
   const count = draft.exercises.reduce((sum, e) => sum + e.sets.length, 0);
+  const completed = draft.exercises.reduce(
+    (sum, e) => sum + e.sets.filter((s) => s.done).length,
+    0,
+  );
   const full = count >= maxSets;
   const submit = () => {
     if (busy) return;
@@ -355,6 +383,14 @@ function WorkoutForm({
       );
       return;
     }
+    if (
+      completed &&
+      completed < count &&
+      !window.confirm(
+        t("Save only the checked sets? Unchecked sets will be discarded."),
+      )
+    )
+      return;
     setProblem("");
     save.mutate();
   };
@@ -387,12 +423,28 @@ function WorkoutForm({
             onChange={(event) => edit({ date: event.target.value })}
           />
         </label>
+        {hints && count > 0 && (
+          <div>
+            <strong role="status">
+              {fill("{done} of {total} sets complete", {
+                done: completed,
+                total: count,
+              })}
+            </strong>
+            <p className="text-sm">
+              {t(
+                "Check sets as you go to save only those sets. Leave all unchecked to log every set.",
+              )}
+            </p>
+          </div>
+        )}
         {draft.exercises.map((exercise) => (
           <ExerciseCard
             key={exercise.key}
             exercise={exercise}
             training={hints ? training : undefined}
             checked={Boolean(problem)}
+            tracking={completed > 0}
             full={full}
             onChange={(sets) =>
               edit({

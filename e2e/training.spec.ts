@@ -294,3 +294,35 @@ test("the AI coach shows only when it is on, and asks only on request", async ({
   expect(asked).toBe(2);
   await accessible(page);
 });
+
+test("checked sets survive reload and only performed sets enter history", async ({
+  page,
+}) => {
+  await register(page);
+  await page.getByRole("button", { name: "Log a workout" }).click();
+  await page.getByRole("button", { name: "Squat" }).click();
+  await page.getByLabel("Squat, set 1, Reps").fill("8");
+  const done = page.getByRole("checkbox", { name: "Completed set 1 of Squat" });
+  await done.check();
+  await page.getByRole("button", { name: "Add set: Squat" }).click();
+  await expect(page.getByLabel("Completed set 2 of Squat")).not.toBeChecked();
+  await page.getByLabel("Search or type a new name").fill("Running");
+  await page.getByRole("button", { name: "Running", exact: true }).click();
+  await page.getByLabel("Running, set 1, Time (min)").fill("12");
+  await page.getByLabel("Completed set 1 of Running").check();
+  await page.reload();
+  await expect(done).toBeChecked();
+  await expect(page.getByText("2 of 3 sets complete")).toBeVisible();
+  await done.uncheck();
+  const save = page.getByRole("button", { name: "Save workout" });
+  page.once("dialog", (d) => d.dismiss());
+  await save.click();
+  await expect(done).not.toBeChecked();
+  page.once("dialog", (d) => d.accept());
+  await save.click();
+  await page.getByRole("link", { name: /Running: 12 min/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Edit workout" }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Squat" })).toHaveCount(0);
+});
