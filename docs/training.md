@@ -61,3 +61,7 @@ Checking a set starts a 90-second rest by default. Choose another interval or tu
 ## Comparing sets
 
 When logging an exercise, each row shows the corresponding set from the last workout beneath the inputs. The editable values are the new targets. Additional rows without a previous match have no comparison.
+
+## Workout duration
+
+A new workout starts a stopwatch. Pause to adjust the duration or leave it blank for an untimed entry. Resume to add more time. The running clock includes time away from the page. History and the account download include the saved duration. Older workouts have no duration until edited.

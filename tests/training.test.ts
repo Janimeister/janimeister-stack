@@ -375,3 +375,21 @@ test("a failed review keeps the old one and logs no details", async () => {
     logged.mockRestore();
   }
 });
+
+test("workout duration survives edits and exports", async () => {
+  const path = "/workouts/" + randomUUID();
+  expect(
+    (await call("PUT", path, { ...example, durationSeconds: -1 })).status,
+  ).toBe(400);
+  for (const durationSeconds of [123, 456]) {
+    expect(
+      (await call("PUT", path, { ...example, durationSeconds })).status,
+    ).toBe(204);
+    expect(await (await call("GET", path)).json()).toMatchObject({
+      durationSeconds,
+    });
+    expect((await exportTraining(d1.DB, me)).workouts[0].durationSeconds).toBe(
+      durationSeconds,
+    );
+  }
+});

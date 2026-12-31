@@ -346,3 +346,15 @@ test("rest follows a checked set across reloads", async ({ page }) => {
   await box.check();
   await expect(timer).toHaveCount(0);
 });
+
+test("a paused duration can be corrected and saved", async ({ page }) => {
+  await register(page);
+  await page.getByRole("button", { name: "Log a workout" }).click();
+  await page.getByText("Pause timing").click();
+  await page.getByLabel("Duration (min)").fill("42:30");
+  await page.getByRole("button", { name: "Squat" }).click();
+  await page.getByLabel("Squat, set 1, Reps").fill("5");
+  await page.getByRole("button", { name: "Save workout" }).click();
+  await page.getByRole("link", { name: /00:42:30/ }).click();
+  await expect(page.getByLabel("Duration (min)")).toHaveValue("42:30");
+});

@@ -11,6 +11,7 @@ import type { Suggestion, Training, Workout } from "../shared/training";
 import { Button } from "./button";
 import { dateText, fill, sets } from "./training-format";
 import { loadDraft, newDraft, saveDraft, toDraft } from "./draft";
+import { clock } from "./units";
 import { Toast } from "./feedback";
 import { t } from "./i18n";
 import { InsightList } from "./insight-list";
@@ -134,6 +135,9 @@ function WorkoutRow({ workout }: { workout: Workout }) {
       >
         <span className="min-w-0">
           <strong>{dateText(workout.date)}</strong>
+          {workout.durationSeconds !== undefined && (
+            <span> · {clock(workout.durationSeconds)}</span>
+          )}
           {workout.exercises.map((performed, i) => (
             <span className="block text-sm" key={i}>
               {performed.name}: {sets(performed)}

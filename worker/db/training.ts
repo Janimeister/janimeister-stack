@@ -37,6 +37,7 @@ export const workout = sqliteTable(
     date: text("date").notNull(),
     effort: text("effort", { enum: efforts }),
     note: text("note").notNull(),
+    durationSeconds: integer("duration_seconds"),
     createdAt: date("created_at").notNull(),
   },
   (t) => [index("workout_user_date").on(t.userId, t.date)],

@@ -23,6 +23,8 @@ export type DraftExercise = {
   sets: DraftSet[];
 };
 export type Draft = {
+  startedAt?: number;
+  durationSeconds?: number;
   restSeconds?: number;
   rest?: { set: string; until: number };
   id: string;
@@ -67,6 +69,7 @@ export const emptySet = (): DraftSet => ({
 
 export const newDraft = (exercises: DraftExercise[] = []): Draft => ({
   id: crypto.randomUUID(),
+  startedAt: Date.now(),
   date: localToday(),
   effort: null,
   note: "",
@@ -89,6 +92,14 @@ export function readSet(kind: Kind, set: DraftSet) {
     first: seconds && seconds <= 360_000 ? seconds : null,
     second: meters !== null && meters <= 1_000_000 ? meters : null,
   };
+}
+
+export function elapsed(draft: Draft, now = Date.now()) {
+  if (draft.startedAt === undefined) return draft.durationSeconds;
+  return (
+    (draft.durationSeconds ?? 0) +
+    Math.max(0, Math.floor((now - draft.startedAt) / 1000))
+  );
 }
 
 /** Null if a field has to be corrected. */
@@ -115,7 +126,9 @@ export function toInput(draft: Draft): WorkoutInput | null {
     );
   }
   const { date, effort, note } = draft;
-  return { date, effort, note: note.trim(), exercises };
+  const durationSeconds = elapsed(draft);
+  if (durationSeconds !== undefined && durationSeconds > 604800) return null;
+  return { date, effort, note: note.trim(), exercises, durationSeconds };
 }
 
 // An unsaved workout survives a reload, or a phone that closes the page during

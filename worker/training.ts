@@ -58,7 +58,9 @@ export async function loadSessions(
   binding: D1Database,
   userId: string,
   since = "",
-): Promise<(Session & { id: string; note: string })[]> {
+): Promise<
+  (Session & { id: string; note: string; durationSeconds: number | null })[]
+> {
   const db = drizzle(binding);
   const mine = and(eq(workout.userId, userId), gte(workout.date, since));
   const [workouts, sets] = await db.batch([
@@ -68,6 +70,7 @@ export async function loadSessions(
         id: workout.id,
         date: workout.date,
         effort: workout.effort,
+        durationSeconds: workout.durationSeconds,
         note: since ? sql<string>`''` : workout.note,
       })
       .from(workout)
@@ -82,11 +85,12 @@ export async function loadSessions(
       .orderBy(asc(workoutSet.workoutId), asc(workoutSet.position)),
   ]);
   const performed = group(sets);
-  return workouts.map(({ id, date, effort, note }) => ({
+  return workouts.map(({ id, date, effort, note, durationSeconds }) => ({
     id,
     date,
     effort,
     note,
+    durationSeconds,
     exercises: performed.get(id) ?? [],
   }));
 }
@@ -104,12 +108,18 @@ const toWorkout = ({
   date,
   effort,
   note,
+  durationSeconds,
   exercises,
-}: Session & { id: string; note: string }): Workout => ({
+}: Session & {
+  id: string;
+  note: string;
+  durationSeconds: number | null;
+}): Workout => ({
   id,
   date,
   effort,
   note,
+  ...(durationSeconds !== null && { durationSeconds }),
   exercises: exercises.map((e) => e.performed),
 });
 
@@ -253,7 +263,7 @@ training.put("/workouts/:id", async (c) => {
     .get();
   if (existing && existing.userId !== me)
     return c.json({ error: "Not found" }, 404);
-  const { date, effort, note, exercises } = input.data;
+  const { date, effort, note, exercises, durationSeconds = null } = input.data;
   const names = exercises.map(({ name, kind }) => ({
     id: crypto.randomUUID(),
     userId: me,
@@ -279,10 +289,18 @@ training.put("/workouts/:id", async (c) => {
   await db.batch([
     db
       .insert(workout)
-      .values({ id, userId: me, date, effort, note, createdAt: new Date() })
+      .values({
+        id,
+        userId: me,
+        date,
+        effort,
+        note,
+        durationSeconds,
+        createdAt: new Date(),
+      })
       .onConflictDoUpdate({
         target: workout.id,
-        set: { date, effort, note },
+        set: { date, effort, note, durationSeconds },
         setWhere: eq(workout.userId, me),
       }),
     db.delete(workoutSet).where(eq(workoutSet.workoutId, id)),

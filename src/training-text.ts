@@ -1,5 +1,11 @@
 /** The training pages in English and Finnish, for the dictionary in i18n.ts. */
 export const trainingText = {
+  Duration: "Kesto",
+  "Duration (min)": "Kesto (min)",
+  "Pause timing": "Keskeytä ajanotto",
+  "Start timing": "Käynnistä ajanotto",
+  "Enter a duration of at most seven days.":
+    "Anna enintään seitsemän päivän kesto.",
   "Last workout ·": "Edellisessä treenissä ·",
   "Rest after each set": "Tauko sarjan jälkeen",
   Rest: "Tauko",

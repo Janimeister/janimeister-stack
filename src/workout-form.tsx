@@ -9,6 +9,7 @@ import { RequestError } from "./api";
 import { Button } from "./button";
 import {
   clearDraft,
+  elapsed,
   emptySet,
   loadDraft,
   localToday,
@@ -21,6 +22,7 @@ import {
   type DraftExercise,
   type DraftSet,
 } from "./draft";
+import { clock, parseSeconds, secondsText } from "./units";
 import { t } from "./i18n";
 import {
   refreshTraining,
@@ -308,6 +310,70 @@ function ExerciseCard({
   );
 }
 
+function Duration({
+  draft,
+  edit,
+  live,
+}: {
+  draft: Draft;
+  edit: (change: Partial<Draft>) => void;
+  live: boolean;
+}) {
+  const [now, setNow] = useState(Date.now);
+  const running = draft.startedAt !== undefined;
+  useEffect(() => {
+    if (!running) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [running]);
+  const seconds = elapsed(draft, now);
+  return (
+    <div className="flex flex-wrap gap-3 items-center">
+      {running ? (
+        <strong className="tabular-nums">
+          {t("Duration")} {clock(seconds ?? 0)}
+        </strong>
+      ) : (
+        <label className="date-field">
+          {t("Duration (min)")}
+          <input
+            type="text"
+            inputMode="text"
+            placeholder="45:00"
+            defaultValue={seconds === undefined ? "" : secondsText(seconds)}
+            onChange={(event) => {
+              const value = event.target.value.trim();
+              edit({
+                durationSeconds: value
+                  ? (parseSeconds(value) ?? -1)
+                  : undefined,
+              });
+            }}
+          />
+        </label>
+      )}
+      {live && (
+        <Button
+          type="button"
+          className="secondary chip"
+          disabled={!running && (seconds ?? 0) < 0}
+          onClick={() =>
+            edit(
+              running
+                ? { durationSeconds: elapsed(draft), startedAt: undefined }
+                : { startedAt: Date.now() },
+            )
+          }
+        >
+          {running ? t("Pause timing") : t("Start timing")}
+        </Button>
+      )}
+      {seconds !== undefined && (seconds < 0 || seconds > 604800) && (
+        <p role="alert">{t("Enter a duration of at most seven days.")}</p>
+      )}
+    </div>
+  );
+}
 function Rest({
   until,
   extend,
@@ -438,6 +504,9 @@ function WorkoutForm({
       return setProblem(t("Add at least one exercise first."));
     if (!draft.date || draft.date > localToday())
       return setProblem(t("Choose a date that is not in the future."));
+    const seconds = elapsed(draft);
+    if (seconds !== undefined && (seconds < 0 || seconds > 604800))
+      return setProblem(t("Enter a duration of at most seven days."));
     if (!toInput(draft)) {
       setProblem(
         t(
@@ -492,6 +561,7 @@ function WorkoutForm({
             onChange={(event) => edit({ date: event.target.value })}
           />
         </label>
+        <Duration draft={draft} edit={edit} live={hints} />
         {hints && count > 0 && (
           <div>
             <strong role="status">

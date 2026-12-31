@@ -28,6 +28,7 @@ export const workoutInput = z
   .strictObject({
     date: z.iso.date(),
     effort: z.enum(efforts).nullable(),
+    durationSeconds: z.int().min(0).max(604800).optional(),
     note: z.string().trim().max(500),
     exercises: z
       .array(

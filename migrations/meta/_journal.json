@@ -43,6 +43,13 @@
       "when": 1798657922187,
       "tag": "0005_training",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798714195771,
+      "tag": "0006_workout_duration",
+      "breakpoints": true
     }
   ]
 }
