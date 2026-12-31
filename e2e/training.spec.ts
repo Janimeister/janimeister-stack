@@ -141,14 +141,18 @@ test("an unfinished workout survives a reload and a failed save", async ({
   await expect(reps).toHaveValue("20");
 
   await page.getByRole("link", { name: "Workouts" }).click();
-  await expect(page.getByText("Unfinished workout")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Unfinished workout" }),
+  ).toBeVisible();
   await page.unroute("**/api/me/training/workouts/*");
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Save workout" }).click();
   await expect(
     page.getByRole("link", { name: /Push-up: 20 reps/ }),
   ).toBeVisible();
-  await expect(page.getByText("Unfinished workout")).toBeHidden();
+  await expect(
+    page.getByRole("heading", { name: "Unfinished workout" }),
+  ).toBeHidden();
 
   // The next person on this device must not find one.
   await page.getByRole("button", { name: "Log another workout" }).click();
@@ -412,7 +416,9 @@ test("calendar counts and muscle group choices", async ({ page }) => {
   await page.goto("/insights");
   await expect(page.getByRole("img", { name: /Workouts: 1$/ })).toHaveCount(1);
   await page.getByText("Adjust groups on this device").click();
-  await page.getByLabel("Custom lift", { exact: true }).selectOption("Arms");
+  await page
+    .getByRole("combobox", { name: "Custom lift", exact: true })
+    .selectOption("Arms");
   await page.reload();
   await expect(page.getByText("Arms", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("2 sets · 100%")).toBeVisible();
