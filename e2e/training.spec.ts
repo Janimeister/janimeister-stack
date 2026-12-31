@@ -33,6 +33,20 @@ async function accessible(page: Page) {
   expect(violations).toEqual([]);
 }
 
+test("a long break is not a workout today", async ({ page }) => {
+  await register(page);
+  await put(page, 150, [lift("Squat", 60, [5])]);
+  await page.goto("/dashboard");
+  await expect(
+    page.getByRole("heading", { name: "Welcome back" }),
+  ).toBeVisible();
+  await expect(page.getByText("Done for today")).toHaveCount(0);
+  await page.getByRole("button", { name: "Log a workout" }).click();
+  await expect(
+    page.getByRole("button", { name: "Save workout" }),
+  ).toBeVisible();
+});
+
 test("log, change and delete a workout", async ({ page }) => {
   await register(page);
   await expect(page).toHaveURL(/\/dashboard$/);
@@ -107,9 +121,23 @@ test("an unfinished workout survives a reload and a failed save", async ({
   await page.reload();
   const reps = page.getByLabel("Push-up, set 1, Reps");
   await expect(reps).toHaveValue("20");
-  await page.route("**/api/me/training/workouts/*", (route) => route.abort());
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/me/training/workouts/*", async (route) => {
+    await pending;
+    await route.abort();
+  });
   await page.getByRole("button", { name: "Save workout" }).click();
+  try {
+    await expect(reps).toBeDisabled();
+    await expect(page.getByLabel("Note (optional)")).toBeDisabled();
+  } finally {
+    release();
+  }
   await expect(page.getByRole("alert")).toContainText("Could not save");
+  await expect(reps).toBeEditable();
   await expect(reps).toHaveValue("20");
 
   await page.getByRole("link", { name: "Workouts" }).click();

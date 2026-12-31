@@ -215,7 +215,7 @@ function Coach({
       )}
       <p className="text-sm" id="coach-data">
         {t(
-          "Asking sends your last 20 workouts to Anthropic: dates, exercise names, sets and how they felt. Your notes, name and email address are not sent.",
+          "Asking sends your last 20 workouts to Anthropic: dates, exercise names, sets and how they felt. This includes suggestions, insights, workout frequency and streaks based on up to two years of training. Your notes, name and email address are not sent.",
         )}
       </p>
       <Button

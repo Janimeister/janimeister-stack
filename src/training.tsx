@@ -79,6 +79,17 @@ function Start({ account, data }: { account: Account; data: Training }) {
         </button>
       </section>
     );
+  if (!suggested.length && !stats.trainedToday)
+    return (
+      <section className="hero">
+        <h2>{t("Welcome back")}</h2>
+        <p>{t("Log a workout to start getting suggestions again.")}</p>
+        <button className="primary" onClick={() => start(false)}>
+          <Plus aria-hidden />
+          {t("Log a workout")}
+        </button>
+      </section>
+    );
   if (!suggested.length)
     return (
       <section className="hero">
@@ -215,7 +226,7 @@ export function TrainingPages({
   account: Account;
   page: TrainingPage;
 }) {
-  const training = useQuery(trainingQuery());
+  const training = useQuery(trainingQuery(account.id));
   // The visitor has arrived, so the next sign-in opens the first page again.
   useEffect(forgetPage, []);
   return (

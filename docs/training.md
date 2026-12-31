@@ -2,7 +2,7 @@
 
 How suggestions and insights are worked out, and how to turn on the AI coach.
 
-Everything except the AI coach is plain arithmetic on the member's own workouts, in `worker/learn.ts`. Nothing is trained or compared between members. It is worked out again on every visit from the last two years, so a corrected or deleted workout changes the result at once.
+Everything except the AI coach is plain arithmetic on the member's own workouts, in `worker/learn.ts`. Nothing is trained or compared between members. The app uses the last two years of workouts. It reuses the overview for up to 30 seconds when switching pages and refreshes it when the window regains focus or a member changes their data.
 
 ## The suggested workout
 
@@ -11,7 +11,7 @@ Workouts from the last 120 days that share at least half of their exercises coun
 - it is usually done on this weekday (after three times), or
 - its usual rest has passed, which finds a rotation such as A, B, A, B.
 
-A routine that was given up doesn't come back. On a day that already has a workout there is no suggestion.
+A routine that was given up doesn't come back. On a day that already has a workout there is no suggestion. After more than 120 days away, the dashboard invites the member to log a workout to restart suggestions.
 
 ## The next sets
 
@@ -23,7 +23,7 @@ A routine that was given up doesn't come back. On a day that already has a worko
 | The workout felt hard                                                  | The same again                                            |
 | A break of over three weeks, and three times the member's usual pause  | About 10–20% less                                         |
 
-The step in weight, the number of repeats and the reps come from the times when the member added weight before. Until there are any, the app uses 2.5 kg (1 kg below 20 kg) after two workouts. One step is at most 10% or 2.5 kg, whichever is more.
+The step in weight, the number of repeats and the reps come from the times when the member added weight before. Until then, the rep target uses up to six previous workouts, excluding the latest attempt when there is earlier history. For weight increases, the app uses 2.5 kg (1 kg below 20 kg) after two workouts. One step is at most 10% or 2.5 kg, whichever is more.
 
 ## Insights
 
@@ -44,8 +44,8 @@ It is off until both of these are done:
 
 Turning it off hides the coach at once. The rest of the app doesn't depend on it.
 
-**What is sent:** only when a member asks, their last 20 workouts (dates, exercise names, sets and how they felt), and the suggestions and insights that the app already worked out. Notes, the member's name, email address and account ID are not sent. The page says this next to the button. Workout data can count as health data, so check your privacy text and your agreement with Anthropic, including how long it keeps requests, before you turn the coach on.
+**What is sent:** only when a member asks, their last 20 workouts (dates, exercise names, sets and how they felt), plus today's date, suggestions, insights, workout frequency and streaks calculated from up to two years of training. Notes, the member's name, email address and account ID are not sent. The page says this next to the button. Workout data can count as health data, so check your privacy text and your agreement with Anthropic, including how long it keeps requests, before you turn the coach on.
 
-**What is stored:** the latest review, which is also in the member's data download and is deleted with the account.
+**What is stored:** only the latest successful review, which is also in the member's data download. Each successful review clears older review text. Request IDs and timestamps enforce the daily limit. The next successful review removes request records older than 24 hours. Deleting the account removes all records.
 
 If a review fails, the Worker logs `coach.failed` without details. Check that the key is valid and the Anthropic account has credit. The model, the instructions and the limit are in `worker/coach.ts`.

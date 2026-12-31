@@ -23,6 +23,9 @@ export const trainingText = {
   "You did this {days} days ago, and usually repeat it after {usual}.":
     "Teit tämän {days} päivää sitten. Tavallinen välisi on {usual} päivää.",
   "Based on your latest workout.": "Perustuu viimeisimpään treeniisi.",
+  "Welcome back": "Tervetuloa takaisin",
+  "Log a workout to start getting suggestions again.":
+    "Kirjaa treeni, niin saat taas treeniehdotuksia.",
   "Done for today": "Tämän päivän treeni on tehty",
   "Rest well. Your next suggestion is ready tomorrow.":
     "Lepää hyvin. Seuraava ehdotus on valmiina huomenna.",
@@ -161,8 +164,8 @@ export const trainingText = {
   "AI coach": "Tekoälyvalmentaja",
   "An AI model reads your latest workouts and writes a short review with ideas for the coming week.":
     "Tekoälymalli lukee viimeisimmät treenisi ja kirjoittaa lyhyen arvion sekä ideoita tulevalle viikolle.",
-  "Asking sends your last 20 workouts to Anthropic: dates, exercise names, sets and how they felt. Your notes, name and email address are not sent.":
-    "Pyyntö lähettää viimeiset 20 treeniäsi Anthropicille: päivät, liikkeiden nimet, sarjat ja miltä treeni tuntui. Muistiinpanojasi, nimeäsi tai sähköpostiosoitettasi ei lähetetä.",
+  "Asking sends your last 20 workouts to Anthropic: dates, exercise names, sets and how they felt. This includes suggestions, insights, workout frequency and streaks based on up to two years of training. Your notes, name and email address are not sent.":
+    "Pyyntö lähettää viimeiset 20 treeniäsi Anthropicille: päivät, liikkeiden nimet, sarjat ja miltä treeni tuntui. Mukana ovat myös enintään kahden vuoden treenihistoriaan perustuvat ehdotukset, havainnot, treenitiheys ja peräkkäisten treeniviikkojen määrä. Muistiinpanojasi, nimeäsi tai sähköpostiosoitettasi ei lähetetä.",
   "Ask for a review": "Pyydä arvio",
   "Writing your review…": "Arviota kirjoitetaan…",
   "Reviews left today: {count}": "Arvioita jäljellä tänään: {count}",

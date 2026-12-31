@@ -376,105 +376,109 @@ function WorkoutForm({
           )}
         </p>
       )}
-      <label className="date-field">
-        {t("Date")}
-        <input
-          type="date"
-          required
-          max={localToday()}
-          value={draft.date}
-          onChange={(event) => edit({ date: event.target.value })}
-        />
-      </label>
-      {draft.exercises.map((exercise) => (
-        <ExerciseCard
-          key={exercise.key}
-          exercise={exercise}
-          training={hints ? training : undefined}
-          checked={Boolean(problem)}
-          full={full}
-          onChange={(sets) =>
-            edit({
-              exercises: draft.exercises.map((e) =>
-                e.key === exercise.key ? { ...e, sets } : e,
-              ),
-            })
-          }
-          onRemove={() =>
-            edit({
-              exercises: draft.exercises.filter((e) => e.key !== exercise.key),
-            })
-          }
-        />
-      ))}
-      {draft.exercises.length < 30 && !full && (
-        <Picker
-          training={training}
-          taken={draft.exercises}
-          onAdd={(exercise) => {
-            setProblem("");
-            edit({ exercises: [...draft.exercises, exercise] });
-            setAdded(exercise.key);
-          }}
-        />
-      )}
-      <section className="card">
-        <fieldset>
-          <legend className="font-bold text-sm mb-2">
-            {t("How did it feel? (optional)")}
-          </legend>
-          <div className="flex flex-wrap gap-2">
-            {efforts.map((effort) => (
-              <button
-                key={effort}
-                type="button"
-                className="secondary"
-                aria-pressed={draft.effort === effort}
-                onClick={() =>
-                  edit({ effort: draft.effort === effort ? null : effort })
-                }
-              >
-                {t(effortText[effort])}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <label>
-          {t("Note (optional)")}
-          <textarea
-            rows={2}
-            maxLength={500}
-            value={draft.note}
-            onChange={(event) => edit({ note: event.target.value })}
+      <fieldset disabled={busy} className="contents">
+        <label className="date-field">
+          {t("Date")}
+          <input
+            type="date"
+            required
+            max={localToday()}
+            value={draft.date}
+            onChange={(event) => edit({ date: event.target.value })}
           />
         </label>
-        <div className="flex flex-wrap gap-3">
-          <Button className="primary" disabled={busy}>
-            {t("Save workout")}
-          </Button>
-          <Button
-            type="button"
-            className="secondary danger"
-            disabled={busy}
-            onClick={() => {
-              if (window.confirm(remove.question)) discard.mutate();
+        {draft.exercises.map((exercise) => (
+          <ExerciseCard
+            key={exercise.key}
+            exercise={exercise}
+            training={hints ? training : undefined}
+            checked={Boolean(problem)}
+            full={full}
+            onChange={(sets) =>
+              edit({
+                exercises: draft.exercises.map((e) =>
+                  e.key === exercise.key ? { ...e, sets } : e,
+                ),
+              })
+            }
+            onRemove={() =>
+              edit({
+                exercises: draft.exercises.filter(
+                  (e) => e.key !== exercise.key,
+                ),
+              })
+            }
+          />
+        ))}
+        {draft.exercises.length < 30 && !full && (
+          <Picker
+            training={training}
+            taken={draft.exercises}
+            onAdd={(exercise) => {
+              setProblem("");
+              edit({ exercises: [...draft.exercises, exercise] });
+              setAdded(exercise.key);
             }}
-          >
-            {remove.label}
-          </Button>
-        </div>
-        {problem && <p role="alert">{problem}</p>}
-        {save.isError && (
-          <p role="alert">
-            {t(
-              "Could not save the workout. Your entries are still here, so try again.",
-            )}
-          </p>
+          />
         )}
-        {discard.isError && (
-          <p role="alert">{t("Could not delete the workout. Try again.")}</p>
-        )}
-      </section>
+        <section className="card">
+          <fieldset>
+            <legend className="font-bold text-sm mb-2">
+              {t("How did it feel? (optional)")}
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {efforts.map((effort) => (
+                <button
+                  key={effort}
+                  type="button"
+                  className="secondary"
+                  aria-pressed={draft.effort === effort}
+                  onClick={() =>
+                    edit({ effort: draft.effort === effort ? null : effort })
+                  }
+                >
+                  {t(effortText[effort])}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <label>
+            {t("Note (optional)")}
+            <textarea
+              rows={2}
+              maxLength={500}
+              value={draft.note}
+              onChange={(event) => edit({ note: event.target.value })}
+            />
+          </label>
+        </section>
+      </fieldset>
+      <div className="flex flex-wrap gap-3">
+        <Button className="primary" disabled={busy}>
+          {t("Save workout")}
+        </Button>
+        <Button
+          type="button"
+          className="secondary danger"
+          disabled={busy}
+          onClick={() => {
+            if (window.confirm(remove.question)) discard.mutate();
+          }}
+        >
+          {remove.label}
+        </Button>
+      </div>
+      {problem && <p role="alert">{problem}</p>}
+      {save.isError && (
+        <p role="alert">
+          {t(
+            "Could not save the workout. Your entries are still here, so try again.",
+          )}
+        </p>
+      )}
+      {discard.isError && (
+        <p role="alert">{t("Could not delete the workout. Try again.")}</p>
+      )}
     </form>
   );
 }

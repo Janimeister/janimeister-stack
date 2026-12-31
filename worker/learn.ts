@@ -101,7 +101,11 @@ function habits(sessions: StrengthSet[][]) {
     step: Math.min(usual, most),
     // How many workouts they do with one weight before adding more.
     patience: median(stays) ?? 2,
-    goal: median(reps) ?? median(sessions.slice(-6).map(fewestReps))!,
+    // A missed target must not lower the target for that same workout.
+    goal:
+      median(reps) ??
+      median(sessions.slice(-7, -1).map(fewestReps)) ??
+      fewestReps(sessions[0]),
     stay,
   };
 }
@@ -242,6 +246,7 @@ export function weeklyStats(
   let streak = 0;
   for (let w = at(now) ? now : now - 1; at(w); w--) streak++;
   return {
+    trainedToday: sessions.some((s) => s.date === today),
     thisWeek: at(now),
     usual: full.length < 2 ? null : median(full.map(at)) || null,
     streak,

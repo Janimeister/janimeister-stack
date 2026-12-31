@@ -98,6 +98,7 @@ export function Admin() {
     onSuccess: () =>
       Promise.all([
         client.invalidateQueries({ queryKey: ["admin"] }),
+        client.invalidateQueries({ queryKey: ["training", "overview"] }),
         client.invalidateQueries(accountQuery),
       ]),
   });

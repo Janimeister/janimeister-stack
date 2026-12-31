@@ -63,7 +63,13 @@ export async function loadSessions(
   const mine = and(eq(workout.userId, userId), gte(workout.date, since));
   const [workouts, sets] = await db.batch([
     db
-      .select()
+      // Only a full account export needs the member's notes.
+      .select({
+        id: workout.id,
+        date: workout.date,
+        effort: workout.effort,
+        note: since ? sql<string>`''` : workout.note,
+      })
       .from(workout)
       .where(mine)
       .orderBy(asc(workout.date), asc(workout.createdAt)),
@@ -354,6 +360,7 @@ training.post("/coach", async (c) => {
   const me = c.get("identity").user.id;
   const coach = await coachFor(c.env.DB, me, c.env);
   if (!coach.enabled) return c.json({ error: "Not found" }, 404);
+  if (!coach.left) return c.json({ error: "Daily limit reached" }, 429);
   const data = await learned(c.env.DB, me, input.data.today);
   if (!data.sessions.length) return c.json({ error: "No workouts yet" }, 400);
   return review(c, data, input.data.today);

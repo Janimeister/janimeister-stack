@@ -26,14 +26,17 @@ export async function coachFor(
   env?: Pick<Bindings, "ANTHROPIC_API_KEY">,
 ) {
   const db = drizzle(binding);
-  const [[latest], recent, { ai }] = await Promise.all([
+  // Account exports still include the review when coaching is disabled.
+  if (env && (!env.ANTHROPIC_API_KEY || !(await flags(binding)).ai))
+    return { enabled: false, left: 0, review: null };
+  const [[latest], recent] = await Promise.all([
     db
       .select()
       .from(coachReview)
       .where(
         and(eq(coachReview.userId, userId), isNotNull(coachReview.content)),
       )
-      .orderBy(desc(coachReview.createdAt))
+      .orderBy(desc(coachReview.createdAt), desc(coachReview.id))
       .limit(1),
     db
       .select({ id: coachReview.id })
@@ -44,10 +47,9 @@ export async function coachFor(
           gt(coachReview.createdAt, new Date(Date.now() - day)),
         ),
       ),
-    flags(binding),
   ]);
   return {
-    enabled: ai && Boolean(env?.ANTHROPIC_API_KEY),
+    enabled: Boolean(env),
     left: Math.max(reviewsPerDay - recent.length, 0),
     review: latest?.content
       ? ({
@@ -161,6 +163,20 @@ export async function review(c: Context<AppEnv>, data: Learned, today: string) {
     // Only the latest is shown, and the last day counts toward the limit.
     await db.batch([
       db.update(coachReview).set({ content }).where(mine),
+      // Keep quota reservations, even if requests finish out of order.
+      db
+        .update(coachReview)
+        .set({ content: null })
+        .where(
+          and(
+            eq(coachReview.userId, me),
+            isNotNull(coachReview.content),
+            sql`${coachReview.id} <> (
+          SELECT id FROM coach_review WHERE user_id = ${me} AND content IS NOT NULL
+          ORDER BY created_at DESC, id DESC LIMIT 1
+        )`,
+          ),
+        ),
       db
         .delete(coachReview)
         .where(

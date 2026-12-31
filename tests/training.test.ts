@@ -319,6 +319,12 @@ test("the coach gets only the training log, and has a daily limit", async () => 
       left: 0,
       review: written,
     });
+    const counts = await d1.DB.prepare(
+      "SELECT count(*) AS requests, count(content) AS reviews FROM coach_review WHERE user_id = ?",
+    )
+      .bind(me)
+      .first();
+    expect(counts).toEqual({ requests: reviewsPerDay, reviews: 1 });
     // Turning it off hides the review, but the download still has it.
     await d1.DB.prepare("DELETE FROM feature_flag").run();
     expect((await overview({ key })).coach).toBeNull();

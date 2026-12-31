@@ -70,6 +70,15 @@ test("a first workout is repeated before adding weight", () => {
   ).toEqual(["heavier", [[11, 8]]]);
 });
 
+test("a drop in reps does not lower its own target", () => {
+  expect(
+    advice([
+      [100, [10]],
+      [100, [5], "right"],
+    ]),
+  ).toEqual(["reps", [[100, 6]]]);
+});
+
 test("how the workout felt changes the advice", () => {
   expect(advice([[60, [8], "easy"]])).toEqual(["heavier", [[62.5, 8]]]);
   expect(

@@ -1,6 +1,5 @@
 import {
   infiniteQueryOptions,
-  keepPreviousData,
   queryOptions,
   type QueryClient,
 } from "@tanstack/react-query";
@@ -27,14 +26,18 @@ async function read<T>(path: string, signal: AbortSignal): Promise<T> {
   return response.json();
 }
 
-export const trainingQuery = () => {
+export const trainingQuery = (userId: string) => {
   const today = localToday();
   return queryOptions({
-    queryKey: ["training", "overview", today],
+    queryKey: ["training", "overview", userId, today],
+    // Reuse the overview across quick page changes. Writes invalidate it immediately.
+    staleTime: 30_000,
+    refetchOnWindowFocus: "always",
     queryFn: ({ signal }) => read<Training>("?today=" + today, signal),
     retry: false,
     // A form that is open at midnight must stay.
-    placeholderData: keepPreviousData,
+    placeholderData: (data, previous) =>
+      previous?.queryKey[2] === userId ? data : undefined,
   });
 };
 
