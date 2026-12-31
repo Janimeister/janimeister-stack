@@ -57,3 +57,7 @@ In a new workout, check the sets you finish. The draft remembers your checks on 
 ## Rest between sets
 
 Checking a set starts a 90-second rest by default. Choose another interval or turn it off for this workout. Skip the rest or add 30 seconds. The draft keeps the deadline across reloads. Unchecking the set cancels its timer.
+
+## Comparing sets
+
+When logging an exercise, each row shows the corresponding set from the last workout beneath the inputs. The editable values are the new targets. Additional rows without a previous match have no comparison.

@@ -218,6 +218,15 @@ function ExerciseCard({
         </div>
         {rows.map((set, i) => {
           const read = readSet(kind, set);
+          const last = known?.last.exercise;
+          const previous =
+            last?.sets[i] &&
+            (last.kind === "strength"
+              ? sets({ kind: "strength", name, sets: [last.sets[i]] })
+              : sets({ kind: "endurance", name, sets: [last.sets[i]] }));
+          const context = [!i && help, previous && set.key]
+            .filter(Boolean)
+            .join(" ");
           const field = (key: "first" | "second", label: string) => (
             <input
               // A time can have a colon, which number keyboards on phones lack.
@@ -225,7 +234,7 @@ function ExerciseCard({
               autoComplete="off"
               maxLength={10}
               aria-label={`${name}, ${t("Set").toLowerCase()} ${i + 1}, ${label}`}
-              aria-describedby={i ? undefined : help}
+              aria-describedby={context || undefined}
               aria-invalid={
                 checked &&
                 (!tracking || Boolean(set.done)) &&
@@ -266,6 +275,11 @@ function ExerciseCard({
               >
                 <X />
               </Button>
+              {previous && (
+                <span className="previous-set" id={set.key}>
+                  {t("Last workout ·")} {previous}
+                </span>
+              )}
             </div>
           );
         })}

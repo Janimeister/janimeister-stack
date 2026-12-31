@@ -186,6 +186,7 @@ test("the app suggests the usual workout and shows insights", async ({
     "102.5",
   );
   await expect(page.getByLabel("Barbell row, set 1, Reps")).toHaveValue("8");
+  await expect(page.getByText("Last workout · 100 kg × 5")).toHaveCount(2);
   // The learned choices come before the starter exercises.
   await expect(
     page.getByRole("button", { name: /^(Bench press|Squat)$/ }).first(),

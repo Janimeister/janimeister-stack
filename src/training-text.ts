@@ -1,5 +1,6 @@
 /** The training pages in English and Finnish, for the dictionary in i18n.ts. */
 export const trainingText = {
+  "Last workout ·": "Edellisessä treenissä ·",
   "Rest after each set": "Tauko sarjan jälkeen",
   Rest: "Tauko",
   "Rest over": "Tauko päättyi",

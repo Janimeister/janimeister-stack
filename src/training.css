@@ -308,3 +308,9 @@ li:last-child > .workout-row {
 .rest-bar button {
   padding-inline: 8px;
 }
+
+.previous-set {
+  grid-column: 2/-1;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
