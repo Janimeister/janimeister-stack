@@ -45,6 +45,9 @@ const Dashboard = lazy(() =>
 const TrainingPages = lazy(() =>
   import("./training").then((m) => ({ default: m.TrainingPages })),
 );
+const OfflineWorkout = lazy(() =>
+  import("./workout-form").then((m) => ({ default: m.OfflineWorkout })),
+);
 const Challenge = lazy(() =>
   import("./security").then((m) => ({ default: m.Challenge })),
 );
@@ -165,6 +168,13 @@ function Screen({
     | "admin";
 }) {
   const me = useQuery(accountQuery);
+  if (
+    (mode === "workouts" || mode === "new") &&
+    !navigator.onLine &&
+    !me.data &&
+    (me.isPaused || me.isLoadingError)
+  )
+    return <OfflineWorkout />;
   if (me.isPending)
     return (
       <main className="notice" role="status">

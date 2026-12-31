@@ -256,6 +256,9 @@ training.put("/workouts/:id", async (c) => {
     return c.json({ error: "Invalid workout" }, 400);
   const me = c.get("identity").user.id;
   const db = drizzle(c.env.DB);
+  const expected = c.req.header("X-Workout-Owner");
+  if (expected !== undefined && expected !== me)
+    return c.json({ error: "Account changed" }, 409);
   const existing = await db
     .select({ userId: workout.userId })
     .from(workout)

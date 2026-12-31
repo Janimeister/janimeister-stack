@@ -1,5 +1,18 @@
 /** The training pages in English and Finnish, for the dictionary in i18n.ts. */
 export const trainingText = {
+  "Offline logging": "Treenaaminen ilman verkkoyhteyttä",
+  "Use only on a private device. Anyone using this browser offline can open the unfinished workout. New workouts sync when you return to Workouts online.":
+    "Käytä vain omalla laitteellasi. Kuka tahansa tätä selainta käyttävä voi avata keskeneräisen treenin ilman verkkoyhteyttä. Treenit synkronoidaan, kun palaat Treenit-sivulle verkossa.",
+  "Saved on this device, waiting to sync: {count}":
+    "Laitteelle tallennettuja treenejä odottaa synkronointia: {count}",
+  "Could not sync. Check your connection and sign in again if needed.":
+    "Synkronointi epäonnistui. Tarkista yhteys ja kirjaudu tarvittaessa uudelleen.",
+  "Disable offline logging": "Poista verkkoyhteydetön käyttö käytöstä",
+  "Enable offline logging": "Salli käyttö ilman verkkoyhteyttä",
+  "Saved on this device": "Tallennettu laitteelle",
+  "Open Workouts online to sync.": "Synkronoi avaamalla Treenit-sivu verkossa.",
+  "Enable offline logging in Workouts while connected.":
+    "Salli käyttö ilman verkkoyhteyttä Treenit-sivulla, kun olet verkossa.",
   Duration: "Kesto",
   "Duration (min)": "Kesto (min)",
   "Pause timing": "Keskeytä ajanotto",

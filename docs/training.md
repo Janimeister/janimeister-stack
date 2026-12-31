@@ -69,3 +69,7 @@ A new workout starts a stopwatch. Pause to adjust the duration or leave it blank
 ## Installing Treeni
 
 On the deployed HTTPS site, use the browser's install option or Add to Home Screen. Open the installed app online once. Its service worker preloads the public interface and fonts. It never caches account requests, workouts or authentication responses. Close all Treeni windows to let a waiting update take over.
+
+## Offline logging
+
+On a private device, enable offline logging under Workouts while connected. After installation, opening Workouts offline offers a new log or the local draft. History, suggestions and editing saved workouts need a connection. Save while offline to queue a new workout on this device. Open Workouts online with the same account to sync automatically. Keep browser storage until sync completes. Signing out turns off offline access but preserves pending uploads for the same account. Account deletion clears this device's pending uploads.

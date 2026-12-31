@@ -358,3 +358,21 @@ test("a paused duration can be corrected and saved", async ({ page }) => {
   await page.getByRole("link", { name: /00:42:30/ }).click();
   await expect(page.getByLabel("Duration (min)")).toHaveValue("42:30");
 });
+
+test("offline saves sync on return to Workouts", async ({ page, context }) => {
+  await register(page);
+  await page.getByText("Enable offline logging").click();
+  await page.getByRole("button", { name: "Log a workout" }).click();
+  await page.getByRole("button", { name: "Squat" }).click();
+  await page.getByLabel("Squat, set 1, Reps").fill("11");
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Save workout" }).click();
+  await expect(
+    page.getByText("Saved on this device", { exact: true }),
+  ).toBeVisible();
+  await context.setOffline(false);
+  await expect(page).toHaveURL(/dashboard$/);
+  await expect(
+    page.getByRole("link", { name: /Squat: 11 reps/ }),
+  ).toBeVisible();
+});

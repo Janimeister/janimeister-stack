@@ -22,6 +22,7 @@ import {
   type DraftExercise,
   type DraftSet,
 } from "./draft";
+import { enqueue, offlineUser } from "./offline";
 import { clock, parseSeconds, secondsText } from "./units";
 import { t } from "./i18n";
 import {
@@ -414,6 +415,7 @@ function Rest({
 }
 
 function WorkoutForm({
+  user,
   title,
   filled,
   initial,
@@ -423,6 +425,7 @@ function WorkoutForm({
   onDone,
   remove,
 }: {
+  user?: string;
   title: string;
   filled?: boolean;
   initial: Draft;
@@ -471,15 +474,33 @@ function WorkoutForm({
     await navigate({ to: "/dashboard" });
   };
   const path = "/workouts/" + draft.id;
+  const [queued, setQueued] = useState(false);
+  useEffect(() => {
+    if (!queued) return;
+    const resume = () => location.assign("/dashboard");
+    window.addEventListener("online", resume);
+    return () => window.removeEventListener("online", resume);
+  }, [queued]);
   const save = useMutation({
+    networkMode: "always",
     mutationFn: async () => {
       const input = toInput(draft);
       if (!input) throw new Error();
-      await send("PUT", path, input);
+      if (user && !navigator.onLine) {
+        enqueue(user, draft.id, input);
+        return true;
+      }
+      await send("PUT", path, input, user);
+      return false;
     },
-    onSuccess: () => leave("Workout saved"),
+    onSuccess: (local) => {
+      if (!local) return leave("Workout saved");
+      onDone();
+      setQueued(true);
+    },
   });
   const discard = useMutation({
+    networkMode: "always",
     mutationFn: async () => {
       if (remove.saved)
         await send("DELETE", path).catch((error) => {
@@ -490,6 +511,19 @@ function WorkoutForm({
     },
     onSuccess: () => leave(remove.saved ? "Workout deleted" : undefined),
   });
+  if (queued)
+    return (
+      <section className="card">
+        <h1>{t("Saved on this device")}</h1>
+        <p>{t("Open Workouts online to sync.")}</p>
+        <button
+          className="primary"
+          onClick={() => location.assign("/dashboard")}
+        >
+          {t("Workouts")}
+        </button>
+      </section>
+    );
   const busy = save.isPending || discard.isPending;
   const count = draft.exercises.reduce((sum, e) => sum + e.sets.length, 0);
   const completed = draft.exercises.reduce(
@@ -714,12 +748,13 @@ export function NewWorkout({
   account,
   training,
 }: {
-  account: Account;
+  account: Pick<Account, "id">;
   training: Training;
 }) {
   const [initial] = useState(() => loadDraft(account.id) ?? newDraft());
   return (
     <WorkoutForm
+      user={account.id}
       title={t("Log a workout")}
       filled={initial.exercises.length > 0}
       initial={initial}
@@ -772,5 +807,39 @@ export function EditWorkout({
         saved: true,
       }}
     />
+  );
+}
+
+export function OfflineWorkout() {
+  const id = offlineUser();
+  if (!id)
+    return (
+      <main className="notice">
+        <h1>{t("Offline logging")}</h1>
+        <p>{t("Enable offline logging in Workouts while connected.")}</p>
+      </main>
+    );
+  return (
+    <main className="dashboard training">
+      <p role="status">{t("Offline logging")}</p>
+      <NewWorkout
+        account={{ id }}
+        training={{
+          exercises: [],
+          suggestion: null,
+          coach: null,
+          insights: [],
+          hidden: [],
+          stats: {
+            total: 0,
+            trainedToday: false,
+            thisWeek: 0,
+            usual: null,
+            streak: 0,
+            weeks: [],
+          },
+        }}
+      />
+    </main>
   );
 }

@@ -1,3 +1,4 @@
+import { forgetOffline } from "./offline";
 import { Button } from "./button";
 import { Toast } from "./feedback";
 import { t, locale } from "./i18n";
@@ -247,6 +248,7 @@ export function Dashboard({
       if ((await auth.signOut()).error) throw new Error();
       // Someone else may use this device next.
       clearDraft(account.id);
+      forgetOffline(account.id, false);
       location.replace("/login");
     },
   });

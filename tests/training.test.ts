@@ -39,14 +39,22 @@ async function call(
   method: string,
   path: string,
   body?: unknown,
-  { user = me, key }: { user?: string; key?: string } = {},
+  {
+    user = me,
+    key,
+    owner,
+  }: { user?: string; key?: string; owner?: string } = {},
 ) {
   const tasks: Promise<unknown>[] = [];
   const response = await app.request(
     path,
     {
       method,
-      headers: { "test-user": user, "x-language": "fi" },
+      headers: {
+        ...(owner && { "X-Workout-Owner": owner }),
+        "test-user": user,
+        "x-language": "fi",
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
     },
     { DB: d1.DB, ANTHROPIC_API_KEY: key },
@@ -392,4 +400,11 @@ test("workout duration survives edits and exports", async () => {
       durationSeconds,
     );
   }
+});
+
+test("a queued workout cannot sync into another account", async () => {
+  const path = "/workouts/" + randomUUID();
+  expect((await call("PUT", path, example, { owner: other })).status).toBe(409);
+  expect((await call("GET", path)).status).toBe(404);
+  expect((await call("PUT", path, example, { owner: me })).status).toBe(204);
 });

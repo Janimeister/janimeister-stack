@@ -12,6 +12,7 @@ import { Button } from "./button";
 import { dateText, fill, sets } from "./training-format";
 import { loadDraft, newDraft, saveDraft, toDraft } from "./draft";
 import { clock } from "./units";
+import { Sync } from "./offline";
 import { Toast } from "./feedback";
 import { t } from "./i18n";
 import { InsightList } from "./insight-list";
@@ -211,6 +212,7 @@ function Home({ account, data }: { account: Account; data: Training }) {
       <Start account={account} data={data} />
       <InsightList insights={data.insights.slice(0, 1)} />
       <History />
+      <Sync user={account.id} />
       {outcome && <Toast>{t(outcome)}</Toast>}
     </>
   );

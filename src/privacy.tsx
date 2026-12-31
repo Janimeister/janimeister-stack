@@ -1,3 +1,5 @@
+import { clearDraft } from "./draft";
+import { forgetOffline } from "./offline";
 import { Button } from "./button";
 import { locale, t } from "./i18n";
 import { Fragment, useState } from "react";
@@ -22,6 +24,8 @@ export function Privacy({ account }: { account: Account }) {
         body: JSON.stringify({ confirm }),
       });
       if (!result.ok) throw await refused(result);
+      clearDraft(account.id);
+      forgetOffline(account.id, true);
       location.replace("/login");
     },
   });

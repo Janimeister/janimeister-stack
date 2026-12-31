@@ -11,10 +11,19 @@ import { locale } from "./i18n";
 const root = "/api/me/training";
 
 /** Sends a change and throws if the Worker refuses it. */
-export async function send(method: string, path: string, body?: unknown) {
+export async function send(
+  method: string,
+  path: string,
+  body?: unknown,
+  owner?: string,
+) {
   const response = await fetch(root + path, {
     method,
-    headers: { "Content-Type": "application/json", "X-Language": locale },
+    headers: {
+      ...(owner && { "X-Workout-Owner": owner }),
+      "Content-Type": "application/json",
+      "X-Language": locale,
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!response.ok) throw await refused(response);
