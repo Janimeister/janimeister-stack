@@ -405,3 +405,15 @@ test("start a saved template with fresh sets", async ({ page }) => {
   await expect(page.getByLabel("Squat, set 1, Reps")).toHaveValue("5");
   await expect(page.getByLabel("Completed set 1 of Squat")).not.toBeChecked();
 });
+
+test("calendar counts and muscle group choices", async ({ page }) => {
+  await register(page);
+  await put(page, 0, [lift("Custom lift", 40, [6, 6])]);
+  await page.goto("/insights");
+  await expect(page.getByRole("img", { name: /Workouts: 1$/ })).toHaveCount(1);
+  await page.getByText("Adjust groups on this device").click();
+  await page.getByLabel("Custom lift", { exact: true }).selectOption("Arms");
+  await page.reload();
+  await expect(page.getByText("Arms", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("2 sets · 100%")).toBeVisible();
+});

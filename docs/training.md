@@ -85,3 +85,7 @@ Insights shows one month at a time, starting each week on Monday. Shading distin
 ## Workout templates
 
 Use Save as template in a new or saved workout. Name the routine and include all planned sets, even those left unchecked. Templates exclude dates, timers, effort and notes. Start or delete them under My templates. They belong to the account, appear in the export and are deleted with it.
+
+## Muscle groups
+
+The chart counts recorded strength sets over 28 days, including today. Starter names have suggested groups. Assign custom lifts or change any group on this device. Each set counts once, regardless of load or reps. The chart shows set counts.

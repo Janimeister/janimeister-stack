@@ -372,3 +372,15 @@ li:last-child > .workout-row {
 .calendar b {
   font-size: 0.68rem;
 }
+
+.muscle-bar {
+  background: var(--hover);
+  margin-top: 5px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.muscle-bar div {
+  background: var(--accent);
+  height: 10px;
+  border-radius: 6px;
+}

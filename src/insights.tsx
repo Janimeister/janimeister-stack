@@ -8,6 +8,7 @@ import type {
 } from "../shared/training";
 import { failureText, RequestError } from "./api";
 import { Button } from "./button";
+import { Muscles } from "./muscles";
 import { Chart } from "./chart";
 import { localToday } from "./draft";
 import { Toast } from "./feedback";
@@ -315,7 +316,7 @@ function Calendar({ days }: { days: Record<string, number> }) {
     </section>
   );
 }
-export function Insights({ data }: { data: Training }) {
+export function Insights({ data, user }: { data: Training; user: string }) {
   const { stats, exercises, coach } = data;
   return (
     <>
@@ -336,6 +337,7 @@ export function Insights({ data }: { data: Training }) {
         ))}
       </dl>
       <Calendar days={stats.days} />
+      <Muscles user={user} exercises={exercises} />
       <Learned data={data} />
       {coach && <Coach coach={coach} empty={!exercises.length} />}
       {exercises.length > 0 && (

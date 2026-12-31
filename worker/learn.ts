@@ -404,6 +404,12 @@ export function learn(
         score: likely(past),
         summary: {
           id,
+          recentSets: past.reduce((total, row) => {
+            const age = now - dayNumber(row.date);
+            return (
+              total + (age >= 0 && age < 28 ? row.performed.sets.length : 0)
+            );
+          }, 0),
           sessions: past.length,
           last: { date: last.date, exercise: last.performed },
           next: nextSets(past, today),

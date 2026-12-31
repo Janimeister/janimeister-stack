@@ -1,5 +1,20 @@
 /** The training pages in English and Finnish, for the dictionary in i18n.ts. */
 export const trainingText = {
+  "Muscle groups": "Lihasryhmät",
+  "Strength sets in the last 28 days. Each set counts toward one group.":
+    "Voimaharjoittelun sarjat viimeisten 28 päivän ajalta. Kukin sarja kuuluu yhteen ryhmään.",
+  "Adjust groups on this device": "Muuta ryhmiä tällä laitteella",
+  Legs: "Jalat",
+  Chest: "Rinta",
+  Back: "Selkä",
+  Shoulders: "Olkapäät",
+  Arms: "Kädet",
+  Core: "Keskivartalo",
+  Glutes: "Pakarat",
+  "Full body": "Koko keho",
+  Unassigned: "Luokittelematon",
+  "{count} sets · {percent}%": "{count} sarjaa · {percent} %",
+  "Group choices could not be saved.": "Ryhmiä ei voitu tallentaa.",
   "Save as template": "Tallenna treenipohjaksi",
   "Includes all sets, even unchecked ones. Use a unique name.":
     "Kaikki sarjat tallennetaan, myös merkitsemättömät. Valitse yksilöllinen nimi.",

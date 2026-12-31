@@ -266,7 +266,7 @@ export function TrainingPages({
         page === "new" ? (
           <NewWorkout account={account} training={training.data} />
         ) : page === "insights" ? (
-          <Insights data={training.data} />
+          <Insights data={training.data} user={account.id} />
         ) : page === "edit" ? (
           <EditPage data={training.data} />
         ) : (

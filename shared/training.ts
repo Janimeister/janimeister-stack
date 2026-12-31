@@ -98,6 +98,7 @@ export type Advice = "heavier" | "reps" | "longer" | "repeat" | "ease";
 
 export type ExerciseSummary = {
   id: string;
+  recentSets: number;
   sessions: number;
   last: { date: string; exercise: Performed };
   next: { advice: Advice; exercise: Performed };
