@@ -1,9 +1,19 @@
 import { maxSets } from "../shared/app";
 import type { WorkoutInput } from "../shared/training";
 
+/** The row in the file, counted like a spreadsheet does. */
+export class RowError extends Error {
+  readonly row: number;
+  constructor(row: number) {
+    super();
+    this.row = row;
+  }
+}
+
 function rows(text: string) {
   const delim = text.split(/\r?\n/, 1)[0].includes(";") ? ";" : ",";
-  const result: string[][] = [];
+  const result: { number: number; cells: string[] }[] = [];
+  let number = 0;
   let row: string[] = [],
     value = "",
     quoted = false;
@@ -18,7 +28,8 @@ function rows(text: string) {
       row.push(value.trim());
       value = "";
       if (char === "\n") {
-        if (row.some(Boolean)) result.push(row);
+        number++;
+        if (row.some(Boolean)) result.push({ number, cells: row });
         row = [];
       }
     } else value += char;
@@ -26,6 +37,10 @@ function rows(text: string) {
   if (quoted || result.length < 2) throw new Error();
   return result;
 }
+const dateColumns = ["date", "start_time"];
+const nameColumns = ["exercise", "exercise_title", "exercise_name"];
+const timeColumns = ["duration_seconds", "seconds", "duration_s"];
+
 function dateOf(stamp: string) {
   const iso = stamp.match(/^([0-9]{4}-[0-9]{2}-[0-9]{2})(?:[T ]|$)/);
   if (iso) return iso[1];
@@ -44,24 +59,32 @@ function dateOf(stamp: string) {
   );
 }
 export function parseTracker(text: string, today: string, imperial: boolean) {
-  const [head, ...data] = rows(text.replace(/^\uFEFF/, ""));
+  const [{ cells: head }, ...data] = rows(text.replace(/^\uFEFF/, ""));
   const columns = head.map((h) =>
     h
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "_")
       .replace(/_$/, ""),
   );
+  const has = (...keys: string[]) => columns.some((c) => keys.includes(c));
+  if (
+    !has(...dateColumns) ||
+    !has(...nameColumns) ||
+    !has("reps", ...timeColumns)
+  )
+    throw new Error();
   const workouts = new Map<string, WorkoutInput>();
+  let empty = 0;
   const num = (s: string) => {
     if (!s) return 0;
     if (!/^\d+([.,]\d+)?$/.test(s)) throw new Error();
     return Number(s.replace(",", "."));
   };
-  for (const row of data) {
+  const add = (row: string[]) => {
     if (row.length !== head.length) throw new Error();
     const field = (...keys: string[]) =>
       row[columns.findIndex((key) => keys.includes(key))] ?? "";
-    const stamp = field("date", "start_time");
+    const stamp = field(...dateColumns);
     const date = dateOf(stamp);
     if (
       date > today ||
@@ -69,7 +92,7 @@ export function parseTracker(text: string, today: string, imperial: boolean) {
       new Date(date).toISOString().slice(0, 10) !== date
     )
       throw new Error();
-    const name = field("exercise", "exercise_title", "exercise_name")
+    const name = field(...nameColumns)
       .normalize("NFC")
       .replace(/\s+/g, " ");
     if (!name || name.length > 60) throw new Error();
@@ -84,9 +107,7 @@ export function parseTracker(text: string, today: string, imperial: boolean) {
       exercises: [],
     };
     const reps = num(field("reps"));
-    const seconds = Math.round(
-      num(field("duration_seconds", "seconds", "duration_s")),
-    );
+    const seconds = Math.round(num(field(...timeColumns)));
     const grams = Math.round(
       1000 * num(field("weight_kg")) +
         453.59237 * num(field("weight_lbs", "weight_lb")) +
@@ -104,11 +125,16 @@ export function parseTracker(text: string, today: string, imperial: boolean) {
       seconds > 360000 ||
       grams > 1000000 ||
       meters > 1000000 ||
-      (!reps && !seconds) ||
       (reps && (meters || seconds)) ||
-      (!reps && grams)
+      (!reps && seconds && grams) ||
+      (!reps && !seconds && meters)
     )
       throw new Error();
+    // Other apps also export sets that were planned or failed.
+    if (!reps && !seconds) {
+      empty++;
+      return;
+    }
     const kind = reps ? "strength" : "endurance";
     let exercise = workout.exercises.find(
       (e) => e.kind === kind && e.name.toLowerCase() === name.toLowerCase(),
@@ -122,15 +148,29 @@ export function parseTracker(text: string, today: string, imperial: boolean) {
     }
     if (exercise.kind === "strength") exercise.sets.push({ grams, reps });
     else exercise.sets.push({ seconds, meters });
-    if (
-      workout.exercises.length > 30 ||
-      workout.exercises.reduce((n, e) => n + e.sets.length, 0) > maxSets
-    )
-      throw new Error();
     workouts.set(key, workout);
+  };
+  for (const { number, cells } of data) {
+    try {
+      add(cells);
+    } catch {
+      throw new RowError(number);
+    }
     if (workouts.size > 250) throw new Error();
   }
-  return [...workouts].map(([key, input]) => ({ key, input }));
+  if (
+    !workouts.size ||
+    [...workouts.values()].some(
+      ({ exercises }) =>
+        exercises.length > 30 ||
+        exercises.reduce((n, e) => n + e.sets.length, 0) > maxSets,
+    )
+  )
+    throw new Error();
+  return {
+    workouts: [...workouts].map(([key, input]) => ({ key, input })),
+    empty,
+  };
 }
 
 // Stable IDs let an interrupted upload resume without replacing subsequent edits.

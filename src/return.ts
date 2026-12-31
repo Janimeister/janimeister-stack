@@ -2,6 +2,7 @@ const pages = [
   "/insights",
   "/settings/profile",
   "/settings/sessions",
+  "/settings/training",
   "/settings/account",
   "/settings/security",
   "/admin",

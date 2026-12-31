@@ -8,8 +8,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Security } from "./security";
 import { lazy, Suspense, useEffect, useState } from "react";
 
-import { Users, Shield } from "lucide-react";
+import { Dumbbell, Users, Shield } from "lucide-react";
 import { Privacy } from "./privacy";
+import { TrainingSettings } from "./training-settings";
 import {
   Mountain as MountainsIcon,
   Trees,
@@ -238,7 +239,7 @@ export function Dashboard({
   page,
 }: {
   account: Account;
-  page: "profile" | "sessions" | "account" | "security" | "admin";
+  page: "profile" | "training" | "sessions" | "account" | "security" | "admin";
 }) {
   const Avatar = icons[account.avatar];
   // The visitor has arrived, so the next sign-in opens the first page again.
@@ -283,6 +284,10 @@ export function Dashboard({
             <UserRound />
             {t("Profile")}
           </Link>
+          <Link to="/settings/training">
+            <Dumbbell />
+            {t("Workout data")}
+          </Link>
           <Link to="/settings/sessions">
             <MonitorSmartphone />
             {t("Sessions")}
@@ -313,6 +318,8 @@ export function Dashboard({
           <Security account={account} />
         ) : page === "account" ? (
           <Privacy account={account} />
+        ) : page === "training" ? (
+          <TrainingSettings user={account.id} />
         ) : page === "sessions" ? (
           <Sessions account={account} />
         ) : (

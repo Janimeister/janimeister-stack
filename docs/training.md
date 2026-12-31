@@ -56,7 +56,7 @@ In a new workout, check the sets you finish. The draft remembers your checks on 
 
 ## Rest between sets
 
-Checking a set starts a 90-second rest by default. Choose another interval or turn it off for this workout. Skip the rest or add 30 seconds. The draft keeps the deadline across reloads. Unchecking the set cancels its timer.
+Checking a set starts a 90-second rest by default. After the first checked set, you can choose another interval or turn it off for this workout. Skip the rest or add 30 seconds. The draft keeps the deadline across reloads. Unchecking the set cancels its timer.
 
 ## Comparing sets
 
@@ -64,7 +64,7 @@ When logging an exercise, each row shows the corresponding set from the last wor
 
 ## Workout duration
 
-A new workout starts a stopwatch. Pause to adjust the duration or leave it blank for an untimed entry. Resume to add more time. The running clock includes time away from the page. History and the account download include the saved duration. Older workouts have no duration until edited.
+The first checked set of today's workout starts a stopwatch, and **Start timing** starts it earlier. Pause to adjust the duration or leave it blank for an untimed entry. Resume to add more time. A stopwatch that has run for less than a minute isn't saved, because the workout was then logged afterwards. The running clock includes time away from the page. History and the account download include the saved duration. Older workouts have no duration until edited.
 
 ## Installing Treeni
 
@@ -72,7 +72,11 @@ On the deployed HTTPS site, use the browser's install option or Add to Home Scre
 
 ## Offline logging
 
-On a private device, enable offline logging under Workouts while connected. After installation, opening Workouts offline offers a new log or the local draft. History, suggestions and editing saved workouts need a connection. Save while offline to queue a new workout on this device. Open Workouts online with the same account to sync automatically. Keep browser storage until sync completes. Signing out turns off offline access but preserves pending uploads for the same account. Account deletion clears this device's pending uploads.
+On a private device, enable offline logging under Settings, Workout data while connected. After installation, opening Workouts offline offers a new log or the local draft. History, suggestions and editing saved workouts need a connection. Save while offline to queue a new workout on this device. Open Workouts online with the same account to sync automatically. Keep browser storage until sync completes. Workouts that wait are listed on Workouts until they sync.
+
+A sync only adds workouts. If an earlier attempt was saved but its answer was lost, the saved workout is kept as it is now, with later changes. The exception is a workout that was first saved online without an answer: then the version saved offline is newer and replaces it. A workout that the Worker refuses doesn't hold up the others. The member sees what it contains and can remove it.
+
+Signing out turns off offline access but preserves pending uploads for the same account. Account deletion clears this device's pending uploads.
 
 ## Personal bests
 
@@ -92,7 +96,7 @@ The chart counts recorded strength sets over 28 days, including today. Starter n
 
 ## Importing from another tracker
 
-Open Import workouts in Workouts. Choose a UTF-8 comma- or semicolon-separated CSV, one set per row, up to 2 MB and 250 workouts. Preview before importing. Rename unfamiliar export headers to match these examples.
+Open Settings, Workout data. Choose a UTF-8 comma- or semicolon-separated CSV, one set per row, up to 2 MB and 250 workouts. Preview before importing. Rename unfamiliar export headers to match these examples.
 
 ```csv
 Date,Workout Name,Exercise Name,Weight,Reps,Seconds,Distance
@@ -101,4 +105,4 @@ Date,Workout Name,Exercise Name,Weight,Reps,Seconds,Distance
 2026-03-04 09:00,Run,Running,,,1800,5
 ```
 
-The importer also recognizes start_time, title, exercise_title, weight_kg, weight_lbs, duration_seconds and distance_meters. Use ISO dates or English dates like 2 Mar 2026. Choose metric or imperial for unlabeled weight and distance. Use reps for strength and seconds for endurance. Check the preview for missing or incorrect units. Only exercise names, dates and set values are uploaded. Start time and title identify a workout within an account. Reimporting the same key skips it even if its sets changed. Changing either field makes a separate workout. Each workout saves separately, so a failed import can be retried.
+The importer also recognizes start_time, title, exercise_title, weight_kg, weight_lbs, duration_seconds and distance_meters. Use ISO dates or English dates like 2 Mar 2026. Choose metric or imperial for unlabeled weight and distance. Use reps for strength and seconds for endurance. Rows with no reps, time or distance are left out and counted in the preview. If a row can't be read, the message gives its number and nothing is imported. Check the preview for missing or incorrect units. Only exercise names, dates and set values are uploaded. Start time and title identify a workout within an account. Reimporting the same key skips it even if its sets changed. Changing either field makes a separate workout. Each workout saves separately, so a failed import can be retried.

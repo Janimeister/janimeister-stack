@@ -23,6 +23,8 @@ export type DraftExercise = {
   sets: DraftSet[];
 };
 export type Draft = {
+  /** A save was tried, so the Worker may have it even without an answer. */
+  sent?: boolean;
   startedAt?: number;
   durationSeconds?: number;
   restSeconds?: number;
@@ -69,7 +71,6 @@ export const emptySet = (): DraftSet => ({
 
 export const newDraft = (exercises: DraftExercise[] = []): Draft => ({
   id: crypto.randomUUID(),
-  startedAt: Date.now(),
   date: localToday(),
   effort: null,
   note: "",
@@ -126,7 +127,10 @@ export function toInput(draft: Draft): WorkoutInput | null {
     );
   }
   const { date, effort, note } = draft;
-  const durationSeconds = elapsed(draft);
+  const timed = elapsed(draft);
+  // A stopwatch that has barely run means that the workout was logged later.
+  const durationSeconds =
+    draft.startedAt !== undefined && timed! < 60 ? undefined : timed;
   if (durationSeconds !== undefined && durationSeconds > 604800) return null;
   return { date, effort, note: note.trim(), exercises, durationSeconds };
 }

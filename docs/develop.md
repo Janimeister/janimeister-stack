@@ -13,7 +13,7 @@ Checks to run before a pull request, how to repeat a failed check, and notes on 
 | `npm run deploy:check`                    | Cloudflare CLI dry run after building                                                |
 | `npm run test:e2e`                        | Local browser sign-in, session revocation, user isolation and accessibility          |
 
-Run `npm run setup` before the browser tests, stop any running dev server and install Chromium once with `npx playwright install chromium --only-shell`. Playwright starts its own server. Test users remain in the local development database. The mail test intercepts outgoing mail in Miniflare. The OAuth test uses dummy IDs and stops before contacting external providers.
+Run `npm run setup` and `npm run build` before the browser tests, stop any running dev server and install Chromium once with `npx playwright install chromium --only-shell`. Playwright starts its own server. `e2e/offline.spec.ts` opens the last build instead, because only the build has the service worker. Test users remain in the local development database. The mail test intercepts outgoing mail in Miniflare. The OAuth test uses dummy IDs and stops before contacting external providers.
 
 **Using an existing Chromium installation.** If the download fails or the launcher points to a missing binary, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to the full path of a compatible Chromium executable. Replace the example path with yours. In a POSIX shell, the override lasts for one command.
 

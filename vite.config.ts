@@ -21,7 +21,9 @@ export default defineConfig(({ command, mode }) => {
         generateBundle(_, bundle) {
           if (!bundle["index.html"]) return;
           const files = [
-            "/index.html",
+            // Not "/index.html", which Cloudflare redirects. Browsers refuse a
+            // redirected answer from a service worker when a page opens.
+            "/",
             "/mark.svg",
             "/manifest.webmanifest",
             "/treeni-192.png",

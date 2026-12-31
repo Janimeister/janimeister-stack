@@ -164,6 +164,7 @@ function Screen({
     | "profile"
     | "sessions"
     | "account"
+    | "training"
     | "security"
     | "admin";
 }) {
@@ -273,6 +274,11 @@ const routeTree = root.addChildren([
     getParentRoute: () => root,
     path: "/challenge",
     component: titled("Verify sign-in", <Challenge />),
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/settings/training",
+    component: titled("Workout data", <Screen mode="training" />),
   }),
   createRoute({
     getParentRoute: () => root,

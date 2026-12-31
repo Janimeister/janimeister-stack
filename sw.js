@@ -25,9 +25,7 @@ self.addEventListener("fetch", (event) => {
     ["/", "/dashboard", "/workouts/new"].includes(url.pathname)
   ) {
     event.respondWith(
-      fetch(request).catch(() =>
-        caches.match("/index.html", { cacheName: version }),
-      ),
+      fetch(request).catch(() => caches.match("/", { cacheName: version })),
     );
   } else if (
     files.includes(url.pathname) &&

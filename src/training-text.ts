@@ -7,8 +7,22 @@ export const trainingText = {
   "Units for Weight and Distance without labels":
     "Painon ja matkan yksiköt, jos niitä ei ole otsikoissa",
   "Preview CSV": "Esikatsele CSV",
-  "Check the file size, dates, columns and set values. Nothing was imported.":
-    "Tarkista tiedostokoko, päivämäärät, sarakkeet ja sarjat. Mitään ei tuotu.",
+  "Check that the file has the columns above and is within the limits. Nothing was imported.":
+    "Tarkista, että tiedostossa on yllä mainitut sarakkeet ja että se on rajojen sisällä. Mitään ei tuotu.",
+  "Check the date, name and numbers on row {row}. Nothing was imported.":
+    "Tarkista rivin {row} päivämäärä, nimi ja luvut. Mitään ei tuotu.",
+  "Left out, because nothing was done: {count}":
+    "Tyhjiä sarjoja jätetty pois: {count}",
+  "Workout data": "Treenitiedot",
+  "Workouts on this device": "Treenit tällä laitteella",
+  "These workouts could not be accepted. Log them again if you need them, then remove them from this device.":
+    "Näitä treenejä ei voitu hyväksyä. Kirjaa ne tarvittaessa uudelleen ja poista ne sitten laitteelta.",
+  "This workout could not be read.": "Treeniä ei voitu lukea.",
+  "Remove these workouts from this device?":
+    "Poistetaanko nämä treenit laitteelta?",
+  "Remove from this device": "Poista laitteelta",
+  "This browser does not allow saving on it.":
+    "Tämä selain ei salli tallentamista laitteelle.",
   "Matching start times and titles are grouped. Previously imported workouts are skipped. Notes are ignored.":
     "Saman aloitusajan ja nimen rivit yhdistetään. Aiemmin tuodut treenit ja muistiinpanot ohitetaan.",
   "Import workouts ({count})": "Tuo treenit ({count})",
@@ -65,8 +79,8 @@ export const trainingText = {
   "Enable offline logging": "Salli käyttö ilman verkkoyhteyttä",
   "Saved on this device": "Tallennettu laitteelle",
   "Open Workouts online to sync.": "Synkronoi avaamalla Treenit-sivu verkossa.",
-  "Enable offline logging in Workouts while connected.":
-    "Salli käyttö ilman verkkoyhteyttä Treenit-sivulla, kun olet verkossa.",
+  "Enable offline logging in Settings while connected.":
+    "Salli käyttö ilman verkkoyhteyttä asetuksissa, kun olet verkossa.",
   Duration: "Kesto",
   "Duration (min)": "Kesto (min)",
   "Pause timing": "Keskeytä ajanotto",

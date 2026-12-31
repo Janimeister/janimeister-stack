@@ -24,7 +24,7 @@ Use Node.js 24. For a fresh checkout, run `npm ci`, then `npm run setup`.
 | Schema                          | `npm run db:generate`, review the SQL, then `npm run db:local`                                           |
 | Cloudflare config or deployment | The build, `deploy:check` and `check-deploy.mjs` steps in `.github/workflows/test.yml`, for both targets |
 
-`npm run test:worker` tests the last build, so build first.
+`npm run test:worker` and `e2e/offline.spec.ts` test the last build, so build first.
 
 For a quick check of release secret validation, run `node --test tests/secrets.test.mjs` on Node 24. It needs no installed packages and also runs in `npm run test:worker`.
 

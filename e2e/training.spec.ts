@@ -337,7 +337,11 @@ test("rest follows a checked set across reloads", async ({ page }) => {
   await page.getByRole("button", { name: "Log a workout" }).click();
   await page.getByRole("button", { name: "Squat" }).click();
   const box = page.getByLabel("Completed set 1 of Squat");
+  // The choice only appears once it matters.
+  const rest = page.getByLabel("Rest after each set");
+  await expect(rest).toHaveCount(0);
   await box.check();
+  await expect(rest).toHaveValue("90");
   const timer = page.getByRole("timer");
   await expect(timer).toBeVisible();
   await page.reload();
@@ -345,8 +349,8 @@ test("rest follows a checked set across reloads", async ({ page }) => {
   await page.getByText("+30 s").click();
   await page.getByText("Skip rest").click();
   await expect(timer).toHaveCount(0);
+  await rest.selectOption("0");
   await box.uncheck();
-  await page.getByLabel("Rest after each set").selectOption("0");
   await box.check();
   await expect(timer).toHaveCount(0);
 });
@@ -354,10 +358,13 @@ test("rest follows a checked set across reloads", async ({ page }) => {
 test("a paused duration can be corrected and saved", async ({ page }) => {
   await register(page);
   await page.getByRole("button", { name: "Log a workout" }).click();
-  await page.getByText("Pause timing").click();
-  await page.getByLabel("Duration (min)").fill("42:30");
   await page.getByRole("button", { name: "Squat" }).click();
   await page.getByLabel("Squat, set 1, Reps").fill("5");
+  await expect(page.getByLabel("Duration (min)")).toHaveValue("");
+  // The first finished set starts the stopwatch.
+  await page.getByLabel("Completed set 1 of Squat").check();
+  await page.getByText("Pause timing").click();
+  await page.getByLabel("Duration (min)").fill("42:30");
   await page.getByRole("button", { name: "Save workout" }).click();
   await page.getByRole("link", { name: /00:42:30/ }).click();
   await expect(page.getByLabel("Duration (min)")).toHaveValue("42:30");
@@ -365,7 +372,9 @@ test("a paused duration can be corrected and saved", async ({ page }) => {
 
 test("offline saves sync on return to Workouts", async ({ page, context }) => {
   await register(page);
+  await page.goto("/settings/training");
   await page.getByText("Enable offline logging").click();
+  await page.getByRole("link", { name: "Workouts" }).click();
   await page.getByRole("button", { name: "Log a workout" }).click();
   await page.getByRole("button", { name: "Squat" }).click();
   await page.getByLabel("Squat, set 1, Reps").fill("11");
@@ -426,7 +435,23 @@ test("calendar counts and muscle group choices", async ({ page }) => {
 
 test("CSV preview and repeat import", async ({ page }) => {
   await register(page);
-  await page.getByText("Import workouts", { exact: true }).click();
+  await page.goto("/settings/training");
+  await expect(
+    page.getByRole("heading", { name: "Import workouts" }),
+  ).toBeVisible();
+  await accessible(page);
+  const choose = (rows: string) =>
+    page.getByLabel("Workout CSV").setInputFiles({
+      name: "log.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from("Date,Workout Name,Exercise Name,Weight,Reps" + rows),
+    });
+  await choose("\n2025-01-01,A,Squat,75,5\n2025-01-01,A,Squat,75,x");
+  await page.getByText("Preview CSV").click();
+  await expect(page.getByRole("alert")).toContainText("row 3");
+  await choose("\n2025-01-01,A,Squat,75,5\n2025-01-01,A,Squat,75,0");
+  await page.getByText("Preview CSV").click();
+  await expect(page.getByText(/nothing was done: 1/)).toBeVisible();
   await page.getByLabel("Workout CSV").setInputFiles({
     name: "log.csv",
     mimeType: "text/csv",
@@ -443,4 +468,142 @@ test("CSV preview and repeat import", async ({ page }) => {
     await page.getByText("Import workouts (1)").click();
     await expect(page.getByText(result)).toBeVisible();
   }
+});
+
+test("a workout logged afterwards has no duration", async ({ page }) => {
+  await register(page);
+  await page.getByRole("button", { name: "Log a workout" }).click();
+  await page.getByRole("button", { name: "Squat" }).click();
+  await page.getByLabel("Squat, set 1, Reps").fill("5");
+  await page.getByRole("button", { name: "Save workout" }).click();
+  const row = page.getByRole("link", { name: /Squat: 5 reps/ });
+  await expect(row).toBeVisible();
+  await expect(row).not.toContainText("00:");
+});
+
+/** Puts a workout in the offline queue, like a save without a connection. */
+const queue = (page: Page, date: string, name: string) =>
+  page.evaluate(
+    ([date, name]) => {
+      const user = localStorage.getItem("treeni-offline")!;
+      const id = crypto.randomUUID();
+      const sets = [{ reps: 5, grams: 0 }];
+      const exercises = [{ kind: "strength", name, sets }];
+      const input = { date, effort: null, note: "", exercises };
+      localStorage.setItem(
+        `treeni-pending:${user}:${id}`,
+        JSON.stringify({ input, sent: false }),
+      );
+      return id;
+    },
+    [date, name],
+  );
+async function allowOffline(page: Page) {
+  await register(page);
+  await page.goto("/settings/training");
+  await page.getByText("Enable offline logging").click();
+}
+
+test("a repeated sync keeps a later change, also from another device", async ({
+  page,
+}) => {
+  await allowOffline(page);
+  const id = await queue(page, "2026-01-05", "Lunge");
+  // The Worker saves it, but the answer is lost.
+  await page.route("**/api/me/training/workouts/*", async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  await page.goto("/dashboard");
+  await expect(page.getByRole("alert")).toContainText("Could not sync");
+  await page.unroute("**/api/me/training/workouts/*");
+  const changed = await page.request.put("/api/me/training/workouts/" + id, {
+    headers: { origin: "http://localhost:5173" },
+    data: {
+      date: "2026-01-05",
+      effort: null,
+      note: "",
+      exercises: [
+        { kind: "strength", name: "Lunge", sets: [{ reps: 12, grams: 0 }] },
+      ],
+    },
+  });
+  expect(changed.status()).toBe(204);
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByRole("link", { name: /Lunge/ })).toContainText(
+    "12 reps",
+  );
+  // The message goes away together with what it was about.
+  await expect(page.getByText("Could not sync")).toHaveCount(0);
+  await expect(page.getByText("Workouts on this device")).toHaveCount(0);
+});
+
+test("a change on this device ends a waiting older version", async ({
+  page,
+}) => {
+  await allowOffline(page);
+  const id = await queue(page, "2026-01-05", "Lunge");
+  await page.route("**/api/me/training/workouts/*", async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  await page.goto("/dashboard");
+  await expect(page.getByRole("alert")).toContainText("Could not sync");
+  await page.unroute("**/api/me/training/workouts/*");
+  await page.goto("/workouts/" + id);
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Delete workout" }).click();
+  await expect(page.getByText("Log your first workout")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Log your first workout")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Lunge/ })).toHaveCount(0);
+});
+
+test("a refused workout doesn't hold up others and can be removed", async ({
+  page,
+}) => {
+  await allowOffline(page);
+  await queue(page, "2099-01-01", "Deadlift");
+  for (const name of ["Lunge", "Dip", "Curl"])
+    await queue(page, "2026-01-05", name);
+  await page.goto("/dashboard");
+  await expect(page.getByRole("link", { name: /reps/ })).toHaveCount(3);
+  await expect(page.getByRole("alert")).toContainText("could not be accepted");
+  await expect(page.getByText("Deadlift: 5 reps")).toBeVisible();
+  await accessible(page);
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Remove from this device" }).click();
+  await expect(page.getByText("Workouts on this device")).toHaveCount(0);
+  await page.goto("/settings/training");
+  await page.getByText("Disable offline logging").click();
+  await expect(page.getByText("Enable offline logging")).toBeVisible();
+});
+
+test("a list that loads during a sync still shows the synced workout", async ({
+  page,
+}) => {
+  await allowOffline(page);
+  await queue(page, "2026-01-05", "Lunge");
+  // A list is read before the sync, and arrives after it.
+  let read!: () => void;
+  const listed = new Promise<void>((resolve) => (read = resolve));
+  let puts = 0;
+  await page.route(/\/api\/me\/training\/workouts/, async (route) => {
+    if (route.request().method() === "PUT") {
+      await listed;
+      // React starts loads twice during development. Wait for both.
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      puts++;
+      return route.continue();
+    }
+    if (puts) return route.continue();
+    const response = await route.fetch();
+    read();
+    await expect.poll(() => puts).toBeGreaterThan(0);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    // The page may have given up on this one, as it should.
+    await route.fulfill({ response }).catch(() => {});
+  });
+  await page.goto("/dashboard");
+  await expect(page.getByRole("link", { name: /Lunge: 5 reps/ })).toBeVisible();
 });

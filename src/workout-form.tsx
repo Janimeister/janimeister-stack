@@ -23,7 +23,7 @@ import {
   type DraftExercise,
   type DraftSet,
 } from "./draft";
-import { enqueue, offlineUser } from "./offline";
+import { enqueue, forgetPending, offlineUser } from "./offline";
 import { clock, parseSeconds, secondsText } from "./units";
 import { t } from "./i18n";
 import {
@@ -427,6 +427,7 @@ function WorkoutForm({
   hints,
   onEdit,
   onDone,
+  onLeave,
   remove,
 }: {
   user?: string;
@@ -437,6 +438,7 @@ function WorkoutForm({
   hints: boolean;
   onEdit?: (draft: Draft) => void;
   onDone: () => void;
+  onLeave?: () => void;
   remove: { label: string; question: string; saved: boolean };
 }) {
   const client = useQueryClient();
@@ -461,6 +463,14 @@ function WorkoutForm({
         e.sets.filter((s) => s.done),
       );
       const added = done.find((s) => !previouslyDone.has(s.key));
+      // The first finished set of today's workout starts the stopwatch.
+      if (
+        added &&
+        !previouslyDone.size &&
+        draft.date === localToday() &&
+        elapsed(draft) === undefined
+      )
+        next.startedAt = Date.now();
       const seconds = draft.restSeconds ?? 90;
       if (added && seconds)
         next.rest = { set: added.key, until: Date.now() + seconds * 1000 };
@@ -484,6 +494,7 @@ function WorkoutForm({
         );
     }
     await navigate({ to: "/dashboard" });
+    onLeave?.();
   };
   const path = "/workouts/" + draft.id;
   const [queued, setQueued] = useState(false);
@@ -499,10 +510,12 @@ function WorkoutForm({
       const input = toInput(draft);
       if (!input) throw new Error();
       if (user && !navigator.onLine) {
-        enqueue(user, draft.id, input);
+        enqueue(user, draft.id, input, Boolean(draft.sent));
         return true;
       }
+      if (user) edit({ sent: true });
       await send("PUT", path, input, user);
+      forgetPending(draft.id);
       return false;
     },
     onSuccess: (local) => {
@@ -520,6 +533,7 @@ function WorkoutForm({
           if (!(error instanceof RequestError && error.status === 404))
             throw error;
         });
+      forgetPending(draft.id);
     },
     onSuccess: () => leave(remove.saved ? "Workout deleted" : undefined),
   });
@@ -623,7 +637,7 @@ function WorkoutForm({
             </p>
           </div>
         )}
-        {hints && (
+        {hints && (completed > 0 || draft.restSeconds !== undefined) && (
           <label className="date-field">
             {t("Rest after each set")}
             <select
@@ -760,9 +774,11 @@ function WorkoutForm({
 export function NewWorkout({
   account,
   training,
+  onLeave,
 }: {
   account: Pick<Account, "id">;
   training: Training;
+  onLeave?: () => void;
 }) {
   const [initial] = useState(() => loadDraft(account.id) ?? newDraft());
   return (
@@ -775,6 +791,7 @@ export function NewWorkout({
       hints
       onEdit={(draft) => saveDraft(account.id, draft)}
       onDone={() => clearDraft(account.id)}
+      onLeave={onLeave}
       remove={{
         label: t("Discard workout"),
         question: t("Discard this workout?"),
@@ -825,17 +842,21 @@ export function EditWorkout({
 
 export function OfflineWorkout() {
   const id = offlineUser();
+  // Offline, the next page is this same form, so it has to start again.
+  const [round, setRound] = useState(0);
   if (!id)
     return (
       <main className="notice">
         <h1>{t("Offline logging")}</h1>
-        <p>{t("Enable offline logging in Workouts while connected.")}</p>
+        <p>{t("Enable offline logging in Settings while connected.")}</p>
       </main>
     );
   return (
     <main className="dashboard training">
       <p role="status">{t("Offline logging")}</p>
       <NewWorkout
+        key={round}
+        onLeave={() => setRound((n) => n + 1)}
         account={{ id }}
         training={{
           exercises: [],

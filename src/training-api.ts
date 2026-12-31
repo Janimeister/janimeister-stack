@@ -79,10 +79,14 @@ export const workoutQuery = (id: string) =>
 
 /** One change can affect everything that the app has learned. */
 export const refreshTraining = (client: QueryClient) =>
-  Promise.all([
-    client.invalidateQueries({ queryKey: ["training", "overview"] }),
-    client.invalidateQueries({ queryKey: historyQuery.queryKey }),
-  ]);
+  Promise.all(
+    [["training", "overview"], historyQuery.queryKey].map(async (queryKey) => {
+      // A first load that began before the change would otherwise be kept,
+      // although its answer is already old.
+      await client.cancelQueries({ queryKey });
+      await client.invalidateQueries({ queryKey });
+    }),
+  );
 
 // Tells the next page that a workout was saved or deleted.
 const outcome = ["workout-outcome"];

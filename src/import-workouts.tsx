@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "./button";
 import { localToday } from "./draft";
 import { t } from "./i18n";
-import { importId, parseTracker } from "./import-csv";
+import { importId, parseTracker, RowError } from "./import-csv";
 import { fill, sets } from "./training-format";
 import { refreshTraining, send } from "./training-api";
 import { RequestError } from "./api";
@@ -24,7 +24,7 @@ export function ImportWorkouts({ user }: { user: string }) {
       let added = 0,
         skipped = 0;
       setProgress(0);
-      for (const { key, input } of preview.data ?? []) {
+      for (const { key, input } of preview.data?.workouts ?? []) {
         const id = await importId(user, key);
         try {
           await send("PUT", "/workouts/" + id, input, user, true);
@@ -46,8 +46,8 @@ export function ImportWorkouts({ user }: { user: string }) {
   };
   const busy = preview.isPending || upload.isPending;
   return (
-    <details className="card">
-      <summary>{t("Import workouts")}</summary>
+    <section className="grid gap-4">
+      <h2>{t("Import workouts")}</h2>
       <p>
         {t(
           "CSV with one set per row. Use Date, Workout Name, Exercise Name, Weight, Reps, Seconds and Distance. Use YYYY-MM-DD or a start timestamp. Up to 250 workouts and 2 MB per file.",
@@ -91,9 +91,14 @@ export function ImportWorkouts({ user }: { user: string }) {
       </Button>
       {preview.isError && (
         <p role="alert">
-          {t(
-            "Check the file size, dates, columns and set values. Nothing was imported.",
-          )}
+          {preview.error instanceof RowError
+            ? fill(
+                "Check the date, name and numbers on row {row}. Nothing was imported.",
+                { row: preview.error.row },
+              )
+            : t(
+                "Check that the file has the columns above and is within the limits. Nothing was imported.",
+              )}
         </p>
       )}
       {preview.data && (
@@ -103,8 +108,15 @@ export function ImportWorkouts({ user }: { user: string }) {
               "Matching start times and titles are grouped. Previously imported workouts are skipped. Notes are ignored.",
             )}
           </p>
+          {preview.data.empty > 0 && (
+            <p>
+              {fill("Left out, because nothing was done: {count}", {
+                count: preview.data.empty,
+              })}
+            </p>
+          )}
           <ul className="max-h-64 overflow-auto wrap-anywhere" tabIndex={0}>
-            {preview.data.map(({ key, input }) => (
+            {preview.data.workouts.map(({ key, input }) => (
               <li className="py-2" key={key}>
                 <strong>{input.date}</strong>
                 {input.exercises.map((e, i) => (
@@ -120,12 +132,14 @@ export function ImportWorkouts({ user }: { user: string }) {
             disabled={busy || upload.isSuccess}
             onClick={() => upload.mutate()}
           >
-            {fill("Import workouts ({count})", { count: preview.data.length })}
+            {fill("Import workouts ({count})", {
+              count: preview.data.workouts.length,
+            })}
           </Button>
           {upload.isPending && (
             <progress
               value={progress}
-              max={preview.data.length}
+              max={preview.data.workouts.length}
               aria-label={t("Import workouts")}
             />
           )}
@@ -143,6 +157,6 @@ export function ImportWorkouts({ user }: { user: string }) {
           )}
         </>
       )}
-    </details>
+    </section>
   );
 }
