@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import {
+  templateInput,
   exerciseRename,
   insightKinds,
   localDate,
@@ -13,7 +14,13 @@ import {
   type WorkoutPage,
 } from "../shared/training";
 import { coachFor, review } from "./coach";
-import { exercise, hiddenInsight, workout, workoutSet } from "./db/training";
+import {
+  routine,
+  exercise,
+  hiddenInsight,
+  workout,
+  workoutSet,
+} from "./db/training";
 import type { AppEnv } from "./index";
 import { dayNumber, learn, type Session } from "./learn";
 
@@ -123,14 +130,52 @@ const toWorkout = ({
   exercises: exercises.map((e) => e.performed),
 });
 
+function templates(binding: D1Database, userId: string) {
+  return drizzle(binding)
+    .select({ name: routine.name, exercises: routine.exercises })
+    .from(routine)
+    .where(eq(routine.userId, userId))
+    .orderBy(routine.name);
+}
+training.get("/templates", async (c) =>
+  c.json(await templates(c.env.DB, c.get("identity").user.id)),
+);
+training.put("/templates", async (c) => {
+  const input = templateInput.safeParse(await c.req.json().catch(() => null));
+  if (!input.success) return c.json({ error: "Invalid template" }, 400);
+  const userId = c.get("identity").user.id;
+  const result = await drizzle(c.env.DB)
+    .insert(routine)
+    .values({ userId, ...input.data })
+    .onConflictDoNothing()
+    .returning({ name: routine.name });
+  return result.length
+    ? c.body(null, 204)
+    : c.json({ error: "Name taken" }, 409);
+});
+training.delete("/templates", async (c) => {
+  const input = exerciseRename.safeParse(c.req.query());
+  if (!input.success) return c.json({ error: "Invalid template" }, 400);
+  await drizzle(c.env.DB)
+    .delete(routine)
+    .where(
+      and(
+        eq(routine.userId, c.get("identity").user.id),
+        eq(routine.name, input.data.name),
+      ),
+    );
+  return c.body(null, 204);
+});
 /** What the account download has about training. */
 export async function exportTraining(binding: D1Database, userId: string) {
-  const [sessions, hiddenInsights, coach] = await Promise.all([
+  const [sessions, hiddenInsights, coach, savedTemplates] = await Promise.all([
     loadSessions(binding, userId),
     loadHidden(binding, userId),
     coachFor(binding, userId),
+    templates(binding, userId),
   ]);
   return {
+    templates: savedTemplates,
     workouts: sessions.map(toWorkout),
     hiddenInsights,
     coachReview: coach.review,

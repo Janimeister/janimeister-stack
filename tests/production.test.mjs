@@ -2432,6 +2432,7 @@ test("the export has what is stored about the member and nothing secret", async 
   const { signInMethods, sessions, training, ...rest } = exported;
   assert.deepEqual(training, {
     workouts: [],
+    templates: [],
     hiddenInsights: [],
     coachReview: null,
   });

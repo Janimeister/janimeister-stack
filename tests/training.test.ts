@@ -139,6 +139,7 @@ test("nobody can read or change another member's training", async () => {
   });
   expect(await exportTraining(d1.DB, other)).toEqual({
     workouts: [],
+    templates: [],
     hiddenInsights: ["streak"],
     coachReview: null,
   });
@@ -407,4 +408,17 @@ test("a queued workout cannot sync into another account", async () => {
   expect((await call("PUT", path, example, { owner: other })).status).toBe(409);
   expect((await call("GET", path)).status).toBe(404);
   expect((await call("PUT", path, example, { owner: me })).status).toBe(204);
+});
+
+test("templates are scoped to their owner and exported", async () => {
+  const item = { name: "Legs", exercises: [squat] };
+  expect((await call("PUT", "/templates", item)).status).toBe(204);
+  expect((await call("PUT", "/templates", item)).status).toBe(409);
+  expect(
+    await (await call("GET", "/templates", undefined, { user: other })).json(),
+  ).toEqual([]);
+  await call("DELETE", "/templates?name=Legs", undefined, { user: other });
+  expect((await exportTraining(d1.DB, me)).templates).toEqual([item]);
+  await call("DELETE", "/templates?name=Legs");
+  expect((await exportTraining(d1.DB, me)).templates).toEqual([]);
 });

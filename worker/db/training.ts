@@ -6,7 +6,12 @@ import {
   text,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
-import { efforts, insightKinds, type Kind } from "../../shared/training";
+import {
+  efforts,
+  insightKinds,
+  type Performed,
+  type Kind,
+} from "../../shared/training";
 import { user } from "./schema";
 
 const date = (key: string) => integer(key, { mode: "timestamp_ms" });
@@ -83,4 +88,16 @@ export const coachReview = sqliteTable(
     }>(),
   },
   (t) => [index("coach_review_user").on(t.userId, t.createdAt)],
+);
+
+export const routine = sqliteTable(
+  "routine",
+  {
+    userId: owner(),
+    name: text("name").notNull(),
+    exercises: text("exercises", { mode: "json" })
+      .$type<Performed[]>()
+      .notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.name] })],
 );

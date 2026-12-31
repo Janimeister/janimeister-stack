@@ -3,7 +3,12 @@ import {
   queryOptions,
   type QueryClient,
 } from "@tanstack/react-query";
-import type { Training, Workout, WorkoutPage } from "../shared/training";
+import type {
+  Template,
+  Training,
+  Workout,
+  WorkoutPage,
+} from "../shared/training";
 import { refused } from "./api";
 import { localToday } from "./draft";
 import { locale } from "./i18n";
@@ -108,3 +113,10 @@ export function newBests(before: Training, after: Training, date: string) {
   });
 }
 export const bestsKey = (user: string) => ["workout-bests", user];
+
+export const templatesQuery = (user: string) =>
+  queryOptions({
+    queryKey: ["templates", user],
+    queryFn: ({ signal }) => read<Template[]>("/templates", signal),
+    retry: false,
+  });

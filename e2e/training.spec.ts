@@ -389,3 +389,19 @@ test("a new personal best is celebrated once", async ({ page }) => {
   await expect(page.getByText("Done for today")).toBeVisible();
   await expect(page.getByText("Personal best!")).toHaveCount(0);
 });
+
+test("start a saved template with fresh sets", async ({ page }) => {
+  await register(page);
+  await page.getByText("Log a workout", { exact: true }).click();
+  await page.getByRole("button", { name: "Squat" }).click();
+  await page.getByLabel("Squat, set 1, Reps").fill("5");
+  await page.getByLabel("Completed set 1 of Squat").check();
+  await page.getByText("Save as template").click();
+  await page.getByLabel("Template name").fill("Monday");
+  await page.getByText("Create template").click();
+  await expect(page.getByText("Template saved")).toBeVisible();
+  await page.getByRole("button", { name: "Save workout" }).click();
+  await page.getByText("Start template").click();
+  await expect(page.getByLabel("Squat, set 1, Reps")).toHaveValue("5");
+  await expect(page.getByLabel("Completed set 1 of Squat")).not.toBeChecked();
+});

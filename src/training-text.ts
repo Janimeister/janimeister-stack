@@ -1,5 +1,20 @@
 /** The training pages in English and Finnish, for the dictionary in i18n.ts. */
 export const trainingText = {
+  "Save as template": "Tallenna treenipohjaksi",
+  "Includes all sets, even unchecked ones. Use a unique name.":
+    "Kaikki sarjat tallennetaan, myös merkitsemättömät. Valitse yksilöllinen nimi.",
+  "Template name": "Treenipohjan nimi",
+  "Create template": "Luo treenipohja",
+  "Template saved": "Treenipohja tallennettu",
+  "Choose another template name.": "Valitse toinen nimi.",
+  "Check the sets and try again.": "Tarkista sarjat ja yritä uudelleen.",
+  "Retry loading templates": "Yritä ladata treenipohjat uudelleen",
+  "My templates": "Omat treenipohjat",
+  "Replace the unfinished workout?": "Korvataanko keskeneräinen treeni?",
+  "Start template": "Aloita pohjasta",
+  "Delete template": "Poista treenipohja",
+  "Delete this template?": "Poistetaanko treenipohja?",
+  "Could not delete the template.": "Treenipohjaa ei voitu poistaa.",
   "Workout calendar": "Treenikalenteri",
   "Previous month": "Edellinen kuukausi",
   "Next month": "Seuraava kuukausi",

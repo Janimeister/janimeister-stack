@@ -6,6 +6,7 @@ import type { Account } from "../shared/contracts";
 import type { Advice, Effort, Kind, Training } from "../shared/training";
 import { maxSets } from "../shared/app";
 import { RequestError } from "./api";
+import { SaveTemplate } from "./templates";
 import { Button } from "./button";
 import {
   clearDraft,
@@ -693,6 +694,7 @@ function WorkoutForm({
             }}
           />
         )}
+        {count > 0 && navigator.onLine && <SaveTemplate draft={draft} />}
         <section className="card">
           <fieldset>
             <legend className="font-bold text-sm mb-2">

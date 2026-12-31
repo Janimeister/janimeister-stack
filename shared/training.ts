@@ -134,3 +134,11 @@ export type Training = {
   // Null unless an administrator has turned the AI coach on.
   coach: { left: number; review: CoachReview | null } | null;
 };
+
+export const templateInput = z
+  .strictObject({ name: exerciseName, exercises: workoutInput.shape.exercises })
+  .refine(
+    ({ exercises }) =>
+      exercises.reduce((n, e) => n + e.sets.length, 0) <= maxSets,
+  );
+export type Template = z.infer<typeof templateInput>;

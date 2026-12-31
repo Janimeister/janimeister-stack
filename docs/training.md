@@ -81,3 +81,7 @@ After saving a new workout online, a trophy highlights improvements over previou
 ## Workout calendar
 
 Insights shows one month at a time, starting each week on Monday. Shading distinguishes one, two and three or more workouts. Small numbers show exact daily counts. Only the last 730 days are included.
+
+## Workout templates
+
+Use Save as template in a new or saved workout. Name the routine and include all planned sets, even those left unchecked. Templates exclude dates, timers, effort and notes. Start or delete them under My templates. They belong to the account, appear in the export and are deleted with it.
