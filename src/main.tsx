@@ -362,3 +362,9 @@ createRoot(page).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  void navigator.serviceWorker.register("/sw.js").catch(() => {
+    // The online app also works when the browser blocks storage.
+  });
+}

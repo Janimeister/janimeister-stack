@@ -65,3 +65,7 @@ When logging an exercise, each row shows the corresponding set from the last wor
 ## Workout duration
 
 A new workout starts a stopwatch. Pause to adjust the duration or leave it blank for an untimed entry. Resume to add more time. The running clock includes time away from the page. History and the account download include the saved duration. Older workouts have no duration until edited.
+
+## Installing Treeni
+
+On the deployed HTTPS site, use the browser's install option or Add to Home Screen. Open the installed app online once. Its service worker preloads the public interface and fonts. It never caches account requests, workouts or authentication responses. Close all Treeni windows to let a waiting update take over.
