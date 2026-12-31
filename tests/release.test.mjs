@@ -139,7 +139,7 @@ test("a release sends its secrets, database, logging setting and schedule", asyn
     assert.equal(upload.observability.logs.invocation_logs, false);
   };
 
-  for (const target of ["production", "staging"]) await runRelease(target);
+  for (const target of ["staging", "production"]) await runRelease(target);
 
   assert.deepEqual(unauthorized, []);
   assert.equal(uploads.length, 2);
